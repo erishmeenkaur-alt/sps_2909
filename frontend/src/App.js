@@ -1,7 +1,11 @@
 import { useState, useEffect } from "react";
 import "@/App.css";
 import axios from "axios";
-import { Wheat, Plus, Trash2, Edit2, Download, LayoutDashboard, Package, FileText, TrendingUp, TrendingDown, AlertTriangle, CheckCircle2 } from "lucide-react";
+import { 
+  Wheat, Plus, Trash2, Edit2, Download, LayoutDashboard, Package, 
+  FileText, TrendingUp, TrendingDown, AlertTriangle, CheckCircle2,
+  Users, Archive, ArrowUpCircle, ArrowDownCircle, Calendar
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -42,160 +46,227 @@ import * as XLSX from "xlsx";
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
-const CATEGORIES = [
-  "Millets",
-  "Flours",
-  "Grains",
-  "Pulses",
-  "Spices",
-  "Oils",
-];
-
-const LOW_STOCK_THRESHOLD = 50;
+const CATEGORIES = ["Millets", "Flours", "Grains", "Pulses", "Spices", "Oils"];
 
 function App() {
   const [products, setProducts] = useState([]);
-  const [isSheetOpen, setIsSheetOpen] = useState(false);
-  const [editingProduct, setEditingProduct] = useState(null);
+  const [vendors, setVendors] = useState([]);
+  const [transactions, setTransactions] = useState([]);
+  const [inventory, setInventory] = useState([]);
   const [activeTab, setActiveTab] = useState("dashboard");
-  const [formData, setFormData] = useState({
-    product_name: "",
-    vendor: "",
-    category: "",
-    in_stock: 0,
-    out_stock: 0,
+  const [masterTab, setMasterTab] = useState("products");
+  
+  // Sheet states
+  const [isProductSheetOpen, setIsProductSheetOpen] = useState(false);
+  const [isVendorSheetOpen, setIsVendorSheetOpen] = useState(false);
+  const [isTransactionSheetOpen, setIsTransactionSheetOpen] = useState(false);
+  
+  // Edit states
+  const [editingProduct, setEditingProduct] = useState(null);
+  const [editingVendor, setEditingVendor] = useState(null);
+  
+  // Form data
+  const [productForm, setProductForm] = useState({ product_name: "", category: "" });
+  const [vendorForm, setVendorForm] = useState({ vendor_name: "", contact: "" });
+  const [transactionForm, setTransactionForm] = useState({
+    product_id: "",
+    vendor_id: "",
+    transaction_type: "in",
+    quantity: 0,
+    notes: ""
+  });
+  
+  // Report filters
+  const [reportFilters, setReportFilters] = useState({
+    product_id: "",
+    vendor_id: "",
+    start_date: "",
+    end_date: "",
+    sort_by: "date"
   });
 
-  // Fetch products
+  // Fetch data
   const fetchProducts = async () => {
     try {
       const response = await axios.get(`${API}/products`);
       setProducts(response.data);
     } catch (error) {
       console.error("Error fetching products:", error);
-      toast.error("Failed to load products");
+    }
+  };
+
+  const fetchVendors = async () => {
+    try {
+      const response = await axios.get(`${API}/vendors`);
+      setVendors(response.data);
+    } catch (error) {
+      console.error("Error fetching vendors:", error);
+    }
+  };
+
+  const fetchTransactions = async () => {
+    try {
+      const params = new URLSearchParams();
+      if (reportFilters.product_id) params.append("product_id", reportFilters.product_id);
+      if (reportFilters.vendor_id) params.append("vendor_id", reportFilters.vendor_id);
+      if (reportFilters.start_date) params.append("start_date", reportFilters.start_date);
+      if (reportFilters.end_date) params.append("end_date", reportFilters.end_date);
+      params.append("sort_by", reportFilters.sort_by);
+      
+      const response = await axios.get(`${API}/transactions?${params}`);
+      setTransactions(response.data);
+    } catch (error) {
+      console.error("Error fetching transactions:", error);
+    }
+  };
+
+  const fetchInventory = async () => {
+    try {
+      const response = await axios.get(`${API}/inventory`);
+      setInventory(response.data);
+    } catch (error) {
+      console.error("Error fetching inventory:", error);
     }
   };
 
   useEffect(() => {
     fetchProducts();
+    fetchVendors();
+    fetchTransactions();
+    fetchInventory();
   }, []);
 
-  // Calculate dashboard stats
-  const stats = {
-    totalProducts: products.length,
-    totalInStock: products.reduce((sum, p) => sum + p.in_stock, 0),
-    totalOutStock: products.reduce((sum, p) => sum + p.out_stock, 0),
-    currentStock: products.reduce((sum, p) => sum + (p.in_stock - p.out_stock), 0),
-    lowStockItems: products.filter(p => {
-      const current = p.in_stock - p.out_stock;
-      return current > 0 && current <= LOW_STOCK_THRESHOLD;
-    }),
-    outOfStockItems: products.filter(p => (p.in_stock - p.out_stock) <= 0),
-  };
+  useEffect(() => {
+    fetchTransactions();
+  }, [reportFilters]);
 
-  // Handle form input change
-  const handleInputChange = (field, value) => {
-    setFormData((prev) => ({
-      ...prev,
-      [field]: value,
-    }));
-  };
-
-  // Handle form submission
-  const handleSubmit = async (e) => {
+  // Product handlers
+  const handleProductSubmit = async (e) => {
     e.preventDefault();
-
-    if (!formData.product_name || !formData.vendor || !formData.category) {
+    if (!productForm.product_name || !productForm.category) {
       toast.error("Please fill all required fields");
       return;
     }
 
     try {
       if (editingProduct) {
-        await axios.put(`${API}/products/${editingProduct.id}`, formData);
+        await axios.put(`${API}/products/${editingProduct.id}`, productForm);
         toast.success("Product updated successfully");
       } else {
-        await axios.post(`${API}/products`, formData);
+        await axios.post(`${API}/products`, productForm);
         toast.success("Product added successfully");
       }
-
-      setFormData({
-        product_name: "",
-        vendor: "",
-        category: "",
-        in_stock: 0,
-        out_stock: 0,
-      });
+      setProductForm({ product_name: "", category: "" });
       setEditingProduct(null);
-      setIsSheetOpen(false);
+      setIsProductSheetOpen(false);
       fetchProducts();
+      fetchInventory();
     } catch (error) {
-      console.error("Error saving product:", error);
-      toast.error("Failed to save product");
+      toast.error(error.response?.data?.detail || "Failed to save product");
     }
   };
 
-  // Handle edit product
-  const handleEdit = (product) => {
-    setEditingProduct(product);
-    setFormData({
-      product_name: product.product_name,
-      vendor: product.vendor,
-      category: product.category,
-      in_stock: product.in_stock,
-      out_stock: product.out_stock,
-    });
-    setIsSheetOpen(true);
-  };
-
-  // Handle delete product
-  const handleDelete = async (id) => {
-    if (!window.confirm("Are you sure you want to delete this product?")) {
-      return;
-    }
-
+  const handleDeleteProduct = async (id) => {
+    if (!window.confirm("Are you sure you want to delete this product?")) return;
     try {
       await axios.delete(`${API}/products/${id}`);
       toast.success("Product deleted successfully");
       fetchProducts();
+      fetchInventory();
     } catch (error) {
-      console.error("Error deleting product:", error);
-      toast.error("Failed to delete product");
+      toast.error(error.response?.data?.detail || "Failed to delete product");
     }
   };
 
-  // Handle sheet close
-  const handleSheetClose = () => {
-    setIsSheetOpen(false);
-    setEditingProduct(null);
-    setFormData({
-      product_name: "",
-      vendor: "",
-      category: "",
-      in_stock: 0,
-      out_stock: 0,
-    });
-  };
-
-  // Download Excel
-  const handleDownload = () => {
-    if (products.length === 0) {
-      toast.error("No products to download");
+  // Vendor handlers
+  const handleVendorSubmit = async (e) => {
+    e.preventDefault();
+    if (!vendorForm.vendor_name) {
+      toast.error("Please enter vendor name");
       return;
     }
 
     try {
-      const currentDate = new Date();
-      const dateStr = currentDate.toISOString().split('T')[0];
+      if (editingVendor) {
+        await axios.put(`${API}/vendors/${editingVendor.id}`, vendorForm);
+        toast.success("Vendor updated successfully");
+      } else {
+        await axios.post(`${API}/vendors`, vendorForm);
+        toast.success("Vendor added successfully");
+      }
+      setVendorForm({ vendor_name: "", contact: "" });
+      setEditingVendor(null);
+      setIsVendorSheetOpen(false);
+      fetchVendors();
+    } catch (error) {
+      toast.error(error.response?.data?.detail || "Failed to save vendor");
+    }
+  };
 
-      const excelData = products.map((product) => ({
-        "Product Name": product.product_name,
-        "Category": product.category,
-        "Vendor": product.vendor,
-        "In Stock": product.in_stock,
-        "Out Stock": product.out_stock,
-        "Current Stock": product.in_stock - product.out_stock,
+  const handleDeleteVendor = async (id) => {
+    if (!window.confirm("Are you sure you want to delete this vendor?")) return;
+    try {
+      await axios.delete(`${API}/vendors/${id}`);
+      toast.success("Vendor deleted successfully");
+      fetchVendors();
+    } catch (error) {
+      toast.error(error.response?.data?.detail || "Failed to delete vendor");
+    }
+  };
+
+  // Transaction handlers
+  const handleTransactionSubmit = async (e) => {
+    e.preventDefault();
+    if (!transactionForm.product_id || !transactionForm.vendor_id || transactionForm.quantity <= 0) {
+      toast.error("Please fill all required fields");
+      return;
+    }
+
+    try {
+      await axios.post(`${API}/transactions`, transactionForm);
+      toast.success("Transaction recorded successfully");
+      setTransactionForm({
+        product_id: "",
+        vendor_id: "",
+        transaction_type: "in",
+        quantity: 0,
+        notes: ""
+      });
+      setIsTransactionSheetOpen(false);
+      fetchTransactions();
+      fetchInventory();
+    } catch (error) {
+      toast.error(error.response?.data?.detail || "Failed to record transaction");
+    }
+  };
+
+  // Calculate dashboard stats
+  const stats = {
+    totalProducts: products.length,
+    totalStock: inventory.reduce((sum, item) => sum + item.current_stock, 0),
+    lowStockItems: inventory.filter(item => {
+      const threshold = item.current_stock * 0.1;
+      return item.current_stock > 0 && item.current_stock <= threshold;
+    }),
+    outOfStockItems: inventory.filter(item => item.current_stock === 0),
+  };
+
+  // Download Excel
+  const handleDownload = () => {
+    if (inventory.length === 0) {
+      toast.error("No inventory data to download");
+      return;
+    }
+
+    try {
+      const dateStr = new Date().toISOString().split('T')[0];
+      const excelData = inventory.map((item) => ({
+        "Product Name": item.product_name,
+        "Category": item.category,
+        "Vendor": item.vendor,
+        "In Stock (kg)": item.in_stock,
+        "Out Stock (kg)": item.out_stock,
+        "Current Stock (kg)": item.current_stock,
         "Date": dateStr,
       }));
 
@@ -219,7 +290,7 @@ function App() {
   return (
     <div className="dashboard-container min-h-screen bg-stone-50">
       <div className="max-w-7xl mx-auto p-6 md:p-8 lg:p-12 relative z-10">
-        {/* Header Section */}
+        {/* Header */}
         <div className="mb-8">
           <div className="flex items-center gap-3 mb-2">
             <div className="w-12 h-12 bg-lime-700 rounded-xl flex items-center justify-center shadow-md shadow-lime-900/10">
@@ -229,45 +300,33 @@ function App() {
               <h1 className="text-4xl font-outfit font-semibold tracking-tight text-stone-900">
                 Inventory Management
               </h1>
-              <p className="text-sm font-public-sans text-stone-500 mt-1">
-                {currentDate}
-              </p>
+              <p className="text-sm font-public-sans text-stone-500 mt-1">{currentDate}</p>
             </div>
           </div>
         </div>
 
-        {/* Tabs Navigation */}
+        {/* Tabs */}
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="grid w-full grid-cols-3 mb-8 bg-white border border-stone-200 p-1 rounded-lg shadow-sm">
-            <TabsTrigger 
-              value="dashboard" 
-              data-testid="dashboard-tab"
-              className="flex items-center gap-2 data-[state=active]:bg-lime-700 data-[state=active]:text-white rounded-md transition-all"
-            >
-              <LayoutDashboard className="w-4 h-4" />
-              Dashboard
+          <TabsList className="grid w-full grid-cols-5 mb-8 bg-white border border-stone-200 p-1 rounded-lg shadow-sm">
+            <TabsTrigger value="dashboard" data-testid="dashboard-tab" className="flex items-center gap-2 data-[state=active]:bg-lime-700 data-[state=active]:text-white rounded-md">
+              <LayoutDashboard className="w-4 h-4" />Dashboard
             </TabsTrigger>
-            <TabsTrigger 
-              value="inventory" 
-              data-testid="inventory-tab"
-              className="flex items-center gap-2 data-[state=active]:bg-lime-700 data-[state=active]:text-white rounded-md transition-all"
-            >
-              <Package className="w-4 h-4" />
-              Inventory
+            <TabsTrigger value="master" data-testid="master-tab" className="flex items-center gap-2 data-[state=active]:bg-lime-700 data-[state=active]:text-white rounded-md">
+              <Archive className="w-4 h-4" />Master Data
             </TabsTrigger>
-            <TabsTrigger 
-              value="reports" 
-              data-testid="reports-tab"
-              className="flex items-center gap-2 data-[state=active]:bg-lime-700 data-[state=active]:text-white rounded-md transition-all"
-            >
-              <FileText className="w-4 h-4" />
-              Reports
+            <TabsTrigger value="transactions" data-testid="transactions-tab" className="flex items-center gap-2 data-[state=active]:bg-lime-700 data-[state=active]:text-white rounded-md">
+              <ArrowUpCircle className="w-4 h-4" />Transactions
+            </TabsTrigger>
+            <TabsTrigger value="inventory" data-testid="inventory-tab" className="flex items-center gap-2 data-[state=active]:bg-lime-700 data-[state=active]:text-white rounded-md">
+              <Package className="w-4 h-4" />Inventory
+            </TabsTrigger>
+            <TabsTrigger value="reports" data-testid="reports-tab" className="flex items-center gap-2 data-[state=active]:bg-lime-700 data-[state=active]:text-white rounded-md">
+              <FileText className="w-4 h-4" />Reports
             </TabsTrigger>
           </TabsList>
 
           {/* Dashboard Tab */}
           <TabsContent value="dashboard" className="space-y-6">
-            {/* Stats Cards */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
               <Card className="bg-white rounded-xl border border-stone-200 shadow-sm hover:shadow-md transition-shadow" data-testid="total-products-card">
                 <CardHeader className="pb-2">
@@ -285,15 +344,18 @@ function App() {
                 </CardContent>
               </Card>
 
-              <Card className="bg-white rounded-xl border border-stone-200 shadow-sm hover:shadow-md transition-shadow" data-testid="total-stock-card">
+              <Card className="bg-white rounded-xl border border-stone-200 shadow-sm hover:shadow-md transition-shadow">
                 <CardHeader className="pb-2">
                   <CardTitle className="text-sm font-public-sans font-medium text-stone-500 uppercase tracking-wider">
-                    Current Stock
+                    Total Stock
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
                   <div className="flex items-center justify-between">
-                    <p className="text-3xl font-outfit font-bold text-stone-900">{stats.currentStock}</p>
+                    <div>
+                      <p className="text-3xl font-outfit font-bold text-stone-900">{stats.totalStock.toFixed(2)}</p>
+                      <p className="text-xs text-stone-500 mt-1">kg</p>
+                    </div>
                     <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
                       <TrendingUp className="w-6 h-6 text-blue-700" />
                     </div>
@@ -301,10 +363,10 @@ function App() {
                 </CardContent>
               </Card>
 
-              <Card className="bg-white rounded-xl border border-stone-200 shadow-sm hover:shadow-md transition-shadow" data-testid="low-stock-card">
+              <Card className="bg-white rounded-xl border border-stone-200 shadow-sm hover:shadow-md transition-shadow">
                 <CardHeader className="pb-2">
                   <CardTitle className="text-sm font-public-sans font-medium text-stone-500 uppercase tracking-wider">
-                    Low Stock Items
+                    Low Stock Alert
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
@@ -314,10 +376,11 @@ function App() {
                       <AlertTriangle className="w-6 h-6 text-amber-700" />
                     </div>
                   </div>
+                  <p className="text-xs text-stone-500 mt-2">Below 10% threshold</p>
                 </CardContent>
               </Card>
 
-              <Card className="bg-white rounded-xl border border-stone-200 shadow-sm hover:shadow-md transition-shadow" data-testid="out-of-stock-card">
+              <Card className="bg-white rounded-xl border border-stone-200 shadow-sm hover:shadow-md transition-shadow">
                 <CardHeader className="pb-2">
                   <CardTitle className="text-sm font-public-sans font-medium text-stone-500 uppercase tracking-wider">
                     Out of Stock
@@ -330,659 +393,642 @@ function App() {
                       <TrendingDown className="w-6 h-6 text-rose-700" />
                     </div>
                   </div>
+                  <p className="text-xs text-stone-500 mt-2">Stock = 0 kg</p>
                 </CardContent>
               </Card>
             </div>
 
-            {/* Category Breakdown */}
-            <Card className="bg-white rounded-xl border border-stone-200 shadow-sm">
-              <CardHeader>
-                <CardTitle className="text-xl font-outfit font-semibold text-stone-900">Category Breakdown</CardTitle>
-                <CardDescription className="text-sm text-stone-500">Stock distribution by category</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  {CATEGORIES.map((category) => {
-                    const categoryProducts = products.filter(p => p.category === category);
-                    const categoryStock = categoryProducts.reduce((sum, p) => sum + (p.in_stock - p.out_stock), 0);
-                    const percentage = stats.currentStock > 0 ? ((categoryStock / stats.currentStock) * 100).toFixed(1) : 0;
-                    
-                    return (
-                      <div key={category} className="space-y-2">
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-3">
-                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800 border border-amber-200">
-                              {category}
-                            </span>
-                            <span className="text-sm text-stone-600 font-public-sans">
-                              {categoryProducts.length} products
-                            </span>
-                          </div>
-                          <span className="text-sm font-semibold text-stone-900">{categoryStock} units ({percentage}%)</span>
+            {/* Low Stock Alerts */}
+            {stats.lowStockItems.length > 0 && (
+              <Card className="bg-white rounded-xl border border-stone-200 shadow-sm">
+                <CardHeader>
+                  <CardTitle className="text-xl font-outfit font-semibold text-stone-900">Low Stock Alerts</CardTitle>
+                  <CardDescription>Products below 10% threshold requiring attention</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-3">
+                    {stats.lowStockItems.map((item) => (
+                      <div key={item.id} className="flex items-center justify-between p-4 bg-amber-50 border border-amber-200 rounded-lg">
+                        <div>
+                          <p className="font-medium text-stone-900">{item.product_name}</p>
+                          <p className="text-xs text-stone-500">{item.category} • Threshold: {(item.current_stock * 0.1).toFixed(2)} kg</p>
                         </div>
-                        <div className="w-full bg-stone-100 rounded-full h-2">
-                          <div 
-                            className="bg-lime-700 h-2 rounded-full transition-all duration-300" 
-                            style={{ width: `${percentage}%` }}
-                          />
+                        <div className="text-right">
+                          <p className="text-xl font-bold text-amber-700">{item.current_stock.toFixed(2)} kg</p>
+                          <p className="text-xs text-amber-600">Current Stock</p>
                         </div>
                       </div>
-                    );
-                  })}
-                </div>
-              </CardContent>
-            </Card>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+          </TabsContent>
 
-            {/* Recent Activity or Quick Actions */}
-            <Card className="bg-white rounded-xl border border-stone-200 shadow-sm">
-              <CardHeader>
-                <CardTitle className="text-xl font-outfit font-semibold text-stone-900">Quick Actions</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="flex flex-wrap gap-3">
-                  <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
+          {/* Master Data Tab */}
+          <TabsContent value="master" className="space-y-6">
+            <Tabs value={masterTab} onValueChange={setMasterTab}>
+              <TabsList className="bg-white border border-stone-200 p-1 rounded-lg">
+                <TabsTrigger value="products" className="data-[state=active]:bg-lime-700 data-[state=active]:text-white rounded-md">
+                  Products Master
+                </TabsTrigger>
+                <TabsTrigger value="vendors" className="data-[state=active]:bg-lime-700 data-[state=active]:text-white rounded-md">
+                  Vendors Master
+                </TabsTrigger>
+              </TabsList>
+
+              {/* Products Master */}
+              <TabsContent value="products" className="space-y-4 mt-6">
+                <div className="flex justify-between items-center">
+                  <h3 className="text-lg font-outfit font-semibold text-stone-900">Products Master List</h3>
+                  <Sheet open={isProductSheetOpen} onOpenChange={setIsProductSheetOpen}>
                     <SheetTrigger asChild>
                       <Button
-                        data-testid="quick-add-product-btn"
-                        onClick={() => handleSheetClose()}
-                        className="bg-lime-700 text-white hover:bg-lime-800 shadow-md shadow-lime-900/10 h-10 px-4 py-2 rounded-md font-medium active:scale-95"
+                        data-testid="add-product-master-btn"
+                        onClick={() => {
+                          setEditingProduct(null);
+                          setProductForm({ product_name: "", category: "" });
+                        }}
+                        className="bg-lime-700 text-white hover:bg-lime-800"
                       >
-                        <Plus className="w-4 h-4 mr-2" />
-                        Add Product
+                        <Plus className="w-4 h-4 mr-2" />Add Product
                       </Button>
                     </SheetTrigger>
-                    <SheetContent className="fixed z-50 gap-4 bg-white p-6 shadow-lg inset-y-0 right-0 h-full w-3/4 border-l border-stone-200 sm:max-w-sm overflow-y-auto">
+                    <SheetContent className="overflow-y-auto">
                       <SheetHeader>
-                        <SheetTitle className="text-2xl font-outfit font-semibold text-stone-900">
-                          {editingProduct ? "Edit Product" : "Add New Product"}
-                        </SheetTitle>
-                        <SheetDescription className="text-sm text-stone-500">
-                          {editingProduct
-                            ? "Update product information"
-                            : "Enter product details to add to inventory"}
-                        </SheetDescription>
+                        <SheetTitle>{editingProduct ? "Edit Product" : "Add New Product"}</SheetTitle>
                       </SheetHeader>
-
-                      <form onSubmit={handleSubmit} className="space-y-6 mt-6">
+                      <form onSubmit={handleProductSubmit} className="space-y-6 mt-6">
                         <div className="space-y-2">
-                          <Label htmlFor="product_name" className="text-sm font-medium text-stone-700">
-                            Product Name *
-                          </Label>
+                          <Label htmlFor="product_name">Product Name *</Label>
                           <Input
-                            data-testid="product-name-input"
                             id="product_name"
-                            value={formData.product_name}
-                            onChange={(e) => handleInputChange("product_name", e.target.value)}
-                            placeholder="Enter product name"
-                            className="flex h-10 w-full rounded-md border border-stone-200 bg-stone-50 px-3 py-2 text-sm placeholder:text-stone-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-600 focus-visible:ring-offset-2"
+                            value={productForm.product_name}
+                            onChange={(e) => setProductForm({ ...productForm, product_name: e.target.value })}
                             required
                           />
                         </div>
-
                         <div className="space-y-2">
-                          <Label htmlFor="vendor" className="text-sm font-medium text-stone-700">
-                            Vendor *
-                          </Label>
-                          <Input
-                            data-testid="vendor-input"
-                            id="vendor"
-                            value={formData.vendor}
-                            onChange={(e) => handleInputChange("vendor", e.target.value)}
-                            placeholder="Enter vendor name"
-                            className="flex h-10 w-full rounded-md border border-stone-200 bg-stone-50 px-3 py-2 text-sm placeholder:text-stone-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-600 focus-visible:ring-offset-2"
-                            required
-                          />
-                        </div>
-
-                        <div className="space-y-2">
-                          <Label htmlFor="category" className="text-sm font-medium text-stone-700">
-                            Category *
-                          </Label>
-                          <Select
-                            value={formData.category}
-                            onValueChange={(value) => handleInputChange("category", value)}
-                            required
-                          >
-                            <SelectTrigger
-                              data-testid="category-select"
-                              className="flex h-10 w-full rounded-md border border-stone-200 bg-stone-50 px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-600 focus-visible:ring-offset-2"
-                            >
+                          <Label htmlFor="category">Category *</Label>
+                          <Select value={productForm.category} onValueChange={(value) => setProductForm({ ...productForm, category: value })}>
+                            <SelectTrigger>
                               <SelectValue placeholder="Select category" />
                             </SelectTrigger>
-                            <SelectContent className="bg-white border border-stone-200 rounded-md shadow-lg">
+                            <SelectContent>
                               {CATEGORIES.map((cat) => (
-                                <SelectItem
-                                  key={cat}
-                                  value={cat}
-                                  className="cursor-pointer hover:bg-stone-100 px-3 py-2"
-                                >
-                                  {cat}
-                                </SelectItem>
+                                <SelectItem key={cat} value={cat}>{cat}</SelectItem>
                               ))}
                             </SelectContent>
                           </Select>
                         </div>
-
-                        <div className="space-y-2">
-                          <Label htmlFor="in_stock" className="text-sm font-medium text-stone-700">
-                            In Stock *
-                          </Label>
-                          <Input
-                            data-testid="in-stock-input"
-                            id="in_stock"
-                            type="number"
-                            min="0"
-                            value={formData.in_stock}
-                            onChange={(e) => handleInputChange("in_stock", parseInt(e.target.value) || 0)}
-                            placeholder="Enter quantity"
-                            className="flex h-10 w-full rounded-md border border-stone-200 bg-stone-50 px-3 py-2 text-sm placeholder:text-stone-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-600 focus-visible:ring-offset-2"
-                            required
-                          />
-                        </div>
-
-                        <div className="space-y-2">
-                          <Label htmlFor="out_stock" className="text-sm font-medium text-stone-700">
-                            Out Stock
-                          </Label>
-                          <Input
-                            data-testid="out-stock-input"
-                            id="out_stock"
-                            type="number"
-                            min="0"
-                            value={formData.out_stock}
-                            onChange={(e) => handleInputChange("out_stock", parseInt(e.target.value) || 0)}
-                            placeholder="Enter quantity"
-                            className="flex h-10 w-full rounded-md border border-stone-200 bg-stone-50 px-3 py-2 text-sm placeholder:text-stone-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-600 focus-visible:ring-offset-2"
-                          />
-                        </div>
-
-                        <SheetFooter className="flex gap-3 mt-8">
-                          <Button
-                            type="button"
-                            onClick={handleSheetClose}
-                            variant="outline"
-                            className="border border-stone-300 bg-transparent hover:bg-stone-100 text-stone-700 h-10 px-4 py-2 rounded-md font-medium"
-                          >
-                            Cancel
-                          </Button>
-                          <Button
-                            data-testid="submit-product-btn"
-                            type="submit"
-                            className="bg-lime-700 text-white hover:bg-lime-800 shadow-md shadow-lime-900/10 h-10 px-4 py-2 rounded-md font-medium"
-                          >
+                        <SheetFooter>
+                          <Button type="submit" className="bg-lime-700 text-white hover:bg-lime-800">
                             {editingProduct ? "Update" : "Add"} Product
                           </Button>
                         </SheetFooter>
                       </form>
                     </SheetContent>
                   </Sheet>
-
-                  <Button
-                    onClick={() => setActiveTab("reports")}
-                    variant="outline"
-                    className="border border-stone-300 bg-white hover:bg-stone-50 text-stone-700 h-10 px-4 py-2 rounded-md font-medium shadow-sm"
-                  >
-                    <FileText className="w-4 h-4 mr-2" />
-                    View Reports
-                  </Button>
-
-                  <Button
-                    data-testid="dashboard-download-btn"
-                    onClick={handleDownload}
-                    variant="outline"
-                    className="border border-stone-300 bg-white hover:bg-stone-50 text-stone-700 h-10 px-4 py-2 rounded-md font-medium shadow-sm"
-                  >
-                    <Download className="w-4 h-4 mr-2" />
-                    Download Excel
-                  </Button>
                 </div>
+
+                <Card>
+                  <CardContent className="p-0">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Product Name</TableHead>
+                          <TableHead>Category</TableHead>
+                          <TableHead className="text-right">Actions</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {products.length === 0 ? (
+                          <TableRow>
+                            <TableCell colSpan={3} className="text-center py-8 text-stone-500">
+                              No products found. Add your first product to get started.
+                            </TableCell>
+                          </TableRow>
+                        ) : (
+                          products.map((product) => (
+                            <TableRow key={product.id}>
+                              <TableCell className="font-medium">{product.product_name}</TableCell>
+                              <TableCell>
+                                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800 border border-amber-200">
+                                  {product.category}
+                                </span>
+                              </TableCell>
+                              <TableCell className="text-right">
+                                <Button
+                                  onClick={() => {
+                                    setEditingProduct(product);
+                                    setProductForm({ product_name: product.product_name, category: product.category });
+                                    setIsProductSheetOpen(true);
+                                  }}
+                                  variant="ghost"
+                                  size="sm"
+                                  className="mr-2"
+                                >
+                                  <Edit2 className="w-4 h-4" />
+                                </Button>
+                                <Button
+                                  onClick={() => handleDeleteProduct(product.id)}
+                                  variant="ghost"
+                                  size="sm"
+                                  className="text-rose-600 hover:text-rose-700"
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </Button>
+                              </TableCell>
+                            </TableRow>
+                          ))
+                        )}
+                      </TableBody>
+                    </Table>
+                  </CardContent>
+                </Card>
+              </TabsContent>
+
+              {/* Vendors Master */}
+              <TabsContent value="vendors" className="space-y-4 mt-6">
+                <div className="flex justify-between items-center">
+                  <h3 className="text-lg font-outfit font-semibold text-stone-900">Vendors Master List</h3>
+                  <Sheet open={isVendorSheetOpen} onOpenChange={setIsVendorSheetOpen}>
+                    <SheetTrigger asChild>
+                      <Button
+                        data-testid="add-vendor-master-btn"
+                        onClick={() => {
+                          setEditingVendor(null);
+                          setVendorForm({ vendor_name: "", contact: "" });
+                        }}
+                        className="bg-lime-700 text-white hover:bg-lime-800"
+                      >
+                        <Plus className="w-4 h-4 mr-2" />Add Vendor
+                      </Button>
+                    </SheetTrigger>
+                    <SheetContent className="overflow-y-auto">
+                      <SheetHeader>
+                        <SheetTitle>{editingVendor ? "Edit Vendor" : "Add New Vendor"}</SheetTitle>
+                      </SheetHeader>
+                      <form onSubmit={handleVendorSubmit} className="space-y-6 mt-6">
+                        <div className="space-y-2">
+                          <Label htmlFor="vendor_name">Vendor Name *</Label>
+                          <Input
+                            id="vendor_name"
+                            value={vendorForm.vendor_name}
+                            onChange={(e) => setVendorForm({ ...vendorForm, vendor_name: e.target.value })}
+                            required
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="contact">Contact</Label>
+                          <Input
+                            id="contact"
+                            value={vendorForm.contact}
+                            onChange={(e) => setVendorForm({ ...vendorForm, contact: e.target.value })}
+                            placeholder="Phone or email"
+                          />
+                        </div>
+                        <SheetFooter>
+                          <Button type="submit" className="bg-lime-700 text-white hover:bg-lime-800">
+                            {editingVendor ? "Update" : "Add"} Vendor
+                          </Button>
+                        </SheetFooter>
+                      </form>
+                    </SheetContent>
+                  </Sheet>
+                </div>
+
+                <Card>
+                  <CardContent className="p-0">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Vendor Name</TableHead>
+                          <TableHead>Contact</TableHead>
+                          <TableHead className="text-right">Actions</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {vendors.length === 0 ? (
+                          <TableRow>
+                            <TableCell colSpan={3} className="text-center py-8 text-stone-500">
+                              No vendors found. Add your first vendor to get started.
+                            </TableCell>
+                          </TableRow>
+                        ) : (
+                          vendors.map((vendor) => (
+                            <TableRow key={vendor.id}>
+                              <TableCell className="font-medium">{vendor.vendor_name}</TableCell>
+                              <TableCell>{vendor.contact || "N/A"}</TableCell>
+                              <TableCell className="text-right">
+                                <Button
+                                  onClick={() => {
+                                    setEditingVendor(vendor);
+                                    setVendorForm({ vendor_name: vendor.vendor_name, contact: vendor.contact || "" });
+                                    setIsVendorSheetOpen(true);
+                                  }}
+                                  variant="ghost"
+                                  size="sm"
+                                  className="mr-2"
+                                >
+                                  <Edit2 className="w-4 h-4" />
+                                </Button>
+                                <Button
+                                  onClick={() => handleDeleteVendor(vendor.id)}
+                                  variant="ghost"
+                                  size="sm"
+                                  className="text-rose-600 hover:text-rose-700"
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </Button>
+                              </TableCell>
+                            </TableRow>
+                          ))
+                        )}
+                      </TableBody>
+                    </Table>
+                  </CardContent>
+                </Card>
+              </TabsContent>
+            </Tabs>
+          </TabsContent>
+
+          {/* Transactions Tab */}
+          <TabsContent value="transactions" className="space-y-6">
+            <div className="flex justify-between items-center">
+              <div>
+                <h3 className="text-lg font-outfit font-semibold text-stone-900">Stock Transactions</h3>
+                <p className="text-sm text-stone-500">Record stock in and out movements</p>
+              </div>
+              <Sheet open={isTransactionSheetOpen} onOpenChange={setIsTransactionSheetOpen}>
+                <SheetTrigger asChild>
+                  <Button
+                    data-testid="add-transaction-btn"
+                    onClick={() => setTransactionForm({
+                      product_id: "",
+                      vendor_id: "",
+                      transaction_type: "in",
+                      quantity: 0,
+                      notes: ""
+                    })}
+                    className="bg-lime-700 text-white hover:bg-lime-800"
+                  >
+                    <Plus className="w-4 h-4 mr-2" />Record Transaction
+                  </Button>
+                </SheetTrigger>
+                <SheetContent className="overflow-y-auto">
+                  <SheetHeader>
+                    <SheetTitle>Record Stock Transaction</SheetTitle>
+                    <SheetDescription>Add stock in or out movement</SheetDescription>
+                  </SheetHeader>
+                  <form onSubmit={handleTransactionSubmit} className="space-y-6 mt-6">
+                    <div className="space-y-2">
+                      <Label htmlFor="trans_product">Product *</Label>
+                      <Select value={transactionForm.product_id} onValueChange={(value) => setTransactionForm({ ...transactionForm, product_id: value })}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select product" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {products.map((p) => (
+                            <SelectItem key={p.id} value={p.id}>{p.product_name}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="trans_vendor">Vendor *</Label>
+                      <Select value={transactionForm.vendor_id} onValueChange={(value) => setTransactionForm({ ...transactionForm, vendor_id: value })}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select vendor" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {vendors.map((v) => (
+                            <SelectItem key={v.id} value={v.id}>{v.vendor_name}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="trans_type">Transaction Type *</Label>
+                      <Select value={transactionForm.transaction_type} onValueChange={(value) => setTransactionForm({ ...transactionForm, transaction_type: value })}>
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="in">Stock In</SelectItem>
+                          <SelectItem value="out">Stock Out</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="trans_quantity">Quantity (kg) *</Label>
+                      <Input
+                        id="trans_quantity"
+                        type="number"
+                        step="0.01"
+                        min="0.01"
+                        value={transactionForm.quantity}
+                        onChange={(e) => setTransactionForm({ ...transactionForm, quantity: parseFloat(e.target.value) || 0 })}
+                        required
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="trans_notes">Notes</Label>
+                      <Input
+                        id="trans_notes"
+                        value={transactionForm.notes}
+                        onChange={(e) => setTransactionForm({ ...transactionForm, notes: e.target.value })}
+                        placeholder="Optional notes"
+                      />
+                    </div>
+                    <SheetFooter>
+                      <Button type="submit" className="bg-lime-700 text-white hover:bg-lime-800">
+                        Record Transaction
+                      </Button>
+                    </SheetFooter>
+                  </form>
+                </SheetContent>
+              </Sheet>
+            </div>
+
+            <Card>
+              <CardContent className="p-0">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Date & Time</TableHead>
+                      <TableHead>Product</TableHead>
+                      <TableHead>Vendor</TableHead>
+                      <TableHead>Type</TableHead>
+                      <TableHead className="text-right">Quantity (kg)</TableHead>
+                      <TableHead>Notes</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {transactions.length === 0 ? (
+                      <TableRow>
+                        <TableCell colSpan={6} className="text-center py-8 text-stone-500">
+                          No transactions recorded yet.
+                        </TableCell>
+                      </TableRow>
+                    ) : (
+                      transactions.slice(0, 50).map((trans) => (
+                        <TableRow key={trans.id}>
+                          <TableCell className="font-medium">
+                            {new Date(trans.transaction_date).toLocaleString()}
+                          </TableCell>
+                          <TableCell>{trans.product_name}</TableCell>
+                          <TableCell>{trans.vendor_name}</TableCell>
+                          <TableCell>
+                            {trans.transaction_type === 'in' ? (
+                              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-lime-100 text-lime-800 border border-lime-200">
+                                <ArrowUpCircle className="w-3 h-3 mr-1" />In
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-rose-100 text-rose-800 border border-rose-200">
+                                <ArrowDownCircle className="w-3 h-3 mr-1" />Out
+                              </span>
+                            )}
+                          </TableCell>
+                          <TableCell className="text-right font-medium">{trans.quantity.toFixed(2)}</TableCell>
+                          <TableCell className="text-stone-500">{trans.notes || "-"}</TableCell>
+                        </TableRow>
+                      ))
+                    )}
+                  </TableBody>
+                </Table>
               </CardContent>
             </Card>
           </TabsContent>
 
           {/* Inventory Tab */}
           <TabsContent value="inventory" className="space-y-6">
-            {/* Action Bar */}
-            <div className="flex justify-between items-center gap-4 flex-wrap">
-              <div className="flex gap-3">
-                <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
-                  <SheetTrigger asChild>
-                    <Button
-                      data-testid="add-product-btn"
-                      onClick={() => handleSheetClose()}
-                      className="bg-lime-700 text-white hover:bg-lime-800 shadow-md shadow-lime-900/10 h-10 px-4 py-2 rounded-md font-medium active:scale-95"
-                    >
-                      <Plus className="w-4 h-4 mr-2" />
-                      Add Product
-                    </Button>
-                  </SheetTrigger>
-                  <SheetContent className="fixed z-50 gap-4 bg-white p-6 shadow-lg inset-y-0 right-0 h-full w-3/4 border-l border-stone-200 sm:max-w-sm overflow-y-auto">
-                    <SheetHeader>
-                      <SheetTitle className="text-2xl font-outfit font-semibold text-stone-900">
-                        {editingProduct ? "Edit Product" : "Add New Product"}
-                      </SheetTitle>
-                      <SheetDescription className="text-sm text-stone-500">
-                        {editingProduct
-                          ? "Update product information"
-                          : "Enter product details to add to inventory"}
-                      </SheetDescription>
-                    </SheetHeader>
-
-                    <form onSubmit={handleSubmit} className="space-y-6 mt-6">
-                      <div className="space-y-2">
-                        <Label htmlFor="product_name" className="text-sm font-medium text-stone-700">
-                          Product Name *
-                        </Label>
-                        <Input
-                          data-testid="product-name-input"
-                          id="product_name"
-                          value={formData.product_name}
-                          onChange={(e) => handleInputChange("product_name", e.target.value)}
-                          placeholder="Enter product name"
-                          className="flex h-10 w-full rounded-md border border-stone-200 bg-stone-50 px-3 py-2 text-sm placeholder:text-stone-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-600 focus-visible:ring-offset-2"
-                          required
-                        />
-                      </div>
-
-                      <div className="space-y-2">
-                        <Label htmlFor="vendor" className="text-sm font-medium text-stone-700">
-                          Vendor *
-                        </Label>
-                        <Input
-                          data-testid="vendor-input"
-                          id="vendor"
-                          value={formData.vendor}
-                          onChange={(e) => handleInputChange("vendor", e.target.value)}
-                          placeholder="Enter vendor name"
-                          className="flex h-10 w-full rounded-md border border-stone-200 bg-stone-50 px-3 py-2 text-sm placeholder:text-stone-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-600 focus-visible:ring-offset-2"
-                          required
-                        />
-                      </div>
-
-                      <div className="space-y-2">
-                        <Label htmlFor="category" className="text-sm font-medium text-stone-700">
-                          Category *
-                        </Label>
-                        <Select
-                          value={formData.category}
-                          onValueChange={(value) => handleInputChange("category", value)}
-                          required
-                        >
-                          <SelectTrigger
-                            data-testid="category-select"
-                            className="flex h-10 w-full rounded-md border border-stone-200 bg-stone-50 px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-600 focus-visible:ring-offset-2"
-                          >
-                            <SelectValue placeholder="Select category" />
-                          </SelectTrigger>
-                          <SelectContent className="bg-white border border-stone-200 rounded-md shadow-lg">
-                            {CATEGORIES.map((cat) => (
-                              <SelectItem
-                                key={cat}
-                                value={cat}
-                                className="cursor-pointer hover:bg-stone-100 px-3 py-2"
-                              >
-                                {cat}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
-
-                      <div className="space-y-2">
-                        <Label htmlFor="in_stock" className="text-sm font-medium text-stone-700">
-                          In Stock *
-                        </Label>
-                        <Input
-                          data-testid="in-stock-input"
-                          id="in_stock"
-                          type="number"
-                          min="0"
-                          value={formData.in_stock}
-                          onChange={(e) => handleInputChange("in_stock", parseInt(e.target.value) || 0)}
-                          placeholder="Enter quantity"
-                          className="flex h-10 w-full rounded-md border border-stone-200 bg-stone-50 px-3 py-2 text-sm placeholder:text-stone-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-600 focus-visible:ring-offset-2"
-                          required
-                        />
-                      </div>
-
-                      <div className="space-y-2">
-                        <Label htmlFor="out_stock" className="text-sm font-medium text-stone-700">
-                          Out Stock
-                        </Label>
-                        <Input
-                          data-testid="out-stock-input"
-                          id="out_stock"
-                          type="number"
-                          min="0"
-                          value={formData.out_stock}
-                          onChange={(e) => handleInputChange("out_stock", parseInt(e.target.value) || 0)}
-                          placeholder="Enter quantity"
-                          className="flex h-10 w-full rounded-md border border-stone-200 bg-stone-50 px-3 py-2 text-sm placeholder:text-stone-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-600 focus-visible:ring-offset-2"
-                        />
-                      </div>
-
-                      <SheetFooter className="flex gap-3 mt-8">
-                        <Button
-                          type="button"
-                          onClick={handleSheetClose}
-                          variant="outline"
-                          className="border border-stone-300 bg-transparent hover:bg-stone-100 text-stone-700 h-10 px-4 py-2 rounded-md font-medium"
-                        >
-                          Cancel
-                        </Button>
-                        <Button
-                          data-testid="submit-product-btn"
-                          type="submit"
-                          className="bg-lime-700 text-white hover:bg-lime-800 shadow-md shadow-lime-900/10 h-10 px-4 py-2 rounded-md font-medium"
-                        >
-                          {editingProduct ? "Update" : "Add"} Product
-                        </Button>
-                      </SheetFooter>
-                    </form>
-                  </SheetContent>
-                </Sheet>
+            <div className="flex justify-between items-center">
+              <div>
+                <h3 className="text-lg font-outfit font-semibold text-stone-900">Current Warehouse Inventory</h3>
+                <p className="text-sm text-stone-500">Latest available stock</p>
               </div>
-
               <Button
                 data-testid="download-excel-btn"
                 onClick={handleDownload}
                 variant="outline"
-                className="border border-stone-300 bg-white hover:bg-stone-50 text-stone-700 h-10 px-4 py-2 rounded-md font-medium shadow-sm"
+                className="border border-stone-300 bg-white hover:bg-stone-50 text-stone-700"
               >
-                <Download className="w-4 h-4 mr-2" />
-                Download Excel
+                <Download className="w-4 h-4 mr-2" />Download Excel
               </Button>
             </div>
 
-            {/* Products Table */}
-            <div className="bg-white rounded-xl border border-stone-200 shadow-sm overflow-hidden">
-              <div className="overflow-x-auto">
+            <Card>
+              <CardContent className="p-0">
                 <Table>
                   <TableHeader>
-                    <TableRow className="border-b border-stone-200 bg-stone-50/50 hover:bg-stone-50/50">
-                      <TableHead className="p-4 font-public-sans text-xs font-bold uppercase tracking-wider text-stone-500">
-                        Product Name
-                      </TableHead>
-                      <TableHead className="p-4 font-public-sans text-xs font-bold uppercase tracking-wider text-stone-500">
-                        Category
-                      </TableHead>
-                      <TableHead className="p-4 font-public-sans text-xs font-bold uppercase tracking-wider text-stone-500">
-                        Vendor
-                      </TableHead>
-                      <TableHead className="p-4 font-public-sans text-xs font-bold uppercase tracking-wider text-stone-500 text-right">
-                        In Stock
-                      </TableHead>
-                      <TableHead className="p-4 font-public-sans text-xs font-bold uppercase tracking-wider text-stone-500 text-right">
-                        Out Stock
-                      </TableHead>
-                      <TableHead className="p-4 font-public-sans text-xs font-bold uppercase tracking-wider text-stone-500 text-right">
-                        Current Stock
-                      </TableHead>
-                      <TableHead className="p-4 font-public-sans text-xs font-bold uppercase tracking-wider text-stone-500 text-center">
-                        Actions
-                      </TableHead>
+                    <TableRow>
+                      <TableHead>Product Name</TableHead>
+                      <TableHead>Category</TableHead>
+                      <TableHead>Latest Vendor</TableHead>
+                      <TableHead className="text-right">In Stock (kg)</TableHead>
+                      <TableHead className="text-right">Out Stock (kg)</TableHead>
+                      <TableHead className="text-right">Current Stock (kg)</TableHead>
+                      <TableHead>Status</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {products.length === 0 ? (
+                    {inventory.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={7} className="text-center py-12 text-stone-500">
-                          No products found. Add your first product to get started.
+                        <TableCell colSpan={7} className="text-center py-8 text-stone-500">
+                          No inventory data available.
                         </TableCell>
                       </TableRow>
                     ) : (
-                      products.map((product) => (
-                        <TableRow
-                          key={product.id}
-                          data-testid={`product-row-${product.id}`}
-                          className="border-b border-stone-100 hover:bg-stone-50/50"
-                        >
-                          <TableCell className="p-4 font-public-sans text-sm text-stone-900 font-medium">
-                            {product.product_name}
-                          </TableCell>
-                          <TableCell className="p-4">
-                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800 border border-amber-200">
-                              {product.category}
-                            </span>
-                          </TableCell>
-                          <TableCell className="p-4 font-public-sans text-sm text-stone-700">
-                            {product.vendor}
-                          </TableCell>
-                          <TableCell className="p-4 font-public-sans text-sm text-stone-900 font-medium text-right">
-                            {product.in_stock}
-                          </TableCell>
-                          <TableCell className="p-4 font-public-sans text-sm text-stone-900 font-medium text-right">
-                            {product.out_stock}
-                          </TableCell>
-                          <TableCell className="p-4 font-public-sans text-sm text-stone-900 font-semibold text-right">
-                            <span
-                              className={`inline-flex items-center px-2.5 py-1 rounded-md text-sm font-semibold ${
-                                product.in_stock - product.out_stock > 0
-                                  ? "bg-lime-100 text-lime-800"
-                                  : "bg-rose-100 text-rose-800"
-                              }`}
-                            >
-                              {product.in_stock - product.out_stock}
-                            </span>
-                          </TableCell>
-                          <TableCell className="p-4">
-                            <div className="flex items-center justify-center gap-2">
-                              <Button
-                                data-testid={`edit-product-${product.id}`}
-                                onClick={() => handleEdit(product)}
-                                variant="ghost"
-                                size="sm"
-                                className="h-8 w-8 p-0 hover:bg-stone-100 text-stone-600 rounded-md"
-                              >
-                                <Edit2 className="w-4 h-4" />
-                              </Button>
-                              <Button
-                                data-testid={`delete-product-${product.id}`}
-                                onClick={() => handleDelete(product.id)}
-                                variant="ghost"
-                                size="sm"
-                                className="h-8 w-8 p-0 hover:bg-rose-100 text-rose-600 rounded-md"
-                              >
-                                <Trash2 className="w-4 h-4" />
-                              </Button>
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      ))
+                      inventory.map((item) => {
+                        const threshold = item.current_stock * 0.1;
+                        let status = "Healthy";
+                        let statusColor = "bg-lime-100 text-lime-800 border-lime-200";
+                        
+                        if (item.current_stock === 0) {
+                          status = "Out of Stock";
+                          statusColor = "bg-rose-100 text-rose-800 border-rose-200";
+                        } else if (item.current_stock <= threshold) {
+                          status = "Low Stock";
+                          statusColor = "bg-amber-100 text-amber-800 border-amber-200";
+                        }
+
+                        return (
+                          <TableRow key={item.id}>
+                            <TableCell className="font-medium">{item.product_name}</TableCell>
+                            <TableCell>
+                              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800 border border-amber-200">
+                                {item.category}
+                              </span>
+                            </TableCell>
+                            <TableCell>{item.vendor}</TableCell>
+                            <TableCell className="text-right">{item.in_stock.toFixed(2)}</TableCell>
+                            <TableCell className="text-right">{item.out_stock.toFixed(2)}</TableCell>
+                            <TableCell className="text-right font-semibold">{item.current_stock.toFixed(2)}</TableCell>
+                            <TableCell>
+                              <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${statusColor}`}>
+                                {status}
+                              </span>
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })
                     )}
                   </TableBody>
                 </Table>
-              </div>
-            </div>
+              </CardContent>
+            </Card>
           </TabsContent>
 
           {/* Reports Tab */}
           <TabsContent value="reports" className="space-y-6">
-            {/* Alerts Section */}
-            <Card className="bg-white rounded-xl border border-stone-200 shadow-sm">
-              <CardHeader>
-                <CardTitle className="text-xl font-outfit font-semibold text-stone-900">Stock Alerts</CardTitle>
-                <CardDescription className="text-sm text-stone-500">
-                  Products requiring immediate attention
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                {/* Out of Stock Alert */}
-                {stats.outOfStockItems.length > 0 && (
-                  <div className="p-4 bg-rose-50 border border-rose-200 rounded-lg" data-testid="out-of-stock-alert">
-                    <div className="flex items-start gap-3">
-                      <div className="w-10 h-10 bg-rose-100 rounded-lg flex items-center justify-center flex-shrink-0">
-                        <TrendingDown className="w-5 h-5 text-rose-700" />
-                      </div>
-                      <div className="flex-1">
-                        <h3 className="text-base font-outfit font-semibold text-rose-900 mb-1">
-                          Out of Stock ({stats.outOfStockItems.length})
-                        </h3>
-                        <p className="text-sm text-rose-700 mb-3">
-                          These products are out of stock and need immediate restocking
-                        </p>
-                        <div className="space-y-2">
-                          {stats.outOfStockItems.map((product) => (
-                            <div
-                              key={product.id}
-                              className="flex items-center justify-between p-3 bg-white rounded-md border border-rose-200"
-                            >
-                              <div>
-                                <p className="font-medium text-stone-900">{product.product_name}</p>
-                                <p className="text-xs text-stone-500">{product.category} • {product.vendor}</p>
-                              </div>
-                              <span className="text-sm font-semibold text-rose-700">
-                                {product.in_stock - product.out_stock} units
-                              </span>
-                            </div>
+            <div>
+              <h3 className="text-lg font-outfit font-semibold text-stone-900 mb-4">Transaction History Report</h3>
+              
+              {/* Filters */}
+              <Card className="mb-6">
+                <CardHeader>
+                  <CardTitle className="text-base">Filters</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+                    <div className="space-y-2">
+                      <Label>Product</Label>
+                      <Select value={reportFilters.product_id} onValueChange={(value) => setReportFilters({ ...reportFilters, product_id: value })}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="All products" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="">All products</SelectItem>
+                          {products.map((p) => (
+                            <SelectItem key={p.id} value={p.id}>{p.product_name}</SelectItem>
                           ))}
-                        </div>
-                      </div>
+                        </SelectContent>
+                      </Select>
                     </div>
-                  </div>
-                )}
-
-                {/* Low Stock Warning */}
-                {stats.lowStockItems.length > 0 && (
-                  <div className="p-4 bg-amber-50 border border-amber-200 rounded-lg" data-testid="low-stock-alert">
-                    <div className="flex items-start gap-3">
-                      <div className="w-10 h-10 bg-amber-100 rounded-lg flex items-center justify-center flex-shrink-0">
-                        <AlertTriangle className="w-5 h-5 text-amber-700" />
-                      </div>
-                      <div className="flex-1">
-                        <h3 className="text-base font-outfit font-semibold text-amber-900 mb-1">
-                          Low Stock Warning ({stats.lowStockItems.length})
-                        </h3>
-                        <p className="text-sm text-amber-700 mb-3">
-                          These products have stock levels below {LOW_STOCK_THRESHOLD} units
-                        </p>
-                        <div className="space-y-2">
-                          {stats.lowStockItems.map((product) => (
-                            <div
-                              key={product.id}
-                              className="flex items-center justify-between p-3 bg-white rounded-md border border-amber-200"
-                            >
-                              <div>
-                                <p className="font-medium text-stone-900">{product.product_name}</p>
-                                <p className="text-xs text-stone-500">{product.category} • {product.vendor}</p>
-                              </div>
-                              <span className="text-sm font-semibold text-amber-700">
-                                {product.in_stock - product.out_stock} units
-                              </span>
-                            </div>
+                    <div className="space-y-2">
+                      <Label>Vendor</Label>
+                      <Select value={reportFilters.vendor_id} onValueChange={(value) => setReportFilters({ ...reportFilters, vendor_id: value })}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="All vendors" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="">All vendors</SelectItem>
+                          {vendors.map((v) => (
+                            <SelectItem key={v.id} value={v.id}>{v.vendor_name}</SelectItem>
                           ))}
-                        </div>
-                      </div>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Start Date</Label>
+                      <Input
+                        type="date"
+                        value={reportFilters.start_date}
+                        onChange={(e) => setReportFilters({ ...reportFilters, start_date: e.target.value })}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>End Date</Label>
+                      <Input
+                        type="date"
+                        value={reportFilters.end_date}
+                        onChange={(e) => setReportFilters({ ...reportFilters, end_date: e.target.value })}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Sort By</Label>
+                      <Select value={reportFilters.sort_by} onValueChange={(value) => setReportFilters({ ...reportFilters, sort_by: value })}>
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="date">Date</SelectItem>
+                          <SelectItem value="product">Product</SelectItem>
+                          <SelectItem value="vendor">Vendor</SelectItem>
+                        </SelectContent>
+                      </Select>
                     </div>
                   </div>
-                )}
+                  <Button
+                    onClick={() => setReportFilters({
+                      product_id: "",
+                      vendor_id: "",
+                      start_date: "",
+                      end_date: "",
+                      sort_by: "date"
+                    })}
+                    variant="outline"
+                    className="mt-4"
+                  >
+                    Clear Filters
+                  </Button>
+                </CardContent>
+              </Card>
 
-                {/* All Good Status */}
-                {stats.outOfStockItems.length === 0 && stats.lowStockItems.length === 0 && products.length > 0 && (
-                  <div className="p-4 bg-lime-50 border border-lime-200 rounded-lg" data-testid="healthy-stock-status">
-                    <div className="flex items-start gap-3">
-                      <div className="w-10 h-10 bg-lime-100 rounded-lg flex items-center justify-center flex-shrink-0">
-                        <CheckCircle2 className="w-5 h-5 text-lime-700" />
-                      </div>
-                      <div>
-                        <h3 className="text-base font-outfit font-semibold text-lime-900 mb-1">
-                          All Stock Levels Healthy
-                        </h3>
-                        <p className="text-sm text-lime-700">
-                          All products have sufficient stock levels. No action required at this time.
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {products.length === 0 && (
-                  <div className="text-center py-8 text-stone-500">
-                    No products in inventory. Add products to see stock reports.
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-
-            {/* Product Status Overview */}
-            <Card className="bg-white rounded-xl border border-stone-200 shadow-sm">
-              <CardHeader>
-                <CardTitle className="text-xl font-outfit font-semibold text-stone-900">Product Status Overview</CardTitle>
-                <CardDescription className="text-sm text-stone-500">
-                  Complete inventory status by category
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="overflow-x-auto">
+              {/* Transaction History Table */}
+              <Card>
+                <CardHeader>
+                  <CardTitle>Transaction History</CardTitle>
+                  <CardDescription>{transactions.length} transactions found</CardDescription>
+                </CardHeader>
+                <CardContent className="p-0">
                   <Table>
                     <TableHeader>
-                      <TableRow className="border-b border-stone-200 bg-stone-50/50 hover:bg-stone-50/50">
-                        <TableHead className="p-4 font-public-sans text-xs font-bold uppercase tracking-wider text-stone-500">
-                          Product Name
-                        </TableHead>
-                        <TableHead className="p-4 font-public-sans text-xs font-bold uppercase tracking-wider text-stone-500">
-                          Category
-                        </TableHead>
-                        <TableHead className="p-4 font-public-sans text-xs font-bold uppercase tracking-wider text-stone-500 text-right">
-                          Current Stock
-                        </TableHead>
-                        <TableHead className="p-4 font-public-sans text-xs font-bold uppercase tracking-wider text-stone-500">
-                          Status
-                        </TableHead>
+                      <TableRow>
+                        <TableHead>Date & Time</TableHead>
+                        <TableHead>Product</TableHead>
+                        <TableHead>Vendor</TableHead>
+                        <TableHead>Category</TableHead>
+                        <TableHead>Type</TableHead>
+                        <TableHead className="text-right">Quantity (kg)</TableHead>
+                        <TableHead>Notes</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {products.length === 0 ? (
+                      {transactions.length === 0 ? (
                         <TableRow>
-                          <TableCell colSpan={4} className="text-center py-12 text-stone-500">
-                            No products to display
+                          <TableCell colSpan={7} className="text-center py-8 text-stone-500">
+                            No transactions found for selected filters.
                           </TableCell>
                         </TableRow>
                       ) : (
-                        products.map((product) => {
-                          const currentStock = product.in_stock - product.out_stock;
-                          let status = "Healthy";
-                          let statusColor = "bg-lime-100 text-lime-800 border-lime-200";
-                          
-                          if (currentStock <= 0) {
-                            status = "Out of Stock";
-                            statusColor = "bg-rose-100 text-rose-800 border-rose-200";
-                          } else if (currentStock <= LOW_STOCK_THRESHOLD) {
-                            status = "Low Stock";
-                            statusColor = "bg-amber-100 text-amber-800 border-amber-200";
-                          }
-                          
+                        transactions.map((trans) => {
+                          const product = products.find(p => p.id === trans.product_id);
                           return (
-                            <TableRow
-                              key={product.id}
-                              data-testid={`report-row-${product.id}`}
-                              className="border-b border-stone-100 hover:bg-stone-50/50"
-                            >
-                              <TableCell className="p-4 font-public-sans text-sm text-stone-900 font-medium">
-                                {product.product_name}
+                            <TableRow key={trans.id}>
+                              <TableCell className="font-medium">
+                                {new Date(trans.transaction_date).toLocaleString()}
                               </TableCell>
-                              <TableCell className="p-4">
+                              <TableCell>{trans.product_name}</TableCell>
+                              <TableCell>{trans.vendor_name}</TableCell>
+                              <TableCell>
                                 <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800 border border-amber-200">
-                                  {product.category}
+                                  {product?.category || "N/A"}
                                 </span>
                               </TableCell>
-                              <TableCell className="p-4 font-public-sans text-sm text-stone-900 font-semibold text-right">
-                                {currentStock}
+                              <TableCell>
+                                {trans.transaction_type === 'in' ? (
+                                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-lime-100 text-lime-800 border border-lime-200">
+                                    <ArrowUpCircle className="w-3 h-3 mr-1" />In
+                                  </span>
+                                ) : (
+                                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-rose-100 text-rose-800 border border-rose-200">
+                                    <ArrowDownCircle className="w-3 h-3 mr-1" />Out
+                                  </span>
+                                )}
                               </TableCell>
-                              <TableCell className="p-4">
-                                <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${statusColor}`}>
-                                  {status}
-                                </span>
-                              </TableCell>
+                              <TableCell className="text-right font-medium">{trans.quantity.toFixed(2)}</TableCell>
+                              <TableCell className="text-stone-500">{trans.notes || "-"}</TableCell>
                             </TableRow>
                           );
                         })
                       )}
                     </TableBody>
                   </Table>
-                </div>
-              </CardContent>
-            </Card>
+                </CardContent>
+              </Card>
+            </div>
           </TabsContent>
         </Tabs>
       </div>
