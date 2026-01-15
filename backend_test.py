@@ -224,15 +224,25 @@ class InventoryAPITester:
         )
         return success, response
 
-    def test_get_nonexistent_product(self):
-        """Test getting a non-existent product"""
+    def test_delete_product_with_transactions(self, product_id):
+        """Test deleting a product that has transactions (should fail)"""
         success, response = self.run_test(
-            "Get Non-existent Product",
-            "GET",
-            "products/nonexistent-id",
-            404
+            f"Delete Product with Transactions - {product_id}",
+            "DELETE",
+            f"products/{product_id}",
+            400  # Should fail with 400
         )
-        return success
+        return success, response
+
+    def test_delete_vendor_with_transactions(self, vendor_id):
+        """Test deleting a vendor that has transactions (should fail)"""
+        success, response = self.run_test(
+            f"Delete Vendor with Transactions - {vendor_id}",
+            "DELETE",
+            f"vendors/{vendor_id}",
+            400  # Should fail with 400
+        )
+        return success, response
 
     def test_update_nonexistent_product(self):
         """Test updating a non-existent product"""
