@@ -386,6 +386,7 @@ def main():
     # 5. Test creating transactions
     print("\n📦 TESTING TRANSACTION CREATION")
     print("-" * 40)
+    created_transaction_ids = []
     if created_product_ids and created_vendor_ids:
         test_transactions = [
             {
@@ -411,11 +412,12 @@ def main():
             }
         ]
         
-        created_transaction_ids = []
         for transaction in test_transactions:
             transaction_id = tester.test_create_transaction(transaction)
             if transaction_id:
                 created_transaction_ids.append(transaction_id)
+    else:
+        print("   Skipping transaction tests - no products or vendors available")
 
     # 6. Test inventory calculation
     print("\n📊 TESTING INVENTORY CALCULATION")
