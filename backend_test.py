@@ -72,6 +72,34 @@ class InventoryAPITester:
             return response['id']
         return None
 
+    def test_create_vendor(self, vendor_data):
+        """Test creating a vendor"""
+        success, response = self.run_test(
+            f"Create Vendor - {vendor_data['vendor_name']}",
+            "POST",
+            "vendors",
+            200,
+            data=vendor_data
+        )
+        if success and 'id' in response:
+            self.created_vendors.append(response['id'])
+            return response['id']
+        return None
+
+    def test_create_transaction(self, transaction_data):
+        """Test creating a transaction"""
+        success, response = self.run_test(
+            f"Create Transaction - {transaction_data['transaction_type']} {transaction_data['quantity']}kg",
+            "POST",
+            "transactions",
+            200,
+            data=transaction_data
+        )
+        if success and 'id' in response:
+            self.created_transactions.append(response['id'])
+            return response['id']
+        return None
+
     def test_get_all_products(self):
         """Test getting all products"""
         success, response = self.run_test(
