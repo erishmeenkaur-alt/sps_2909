@@ -244,6 +244,16 @@ class InventoryAPITester:
         )
         return success, response
 
+    def test_get_nonexistent_product(self):
+        """Test getting a non-existent product"""
+        success, response = self.run_test(
+            "Get Non-existent Product",
+            "GET",
+            "products/nonexistent-id",
+            404
+        )
+        return success
+
     def test_get_nonexistent_vendor(self):
         """Test getting a non-existent vendor"""
         success, response = self.run_test(
@@ -262,6 +272,16 @@ class InventoryAPITester:
             "products/nonexistent-id",
             404,
             data={"product_name": "Test"}
+        )
+        return success
+
+    def test_delete_nonexistent_product(self):
+        """Test deleting a non-existent product"""
+        success, response = self.run_test(
+            "Delete Non-existent Product",
+            "DELETE",
+            "products/nonexistent-id",
+            404
         )
         return success
 
