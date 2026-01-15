@@ -10,6 +10,8 @@ class InventoryAPITester:
         self.tests_run = 0
         self.tests_passed = 0
         self.created_products = []
+        self.created_vendors = []
+        self.created_transactions = []
 
     def run_test(self, name, method, endpoint, expected_status, data=None, params=None):
         """Run a single API test"""
