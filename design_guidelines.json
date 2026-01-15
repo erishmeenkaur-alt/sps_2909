@@ -1,0 +1,154 @@
+{
+  "design_system": {
+    "identity": {
+      "name": "The Modern Granary",
+      "archetype": "Organic & Earthy",
+      "vibe": "Grounded, Organized, Reliable, Tactile",
+      "description": "A clean, minimal inventory dashboard that uses organic textures and warm neutrals to feel like a modern agricultural tool rather than a cold database."
+    },
+    "typography": {
+      "font_family": {
+        "headings": "Outfit, sans-serif",
+        "body": "Public Sans, sans-serif"
+      },
+      "imports": [
+        "https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap",
+        "https://fonts.googleapis.com/css2?family=Public+Sans:wght@300;400;500;600&display=swap"
+      ],
+      "rules": {
+        "headings": "font-outfit font-semibold tracking-tight text-stone-900",
+        "subheadings": "font-outfit font-medium text-stone-600 tracking-normal",
+        "body": "font-public-sans text-stone-700 leading-relaxed",
+        "table_header": "font-public-sans text-xs font-bold uppercase tracking-wider text-stone-500",
+        "table_cell": "font-public-sans text-sm text-stone-900 font-medium"
+      }
+    },
+    "colors": {
+      "palette": {
+        "background": "#FAFAF9",
+        "surface": "#FFFFFF",
+        "primary": "#4D7C0F",
+        "primary_foreground": "#FFFFFF",
+        "secondary": "#D97706",
+        "secondary_foreground": "#FFFFFF",
+        "destructive": "#BE123C",
+        "border": "#E7E5E4",
+        "input": "#F5F5F4",
+        "ring": "#4D7C0F"
+      },
+      "tailwind_mapping": {
+        "bg-background": "bg-stone-50",
+        "bg-card": "bg-white",
+        "text-foreground": "text-stone-900",
+        "text-muted": "text-stone-500",
+        "border-border": "border-stone-200",
+        "bg-primary": "bg-lime-700 hover:bg-lime-800",
+        "text-primary-foreground": "text-white",
+        "bg-secondary": "bg-amber-600 hover:bg-amber-700",
+        "bg-destructive": "bg-rose-700 hover:bg-rose-800"
+      },
+      "usage": {
+        "dashboard_bg": "bg-[#FAFAF9]",
+        "card_bg": "bg-white shadow-sm border border-stone-200",
+        "primary_action": "bg-lime-700 text-white hover:bg-lime-800 shadow-md shadow-lime-900/10",
+        "secondary_action": "bg-white text-stone-700 border border-stone-300 hover:bg-stone-50",
+        "accent_badge": "bg-amber-100 text-amber-800 border border-amber-200"
+      }
+    },
+    "layout": {
+      "grid_system": "Bento Grid Mode B (High Density)",
+      "structure": {
+        "container": "max-w-7xl mx-auto p-6 md:p-8 lg:p-12",
+        "main_grid": "grid grid-cols-1 md:grid-cols-12 gap-6",
+        "hero_section": "col-span-full md:col-span-8 lg:col-span-9",
+        "action_section": "col-span-full md:col-span-4 lg:col-span-3",
+        "table_section": "col-span-full"
+      },
+      "spacing": {
+        "section_gap": "gap-8",
+        "card_padding": "p-6",
+        "table_cell_padding": "px-4 py-4"
+      }
+    },
+    "components": {
+      "Button": {
+        "default": "h-10 px-4 py-2 rounded-md font-medium transition-all duration-200 active:scale-95",
+        "primary": "bg-lime-700 text-white hover:bg-lime-800 shadow-sm hover:shadow-md",
+        "outline": "border border-stone-300 bg-transparent hover:bg-stone-100 text-stone-700",
+        "ghost": "hover:bg-stone-100 text-stone-600"
+      },
+      "Card": {
+        "base": "bg-white rounded-xl border border-stone-200 shadow-sm overflow-hidden",
+        "hover_effect": "transition-shadow duration-300 hover:shadow-md"
+      },
+      "Input": {
+        "base": "flex h-10 w-full rounded-md border border-stone-200 bg-stone-50 px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-stone-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+      },
+      "Table": {
+        "wrapper": "w-full overflow-auto rounded-xl border border-stone-200 bg-white shadow-sm",
+        "header_row": "border-b border-stone-200 bg-stone-50/50 hover:bg-stone-50/50",
+        "row": "border-b border-stone-100 transition-colors hover:bg-stone-50/50 data-[state=selected]:bg-stone-100",
+        "cell": "p-4 align-middle [&:has([role=checkbox])]:pr-0"
+      },
+      "Sheet": {
+        "overlay": "fixed inset-0 z-50 bg-stone-900/20 backdrop-blur-sm data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
+        "content": "fixed z-50 gap-4 bg-white p-6 shadow-lg transition ease-in-out data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:duration-300 data-[state=open]:duration-500 inset-y-0 right-0 h-full w-3/4 border-l border-stone-200 sm:max-w-sm"
+      }
+    },
+    "visual_enhancers": {
+      "texture": "Add a subtle noise texture to the main background using a fixed pseudo-element with low opacity (opacity-50) and mix-blend-overlay.",
+      "glassmorphism": "Use backdrop-blur-md bg-white/80 border-b border-stone-200/50 for sticky headers.",
+      "shadows": "Use soft, diffuse shadows: shadow-[0_2px_8px_rgba(0,0,0,0.04)] for cards, shadow-[0_8px_24px_rgba(0,0,0,0.08)] for floating elements."
+    },
+    "assets": {
+      "images": [
+        {
+          "category": "hero_bg",
+          "url": "https://images.unsplash.com/photo-1612329529758-64e0a90d86af?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxNzV8MHwxfHNlYXJjaHwxfHxtaW5pbWFsaXN0JTIwb3JnYW5pYyUyMGdyYWlucyUyMHdoZWF0JTIwdGV4dHVyZXxlbnwwfHx8fDE3Njg0NjI3MzV8MA&ixlib=rb-4.1.0&q=85",
+          "description": "Minimalist brown wheat on white surface. Use as a subtle background for the summary card with low opacity overlay."
+        }
+      ],
+      "icons": "Use lucide-react. Recommended: Wheat, Package, ArrowDownToLine, Plus, Trash2, Edit2, Search, Filter."
+    },
+    "accessibility": {
+      "contrast": "Ensure all text meets WCAG AA. Use Stone-600 or darker for text on Stone-50 backgrounds.",
+      "focus_states": "All interactive elements must have a visible focus ring (ring-2 ring-lime-600 ring-offset-2).",
+      "testing": "All interactive elements must have data-testid attributes (e.g., data-testid='add-product-btn')."
+    },
+    "universal_guidelines": [
+      "DO NOT use generic gradients. Use solid colors or subtle textures.",
+      "DO NOT center align the app container. Use full width with max-width constraints.",
+      "Use 2-3x more spacing than typical designs. Use p-6 or p-8 for card padding.",
+      "Every interaction needs micro-animations (hover, active, focus).",
+      "Use 'sonner' for toast notifications.",
+      "Components must use named exports.",
+      "Pages must use default exports."
+    ]
+  },
+  "implementation_steps": [
+    {
+      "step": 1,
+      "description": "Install dependencies: lucide-react, sonner, clsx, tailwind-merge, class-variance-authority."
+    },
+    {
+      "step": 2,
+      "description": "Update tailwind.config.js to include the 'Stone' and 'Lime' color palette extensions and 'Outfit'/'Public Sans' font families."
+    },
+    {
+      "step": 3,
+      "description": "Create the base layout component with the noise texture background and font imports."
+    },
+    {
+      "step": 4,
+      "description": "Build the 'InventoryTable' component using the custom table styles."
+    },
+    {
+      "step": 5,
+      "description": "Build the 'AddProductSheet' component for the side-drawer form."
+    },
+    {
+      "step": 6,
+      "description": "Assemble the Dashboard page using the Bento Grid layout."
+    }
+  ]
+}
