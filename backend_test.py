@@ -162,6 +162,16 @@ class InventoryAPITester:
         )
         return success, response
 
+    def test_get_vendor_by_id(self, vendor_id):
+        """Test getting a vendor by ID"""
+        success, response = self.run_test(
+            f"Get Vendor by ID - {vendor_id}",
+            "GET",
+            f"vendors/{vendor_id}",
+            200
+        )
+        return success, response
+
     def test_update_product(self, product_id, update_data):
         """Test updating a product"""
         success, response = self.run_test(
