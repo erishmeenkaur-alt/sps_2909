@@ -183,6 +183,17 @@ class InventoryAPITester:
         )
         return success, response
 
+    def test_update_vendor(self, vendor_id, update_data):
+        """Test updating a vendor"""
+        success, response = self.run_test(
+            f"Update Vendor - {vendor_id}",
+            "PUT",
+            f"vendors/{vendor_id}",
+            200,
+            data=update_data
+        )
+        return success, response
+
     def test_delete_product(self, product_id):
         """Test deleting a product"""
         success, response = self.run_test(
