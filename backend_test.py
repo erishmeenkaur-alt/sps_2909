@@ -360,17 +360,18 @@ def main():
     tester = InventoryAPITester()
     
     # Test data for products (master data)
+    timestamp = datetime.now().strftime("%H%M%S")
     test_products = [
-        {"product_name": "Organic Wheat Flour", "category": "Flours"},
-        {"product_name": "Basmati Rice", "category": "Grains"},
-        {"product_name": "Turmeric Powder", "category": "Spices"}
+        {"product_name": f"Organic Wheat Flour {timestamp}", "category": "Flours"},
+        {"product_name": f"Basmati Rice {timestamp}", "category": "Grains"},
+        {"product_name": f"Turmeric Powder {timestamp}", "category": "Spices"}
     ]
     
     # Test data for vendors (master data)
     test_vendors = [
-        {"vendor_name": "Green Valley Farms", "contact": "contact@greenvalley.com"},
-        {"vendor_name": "Premium Grains Co", "contact": "9876543210"},
-        {"vendor_name": "Spice Masters", "contact": ""}
+        {"vendor_name": f"Green Valley Farms {timestamp}", "contact": "contact@greenvalley.com"},
+        {"vendor_name": f"Premium Grains Co {timestamp}", "contact": "9876543210"},
+        {"vendor_name": f"Spice Masters {timestamp}", "contact": ""}
     ]
 
     # 1. Test creating products (master data)
