@@ -204,6 +204,26 @@ class InventoryAPITester:
         )
         return success, response
 
+    def test_delete_vendor(self, vendor_id):
+        """Test deleting a vendor"""
+        success, response = self.run_test(
+            f"Delete Vendor - {vendor_id}",
+            "DELETE",
+            f"vendors/{vendor_id}",
+            200
+        )
+        return success, response
+
+    def test_delete_transaction(self, transaction_id):
+        """Test deleting a transaction"""
+        success, response = self.run_test(
+            f"Delete Transaction - {transaction_id}",
+            "DELETE",
+            f"transactions/{transaction_id}",
+            200
+        )
+        return success, response
+
     def test_get_nonexistent_product(self):
         """Test getting a non-existent product"""
         success, response = self.run_test(
