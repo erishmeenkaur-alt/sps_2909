@@ -894,12 +894,12 @@ function App() {
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
                     <div className="space-y-2">
                       <Label>Product</Label>
-                      <Select value={reportFilters.product_id} onValueChange={(value) => setReportFilters({ ...reportFilters, product_id: value })}>
+                      <Select value={reportFilters.product_id || "all"} onValueChange={(value) => setReportFilters({ ...reportFilters, product_id: value === "all" ? "" : value })}>
                         <SelectTrigger>
                           <SelectValue placeholder="All products" />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="">All products</SelectItem>
+                          <SelectItem value="all">All products</SelectItem>
                           {products.map((p) => (
                             <SelectItem key={p.id} value={p.id}>{p.product_name}</SelectItem>
                           ))}
@@ -908,12 +908,12 @@ function App() {
                     </div>
                     <div className="space-y-2">
                       <Label>Vendor</Label>
-                      <Select value={reportFilters.vendor_id} onValueChange={(value) => setReportFilters({ ...reportFilters, vendor_id: value })}>
+                      <Select value={reportFilters.vendor_id || "all"} onValueChange={(value) => setReportFilters({ ...reportFilters, vendor_id: value === "all" ? "" : value })}>
                         <SelectTrigger>
                           <SelectValue placeholder="All vendors" />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="">All vendors</SelectItem>
+                          <SelectItem value="all">All vendors</SelectItem>
                           {vendors.map((v) => (
                             <SelectItem key={v.id} value={v.id}>{v.vendor_name}</SelectItem>
                           ))}
