@@ -113,6 +113,45 @@ class InventoryAPITester:
             return response
         return []
 
+    def test_get_all_vendors(self):
+        """Test getting all vendors"""
+        success, response = self.run_test(
+            "Get All Vendors",
+            "GET",
+            "vendors",
+            200
+        )
+        if success:
+            print(f"   Found {len(response)} vendors")
+            return response
+        return []
+
+    def test_get_all_transactions(self):
+        """Test getting all transactions"""
+        success, response = self.run_test(
+            "Get All Transactions",
+            "GET",
+            "transactions",
+            200
+        )
+        if success:
+            print(f"   Found {len(response)} transactions")
+            return response
+        return []
+
+    def test_get_inventory(self):
+        """Test getting calculated inventory"""
+        success, response = self.run_test(
+            "Get Inventory",
+            "GET",
+            "inventory",
+            200
+        )
+        if success:
+            print(f"   Found {len(response)} inventory items")
+            return response
+        return []
+
     def test_get_product_by_id(self, product_id):
         """Test getting a product by ID"""
         success, response = self.run_test(
