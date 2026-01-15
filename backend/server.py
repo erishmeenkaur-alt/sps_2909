@@ -90,6 +90,10 @@ class TransactionCreate(BaseModel):
 
 @api_router.post("/products", response_model=Product)
 async def create_product(product: ProductCreate):
+    # Validate product name is not empty
+    if not product.product_name or not product.product_name.strip():
+        raise HTTPException(status_code=422, detail="Product name cannot be empty")
+    
     # Check if product already exists
     existing = await db.products.find_one({"product_name": product.product_name}, {"_id": 0})
     if existing:
