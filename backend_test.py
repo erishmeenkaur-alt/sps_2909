@@ -279,18 +279,58 @@ class InventoryAPITester:
         """Test creating a product with invalid data"""
         invalid_data = {
             "product_name": "",  # Empty name
-            "vendor": "Test Vendor",
-            "category": "Grains",
-            "in_stock": -5,  # Negative stock
-            "out_stock": 0
+            "category": "Grains"
         }
         success, response = self.run_test(
-            "Create Invalid Product",
+            "Create Invalid Product (Empty Name)",
             "POST",
             "products",
             422,  # Validation error
             data=invalid_data
         )
+        return success
+
+    def test_create_invalid_transaction(self):
+        """Test creating a transaction with invalid data"""
+        invalid_data = {
+            "product_id": "nonexistent-product",
+            "vendor_id": "nonexistent-vendor", 
+            "transaction_type": "in",
+            "quantity": -5  # Negative quantity
+        }
+        success, response = self.run_test(
+            "Create Invalid Transaction",
+            "POST",
+            "transactions",
+            404,  # Product/vendor not found
+            data=invalid_data
+        )
+        return success
+
+    def test_transaction_filtering(self):
+        """Test transaction filtering by product and vendor"""
+        if not self.created_products or not self.created_vendors:
+            return False
+            
+        # Test filtering by product
+        success, response = self.run_test(
+            "Filter Transactions by Product",
+            "GET",
+            "transactions",
+            200,
+            params={"product_id": self.created_products[0]}
+        )
+        
+        if success:
+            # Test filtering by vendor
+            success2, response2 = self.run_test(
+                "Filter Transactions by Vendor", 
+                "GET",
+                "transactions",
+                200,
+                params={"vendor_id": self.created_vendors[0]}
+            )
+            return success2
         return success
 
 def main():
