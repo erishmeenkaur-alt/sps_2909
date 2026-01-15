@@ -334,89 +334,164 @@ class InventoryAPITester:
         return success
 
 def main():
-    print("🚀 Starting Inventory Management API Tests")
-    print("=" * 50)
+    print("🚀 Starting Transaction-Based Inventory Management API Tests")
+    print("=" * 60)
     
     tester = InventoryAPITester()
     
-    # Test data
+    # Test data for products (master data)
     test_products = [
-        {
-            "product_name": "Organic Wheat Flour",
-            "vendor": "Green Valley Farms",
-            "category": "Flours",
-            "in_stock": 100,
-            "out_stock": 10
-        },
-        {
-            "product_name": "Basmati Rice",
-            "vendor": "Premium Grains Co",
-            "category": "Grains",
-            "in_stock": 50,
-            "out_stock": 5
-        },
-        {
-            "product_name": "Turmeric Powder",
-            "vendor": "Spice Masters",
-            "category": "Spices",
-            "in_stock": 25,
-            "out_stock": 0
-        }
+        {"product_name": "Organic Wheat Flour", "category": "Flours"},
+        {"product_name": "Basmati Rice", "category": "Grains"},
+        {"product_name": "Turmeric Powder", "category": "Spices"}
+    ]
+    
+    # Test data for vendors (master data)
+    test_vendors = [
+        {"vendor_name": "Green Valley Farms", "contact": "contact@greenvalley.com"},
+        {"vendor_name": "Premium Grains Co", "contact": "9876543210"},
+        {"vendor_name": "Spice Masters", "contact": ""}
     ]
 
-    # 1. Test creating products
-    print("\n📝 TESTING PRODUCT CREATION")
-    print("-" * 30)
-    created_ids = []
+    # 1. Test creating products (master data)
+    print("\n📝 TESTING PRODUCT MASTER DATA")
+    print("-" * 40)
+    created_product_ids = []
     for product in test_products:
         product_id = tester.test_create_product(product)
         if product_id:
-            created_ids.append(product_id)
+            created_product_ids.append(product_id)
 
-    # 2. Test getting all products
-    print("\n📋 TESTING PRODUCT RETRIEVAL")
-    print("-" * 30)
+    # 2. Test creating vendors (master data)
+    print("\n👥 TESTING VENDOR MASTER DATA")
+    print("-" * 40)
+    created_vendor_ids = []
+    for vendor in test_vendors:
+        vendor_id = tester.test_create_vendor(vendor)
+        if vendor_id:
+            created_vendor_ids.append(vendor_id)
+
+    # 3. Test getting all master data
+    print("\n📋 TESTING MASTER DATA RETRIEVAL")
+    print("-" * 40)
     all_products = tester.test_get_all_products()
+    all_vendors = tester.test_get_all_vendors()
 
-    # 3. Test getting individual products
-    for product_id in created_ids[:2]:  # Test first 2 products
-        success, product = tester.test_get_product_by_id(product_id)
-        if success:
-            current_stock = product['in_stock'] - product['out_stock']
-            print(f"   Current stock calculation: {product['in_stock']} - {product['out_stock']} = {current_stock}")
+    # 4. Test individual product/vendor retrieval
+    if created_product_ids:
+        tester.test_get_product_by_id(created_product_ids[0])
+    if created_vendor_ids:
+        tester.test_get_vendor_by_id(created_vendor_ids[0])
 
-    # 4. Test updating a product
-    print("\n✏️ TESTING PRODUCT UPDATES")
-    print("-" * 30)
-    if created_ids:
-        update_data = {
-            "product_name": "Updated Organic Wheat Flour",
-            "in_stock": 120,
-            "out_stock": 15
-        }
-        tester.test_update_product(created_ids[0], update_data)
+    # 5. Test creating transactions
+    print("\n📦 TESTING TRANSACTION CREATION")
+    print("-" * 40)
+    if created_product_ids and created_vendor_ids:
+        test_transactions = [
+            {
+                "product_id": created_product_ids[0],
+                "vendor_id": created_vendor_ids[0],
+                "transaction_type": "in",
+                "quantity": 100.5,
+                "notes": "Initial stock"
+            },
+            {
+                "product_id": created_product_ids[0],
+                "vendor_id": created_vendor_ids[1],
+                "transaction_type": "out",
+                "quantity": 10.25,
+                "notes": "Sale to customer"
+            },
+            {
+                "product_id": created_product_ids[1],
+                "vendor_id": created_vendor_ids[0],
+                "transaction_type": "in",
+                "quantity": 50.0,
+                "notes": "New shipment"
+            }
+        ]
+        
+        created_transaction_ids = []
+        for transaction in test_transactions:
+            transaction_id = tester.test_create_transaction(transaction)
+            if transaction_id:
+                created_transaction_ids.append(transaction_id)
 
-    # 5. Test error handling
+    # 6. Test inventory calculation
+    print("\n📊 TESTING INVENTORY CALCULATION")
+    print("-" * 40)
+    inventory = tester.test_get_inventory()
+    if inventory:
+        for item in inventory[:3]:  # Show first 3 items
+            print(f"   Product: {item['product_name']}")
+            print(f"   In Stock: {item['in_stock']} kg")
+            print(f"   Out Stock: {item['out_stock']} kg") 
+            print(f"   Current Stock: {item['current_stock']} kg")
+            print(f"   Threshold (10%): {item['threshold']:.2f} kg")
+            print(f"   Latest Vendor: {item['vendor']}")
+            print()
+
+    # 7. Test transaction filtering and reports
+    print("\n📈 TESTING TRANSACTION FILTERING")
+    print("-" * 40)
+    tester.test_get_all_transactions()
+    tester.test_transaction_filtering()
+
+    # 8. Test updating master data
+    print("\n✏️ TESTING MASTER DATA UPDATES")
+    print("-" * 40)
+    if created_product_ids:
+        update_data = {"product_name": "Updated Organic Wheat Flour", "category": "Flours"}
+        tester.test_update_product(created_product_ids[0], update_data)
+    
+    if created_vendor_ids:
+        update_data = {"vendor_name": "Updated Green Valley Farms", "contact": "new@greenvalley.com"}
+        tester.test_update_vendor(created_vendor_ids[0], update_data)
+
+    # 9. Test deletion validation (should fail for products/vendors with transactions)
+    print("\n🚫 TESTING DELETION VALIDATION")
+    print("-" * 40)
+    if created_product_ids and created_transaction_ids:
+        tester.test_delete_product_with_transactions(created_product_ids[0])
+    if created_vendor_ids and created_transaction_ids:
+        tester.test_delete_vendor_with_transactions(created_vendor_ids[0])
+
+    # 10. Test error handling
     print("\n🚫 TESTING ERROR HANDLING")
-    print("-" * 30)
+    print("-" * 40)
     tester.test_get_nonexistent_product()
+    tester.test_get_nonexistent_vendor()
     tester.test_update_nonexistent_product()
-    tester.test_delete_nonexistent_product()
     tester.test_create_invalid_product()
+    tester.test_create_invalid_transaction()
 
-    # 6. Test deleting products (cleanup)
-    print("\n🗑️ TESTING PRODUCT DELETION")
-    print("-" * 30)
-    for product_id in created_ids:
-        tester.test_delete_product(product_id)
+    # 11. Cleanup - delete transactions first, then master data
+    print("\n🗑️ TESTING CLEANUP (Transactions first)")
+    print("-" * 40)
+    if created_transaction_ids:
+        for transaction_id in created_transaction_ids:
+            tester.test_delete_transaction(transaction_id)
 
-    # 7. Verify deletion worked
+    # Now delete products and vendors (should work after transactions are deleted)
+    print("\n🗑️ TESTING MASTER DATA DELETION")
+    print("-" * 40)
+    if created_product_ids:
+        for product_id in created_product_ids:
+            tester.test_delete_product(product_id)
+    
+    if created_vendor_ids:
+        for vendor_id in created_vendor_ids:
+            tester.test_delete_vendor(vendor_id)
+
+    # 12. Verify cleanup worked
     final_products = tester.test_get_all_products()
+    final_vendors = tester.test_get_all_vendors()
+    final_transactions = tester.test_get_all_transactions()
 
     # Print final results
-    print("\n" + "=" * 50)
+    print("\n" + "=" * 60)
     print("📊 TEST RESULTS SUMMARY")
-    print("=" * 50)
+    print("=" * 60)
     print(f"Tests Run: {tester.tests_run}")
     print(f"Tests Passed: {tester.tests_passed}")
     print(f"Tests Failed: {tester.tests_run - tester.tests_passed}")
