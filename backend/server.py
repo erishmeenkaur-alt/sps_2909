@@ -236,7 +236,7 @@ async def delete_vendor(vendor_id: str):
 
 @api_router.post("/transactions", response_model=Transaction)
 async def create_transaction(transaction: TransactionCreate):
-    # Validate product exists
+    # Validate product exists first
     product = await db.products.find_one({"id": transaction.product_id}, {"_id": 0})
     if not product:
         raise HTTPException(status_code=404, detail="Product not found")
