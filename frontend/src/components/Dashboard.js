@@ -538,19 +538,20 @@ function Dashboard() {
               <TabsContent value="products" className="space-y-4 mt-6">
                 <div className="flex justify-between items-center">
                   <h3 className="text-lg font-outfit font-semibold text-stone-900">Products Master List</h3>
-                  <Sheet open={isProductSheetOpen} onOpenChange={setIsProductSheetOpen}>
-                    <SheetTrigger asChild>
-                      <Button
-                        data-testid="add-product-master-btn"
-                        onClick={() => {
-                          setEditingProduct(null);
-                          setProductForm({ product_name: "", category: "" });
-                        }}
-                        className="bg-lime-700 text-white hover:bg-lime-800"
-                      >
-                        <Plus className="w-4 h-4 mr-2" />Add Product
-                      </Button>
-                    </SheetTrigger>
+                  {hasPermission('manager') && (
+                    <Sheet open={isProductSheetOpen} onOpenChange={setIsProductSheetOpen}>
+                      <SheetTrigger asChild>
+                        <Button
+                          data-testid="add-product-master-btn"
+                          onClick={() => {
+                            setEditingProduct(null);
+                            setProductForm({ product_name: "", category: "" });
+                          }}
+                          className="bg-lime-700 text-white hover:bg-lime-800"
+                        >
+                          <Plus className="w-4 h-4 mr-2" />Add Product
+                        </Button>
+                      </SheetTrigger>
                     <SheetContent className="overflow-y-auto">
                       <SheetHeader>
                         <SheetTitle>{editingProduct ? "Edit Product" : "Add New Product"}</SheetTitle>
