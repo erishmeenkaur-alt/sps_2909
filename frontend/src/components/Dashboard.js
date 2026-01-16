@@ -149,6 +149,15 @@ function Dashboard() {
     }
   };
 
+  const fetchWarehouses = async () => {
+    try {
+      const response = await axios.get(`${API}/warehouses`, { withCredentials: true });
+      setWarehouses(response.data.length ? response.data : ['Main Warehouse']);
+    } catch (error) {
+      console.error("Error fetching warehouses:", error);
+    }
+  };
+
   const handleLogout = async () => {
     try {
       await axios.post(`${API}/auth/logout`, {}, { withCredentials: true });
