@@ -120,16 +120,19 @@ class Product(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     product_name: str
     category: str
+    warehouse: str = "Main Warehouse"
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     created_by: str
 
 class ProductCreate(BaseModel):
     product_name: str
     category: str
+    warehouse: str = "Main Warehouse"
 
 class ProductUpdate(BaseModel):
     product_name: Optional[str] = None
     category: Optional[str] = None
+    warehouse: Optional[str] = None
 
 # Vendor Models (Master Data)
 class Vendor(BaseModel):
