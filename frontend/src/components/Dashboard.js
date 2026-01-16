@@ -1099,6 +1099,7 @@ function Dashboard() {
                     onClick={() => setReportFilters({
                       product_id: "",
                       vendor_id: "",
+                      warehouse: "",
                       start_date: "",
                       end_date: "",
                       sort_by: "date"
