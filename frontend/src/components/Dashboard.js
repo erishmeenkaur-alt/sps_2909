@@ -731,22 +731,23 @@ function Dashboard() {
                 <h3 className="text-lg font-outfit font-semibold text-stone-900">Stock Transactions</h3>
                 <p className="text-sm text-stone-500">Record stock in and out movements</p>
               </div>
-              <Sheet open={isTransactionSheetOpen} onOpenChange={setIsTransactionSheetOpen}>
-                <SheetTrigger asChild>
-                  <Button
-                    data-testid="add-transaction-btn"
-                    onClick={() => setTransactionForm({
-                      product_id: "",
-                      vendor_id: "",
-                      transaction_type: "in",
-                      quantity: 0,
-                      notes: ""
-                    })}
-                    className="bg-lime-700 text-white hover:bg-lime-800"
-                  >
-                    <Plus className="w-4 h-4 mr-2" />Record Transaction
-                  </Button>
-                </SheetTrigger>
+              {hasPermission('manager') && (
+                <Sheet open={isTransactionSheetOpen} onOpenChange={setIsTransactionSheetOpen}>
+                  <SheetTrigger asChild>
+                    <Button
+                      data-testid="add-transaction-btn"
+                      onClick={() => setTransactionForm({
+                        product_id: "",
+                        vendor_id: "",
+                        transaction_type: "in",
+                        quantity: 0,
+                        notes: ""
+                      })}
+                      className="bg-lime-700 text-white hover:bg-lime-800"
+                    >
+                      <Plus className="w-4 h-4 mr-2" />Record Transaction
+                    </Button>
+                  </SheetTrigger>
                 <SheetContent className="overflow-y-auto">
                   <SheetHeader>
                     <SheetTitle>Record Stock Transaction</SheetTitle>
