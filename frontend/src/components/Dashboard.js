@@ -1,0 +1,1039 @@
+import { useState, useEffect } from "react";
+import "@/App.css";
+import axios from "axios";
+import { 
+  Wheat, Plus, Trash2, Edit2, Download, LayoutDashboard, Package, 
+  FileText, TrendingUp, TrendingDown, AlertTriangle, CheckCircle2,
+  Users, Archive, ArrowUpCircle, ArrowDownCircle, Calendar
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+  SheetFooter,
+} from "@/components/ui/sheet";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@/components/ui/tabs";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { toast } from "sonner";
+import * as XLSX from "xlsx";
+
+const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
+const API = `${BACKEND_URL}/api`;
+
+const CATEGORIES = ["Millets", "Flours", "Grains", "Pulses", "Spices", "Oils"];
+
+function App() {
+  const [products, setProducts] = useState([]);
+  const [vendors, setVendors] = useState([]);
+  const [transactions, setTransactions] = useState([]);
+  const [inventory, setInventory] = useState([]);
+  const [activeTab, setActiveTab] = useState("dashboard");
+  const [masterTab, setMasterTab] = useState("products");
+  
+  // Sheet states
+  const [isProductSheetOpen, setIsProductSheetOpen] = useState(false);
+  const [isVendorSheetOpen, setIsVendorSheetOpen] = useState(false);
+  const [isTransactionSheetOpen, setIsTransactionSheetOpen] = useState(false);
+  
+  // Edit states
+  const [editingProduct, setEditingProduct] = useState(null);
+  const [editingVendor, setEditingVendor] = useState(null);
+  
+  // Form data
+  const [productForm, setProductForm] = useState({ product_name: "", category: "" });
+  const [vendorForm, setVendorForm] = useState({ vendor_name: "", contact: "" });
+  const [transactionForm, setTransactionForm] = useState({
+    product_id: "",
+    vendor_id: "",
+    transaction_type: "in",
+    quantity: 0,
+    notes: ""
+  });
+  
+  // Report filters
+  const [reportFilters, setReportFilters] = useState({
+    product_id: "",
+    vendor_id: "",
+    start_date: "",
+    end_date: "",
+    sort_by: "date"
+  });
+
+  // Fetch data
+  const fetchProducts = async () => {
+    try {
+      const response = await axios.get(`${API}/products`);
+      setProducts(response.data);
+    } catch (error) {
+      console.error("Error fetching products:", error);
+    }
+  };
+
+  const fetchVendors = async () => {
+    try {
+      const response = await axios.get(`${API}/vendors`);
+      setVendors(response.data);
+    } catch (error) {
+      console.error("Error fetching vendors:", error);
+    }
+  };
+
+  const fetchTransactions = async () => {
+    try {
+      const params = new URLSearchParams();
+      if (reportFilters.product_id) params.append("product_id", reportFilters.product_id);
+      if (reportFilters.vendor_id) params.append("vendor_id", reportFilters.vendor_id);
+      if (reportFilters.start_date) params.append("start_date", reportFilters.start_date);
+      if (reportFilters.end_date) params.append("end_date", reportFilters.end_date);
+      params.append("sort_by", reportFilters.sort_by);
+      
+      const response = await axios.get(`${API}/transactions?${params}`);
+      setTransactions(response.data);
+    } catch (error) {
+      console.error("Error fetching transactions:", error);
+    }
+  };
+
+  const fetchInventory = async () => {
+    try {
+      const response = await axios.get(`${API}/inventory`);
+      setInventory(response.data);
+    } catch (error) {
+      console.error("Error fetching inventory:", error);
+    }
+  };
+
+  useEffect(() => {
+    fetchProducts();
+    fetchVendors();
+    fetchTransactions();
+    fetchInventory();
+  }, []);
+
+  useEffect(() => {
+    fetchTransactions();
+  }, [reportFilters]);
+
+  // Product handlers
+  const handleProductSubmit = async (e) => {
+    e.preventDefault();
+    if (!productForm.product_name || !productForm.category) {
+      toast.error("Please fill all required fields");
+      return;
+    }
+
+    try {
+      if (editingProduct) {
+        await axios.put(`${API}/products/${editingProduct.id}`, productForm);
+        toast.success("Product updated successfully");
+      } else {
+        await axios.post(`${API}/products`, productForm);
+        toast.success("Product added successfully");
+      }
+      setProductForm({ product_name: "", category: "" });
+      setEditingProduct(null);
+      setIsProductSheetOpen(false);
+      fetchProducts();
+      fetchInventory();
+    } catch (error) {
+      toast.error(error.response?.data?.detail || "Failed to save product");
+    }
+  };
+
+  const handleDeleteProduct = async (id) => {
+    if (!window.confirm("Are you sure you want to delete this product?")) return;
+    try {
+      await axios.delete(`${API}/products/${id}`);
+      toast.success("Product deleted successfully");
+      fetchProducts();
+      fetchInventory();
+    } catch (error) {
+      toast.error(error.response?.data?.detail || "Failed to delete product");
+    }
+  };
+
+  // Vendor handlers
+  const handleVendorSubmit = async (e) => {
+    e.preventDefault();
+    if (!vendorForm.vendor_name) {
+      toast.error("Please enter vendor name");
+      return;
+    }
+
+    try {
+      if (editingVendor) {
+        await axios.put(`${API}/vendors/${editingVendor.id}`, vendorForm);
+        toast.success("Vendor updated successfully");
+      } else {
+        await axios.post(`${API}/vendors`, vendorForm);
+        toast.success("Vendor added successfully");
+      }
+      setVendorForm({ vendor_name: "", contact: "" });
+      setEditingVendor(null);
+      setIsVendorSheetOpen(false);
+      fetchVendors();
+    } catch (error) {
+      toast.error(error.response?.data?.detail || "Failed to save vendor");
+    }
+  };
+
+  const handleDeleteVendor = async (id) => {
+    if (!window.confirm("Are you sure you want to delete this vendor?")) return;
+    try {
+      await axios.delete(`${API}/vendors/${id}`);
+      toast.success("Vendor deleted successfully");
+      fetchVendors();
+    } catch (error) {
+      toast.error(error.response?.data?.detail || "Failed to delete vendor");
+    }
+  };
+
+  // Transaction handlers
+  const handleTransactionSubmit = async (e) => {
+    e.preventDefault();
+    if (!transactionForm.product_id || !transactionForm.vendor_id || transactionForm.quantity <= 0) {
+      toast.error("Please fill all required fields");
+      return;
+    }
+
+    try {
+      await axios.post(`${API}/transactions`, transactionForm);
+      toast.success("Transaction recorded successfully");
+      setTransactionForm({
+        product_id: "",
+        vendor_id: "",
+        transaction_type: "in",
+        quantity: 0,
+        notes: ""
+      });
+      setIsTransactionSheetOpen(false);
+      fetchTransactions();
+      fetchInventory();
+    } catch (error) {
+      toast.error(error.response?.data?.detail || "Failed to record transaction");
+    }
+  };
+
+  // Calculate dashboard stats
+  const stats = {
+    totalProducts: products.length,
+    totalStock: inventory.reduce((sum, item) => sum + item.current_stock, 0),
+    lowStockItems: inventory.filter(item => {
+      const threshold = item.current_stock * 0.1;
+      return item.current_stock > 0 && item.current_stock <= threshold;
+    }),
+    outOfStockItems: inventory.filter(item => item.current_stock === 0),
+  };
+
+  // Download Excel
+  const handleDownload = () => {
+    if (inventory.length === 0) {
+      toast.error("No inventory data to download");
+      return;
+    }
+
+    try {
+      const dateStr = new Date().toISOString().split('T')[0];
+      const excelData = inventory.map((item) => ({
+        "Product Name": item.product_name,
+        "Category": item.category,
+        "Vendor": item.vendor,
+        "In Stock (kg)": item.in_stock,
+        "Out Stock (kg)": item.out_stock,
+        "Current Stock (kg)": item.current_stock,
+        "Date": dateStr,
+      }));
+
+      const ws = XLSX.utils.json_to_sheet(excelData);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Inventory");
+      XLSX.writeFile(wb, `stock_${dateStr}.xlsx`);
+      toast.success("Excel file downloaded successfully");
+    } catch (error) {
+      console.error("Error downloading Excel:", error);
+      toast.error("Failed to download Excel file");
+    }
+  };
+
+  const currentDate = new Date().toLocaleDateString('en-US', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+  });
+
+  return (
+    <div className="dashboard-container min-h-screen bg-stone-50">
+      <div className="max-w-7xl mx-auto p-6 md:p-8 lg:p-12 relative z-10">
+        {/* Header */}
+        <div className="mb-8">
+          <div className="flex items-center gap-3 mb-2">
+            <div className="w-12 h-12 bg-lime-700 rounded-xl flex items-center justify-center shadow-md shadow-lime-900/10">
+              <Wheat className="w-6 h-6 text-white" />
+            </div>
+            <div>
+              <h1 className="text-4xl font-outfit font-semibold tracking-tight text-stone-900">
+                Inventory Management
+              </h1>
+              <p className="text-sm font-public-sans text-stone-500 mt-1">{currentDate}</p>
+            </div>
+          </div>
+        </div>
+
+        {/* Tabs */}
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+          <TabsList className="grid w-full grid-cols-5 mb-8 bg-white border border-stone-200 p-1 rounded-lg shadow-sm">
+            <TabsTrigger value="dashboard" data-testid="dashboard-tab" className="flex items-center gap-2 data-[state=active]:bg-lime-700 data-[state=active]:text-white rounded-md">
+              <LayoutDashboard className="w-4 h-4" />Dashboard
+            </TabsTrigger>
+            <TabsTrigger value="master" data-testid="master-tab" className="flex items-center gap-2 data-[state=active]:bg-lime-700 data-[state=active]:text-white rounded-md">
+              <Archive className="w-4 h-4" />Master Data
+            </TabsTrigger>
+            <TabsTrigger value="transactions" data-testid="transactions-tab" className="flex items-center gap-2 data-[state=active]:bg-lime-700 data-[state=active]:text-white rounded-md">
+              <ArrowUpCircle className="w-4 h-4" />Transactions
+            </TabsTrigger>
+            <TabsTrigger value="inventory" data-testid="inventory-tab" className="flex items-center gap-2 data-[state=active]:bg-lime-700 data-[state=active]:text-white rounded-md">
+              <Package className="w-4 h-4" />Inventory
+            </TabsTrigger>
+            <TabsTrigger value="reports" data-testid="reports-tab" className="flex items-center gap-2 data-[state=active]:bg-lime-700 data-[state=active]:text-white rounded-md">
+              <FileText className="w-4 h-4" />Reports
+            </TabsTrigger>
+          </TabsList>
+
+          {/* Dashboard Tab */}
+          <TabsContent value="dashboard" className="space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+              <Card className="bg-white rounded-xl border border-stone-200 shadow-sm hover:shadow-md transition-shadow" data-testid="total-products-card">
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-sm font-public-sans font-medium text-stone-500 uppercase tracking-wider">
+                    Total Products
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="flex items-center justify-between">
+                    <p className="text-3xl font-outfit font-bold text-stone-900">{stats.totalProducts}</p>
+                    <div className="w-12 h-12 bg-lime-100 rounded-lg flex items-center justify-center">
+                      <Package className="w-6 h-6 text-lime-700" />
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card className="bg-white rounded-xl border border-stone-200 shadow-sm hover:shadow-md transition-shadow">
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-sm font-public-sans font-medium text-stone-500 uppercase tracking-wider">
+                    Total Stock
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-3xl font-outfit font-bold text-stone-900">{stats.totalStock.toFixed(2)}</p>
+                      <p className="text-xs text-stone-500 mt-1">kg</p>
+                    </div>
+                    <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
+                      <TrendingUp className="w-6 h-6 text-blue-700" />
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card className="bg-white rounded-xl border border-stone-200 shadow-sm hover:shadow-md transition-shadow">
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-sm font-public-sans font-medium text-stone-500 uppercase tracking-wider">
+                    Low Stock Alert
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="flex items-center justify-between">
+                    <p className="text-3xl font-outfit font-bold text-amber-700">{stats.lowStockItems.length}</p>
+                    <div className="w-12 h-12 bg-amber-100 rounded-lg flex items-center justify-center">
+                      <AlertTriangle className="w-6 h-6 text-amber-700" />
+                    </div>
+                  </div>
+                  <p className="text-xs text-stone-500 mt-2">Below 10% threshold</p>
+                </CardContent>
+              </Card>
+
+              <Card className="bg-white rounded-xl border border-stone-200 shadow-sm hover:shadow-md transition-shadow">
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-sm font-public-sans font-medium text-stone-500 uppercase tracking-wider">
+                    Out of Stock
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="flex items-center justify-between">
+                    <p className="text-3xl font-outfit font-bold text-rose-700">{stats.outOfStockItems.length}</p>
+                    <div className="w-12 h-12 bg-rose-100 rounded-lg flex items-center justify-center">
+                      <TrendingDown className="w-6 h-6 text-rose-700" />
+                    </div>
+                  </div>
+                  <p className="text-xs text-stone-500 mt-2">Stock = 0 kg</p>
+                </CardContent>
+              </Card>
+            </div>
+
+            {/* Low Stock Alerts */}
+            {stats.lowStockItems.length > 0 && (
+              <Card className="bg-white rounded-xl border border-stone-200 shadow-sm">
+                <CardHeader>
+                  <CardTitle className="text-xl font-outfit font-semibold text-stone-900">Low Stock Alerts</CardTitle>
+                  <CardDescription>Products below 10% threshold requiring attention</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-3">
+                    {stats.lowStockItems.map((item) => (
+                      <div key={item.id} className="flex items-center justify-between p-4 bg-amber-50 border border-amber-200 rounded-lg">
+                        <div>
+                          <p className="font-medium text-stone-900">{item.product_name}</p>
+                          <p className="text-xs text-stone-500">{item.category} • Threshold: {(item.current_stock * 0.1).toFixed(2)} kg</p>
+                        </div>
+                        <div className="text-right">
+                          <p className="text-xl font-bold text-amber-700">{item.current_stock.toFixed(2)} kg</p>
+                          <p className="text-xs text-amber-600">Current Stock</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+          </TabsContent>
+
+          {/* Master Data Tab */}
+          <TabsContent value="master" className="space-y-6">
+            <Tabs value={masterTab} onValueChange={setMasterTab}>
+              <TabsList className="bg-white border border-stone-200 p-1 rounded-lg">
+                <TabsTrigger value="products" className="data-[state=active]:bg-lime-700 data-[state=active]:text-white rounded-md">
+                  Products Master
+                </TabsTrigger>
+                <TabsTrigger value="vendors" className="data-[state=active]:bg-lime-700 data-[state=active]:text-white rounded-md">
+                  Vendors Master
+                </TabsTrigger>
+              </TabsList>
+
+              {/* Products Master */}
+              <TabsContent value="products" className="space-y-4 mt-6">
+                <div className="flex justify-between items-center">
+                  <h3 className="text-lg font-outfit font-semibold text-stone-900">Products Master List</h3>
+                  <Sheet open={isProductSheetOpen} onOpenChange={setIsProductSheetOpen}>
+                    <SheetTrigger asChild>
+                      <Button
+                        data-testid="add-product-master-btn"
+                        onClick={() => {
+                          setEditingProduct(null);
+                          setProductForm({ product_name: "", category: "" });
+                        }}
+                        className="bg-lime-700 text-white hover:bg-lime-800"
+                      >
+                        <Plus className="w-4 h-4 mr-2" />Add Product
+                      </Button>
+                    </SheetTrigger>
+                    <SheetContent className="overflow-y-auto">
+                      <SheetHeader>
+                        <SheetTitle>{editingProduct ? "Edit Product" : "Add New Product"}</SheetTitle>
+                      </SheetHeader>
+                      <form onSubmit={handleProductSubmit} className="space-y-6 mt-6">
+                        <div className="space-y-2">
+                          <Label htmlFor="product_name">Product Name *</Label>
+                          <Input
+                            id="product_name"
+                            value={productForm.product_name}
+                            onChange={(e) => setProductForm({ ...productForm, product_name: e.target.value })}
+                            required
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="category">Category *</Label>
+                          <Select value={productForm.category} onValueChange={(value) => setProductForm({ ...productForm, category: value })}>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select category" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {CATEGORIES.map((cat) => (
+                                <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <SheetFooter>
+                          <Button type="submit" className="bg-lime-700 text-white hover:bg-lime-800">
+                            {editingProduct ? "Update" : "Add"} Product
+                          </Button>
+                        </SheetFooter>
+                      </form>
+                    </SheetContent>
+                  </Sheet>
+                </div>
+
+                <Card>
+                  <CardContent className="p-0">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Product Name</TableHead>
+                          <TableHead>Category</TableHead>
+                          <TableHead className="text-right">Actions</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {products.length === 0 ? (
+                          <TableRow>
+                            <TableCell colSpan={3} className="text-center py-8 text-stone-500">
+                              No products found. Add your first product to get started.
+                            </TableCell>
+                          </TableRow>
+                        ) : (
+                          products.map((product) => (
+                            <TableRow key={product.id}>
+                              <TableCell className="font-medium">{product.product_name}</TableCell>
+                              <TableCell>
+                                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800 border border-amber-200">
+                                  {product.category}
+                                </span>
+                              </TableCell>
+                              <TableCell className="text-right">
+                                <Button
+                                  onClick={() => {
+                                    setEditingProduct(product);
+                                    setProductForm({ product_name: product.product_name, category: product.category });
+                                    setIsProductSheetOpen(true);
+                                  }}
+                                  variant="ghost"
+                                  size="sm"
+                                  className="mr-2"
+                                >
+                                  <Edit2 className="w-4 h-4" />
+                                </Button>
+                                <Button
+                                  onClick={() => handleDeleteProduct(product.id)}
+                                  variant="ghost"
+                                  size="sm"
+                                  className="text-rose-600 hover:text-rose-700"
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </Button>
+                              </TableCell>
+                            </TableRow>
+                          ))
+                        )}
+                      </TableBody>
+                    </Table>
+                  </CardContent>
+                </Card>
+              </TabsContent>
+
+              {/* Vendors Master */}
+              <TabsContent value="vendors" className="space-y-4 mt-6">
+                <div className="flex justify-between items-center">
+                  <h3 className="text-lg font-outfit font-semibold text-stone-900">Vendors Master List</h3>
+                  <Sheet open={isVendorSheetOpen} onOpenChange={setIsVendorSheetOpen}>
+                    <SheetTrigger asChild>
+                      <Button
+                        data-testid="add-vendor-master-btn"
+                        onClick={() => {
+                          setEditingVendor(null);
+                          setVendorForm({ vendor_name: "", contact: "" });
+                        }}
+                        className="bg-lime-700 text-white hover:bg-lime-800"
+                      >
+                        <Plus className="w-4 h-4 mr-2" />Add Vendor
+                      </Button>
+                    </SheetTrigger>
+                    <SheetContent className="overflow-y-auto">
+                      <SheetHeader>
+                        <SheetTitle>{editingVendor ? "Edit Vendor" : "Add New Vendor"}</SheetTitle>
+                      </SheetHeader>
+                      <form onSubmit={handleVendorSubmit} className="space-y-6 mt-6">
+                        <div className="space-y-2">
+                          <Label htmlFor="vendor_name">Vendor Name *</Label>
+                          <Input
+                            id="vendor_name"
+                            value={vendorForm.vendor_name}
+                            onChange={(e) => setVendorForm({ ...vendorForm, vendor_name: e.target.value })}
+                            required
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="contact">Contact</Label>
+                          <Input
+                            id="contact"
+                            value={vendorForm.contact}
+                            onChange={(e) => setVendorForm({ ...vendorForm, contact: e.target.value })}
+                            placeholder="Phone or email"
+                          />
+                        </div>
+                        <SheetFooter>
+                          <Button type="submit" className="bg-lime-700 text-white hover:bg-lime-800">
+                            {editingVendor ? "Update" : "Add"} Vendor
+                          </Button>
+                        </SheetFooter>
+                      </form>
+                    </SheetContent>
+                  </Sheet>
+                </div>
+
+                <Card>
+                  <CardContent className="p-0">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Vendor Name</TableHead>
+                          <TableHead>Contact</TableHead>
+                          <TableHead className="text-right">Actions</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {vendors.length === 0 ? (
+                          <TableRow>
+                            <TableCell colSpan={3} className="text-center py-8 text-stone-500">
+                              No vendors found. Add your first vendor to get started.
+                            </TableCell>
+                          </TableRow>
+                        ) : (
+                          vendors.map((vendor) => (
+                            <TableRow key={vendor.id}>
+                              <TableCell className="font-medium">{vendor.vendor_name}</TableCell>
+                              <TableCell>{vendor.contact || "N/A"}</TableCell>
+                              <TableCell className="text-right">
+                                <Button
+                                  onClick={() => {
+                                    setEditingVendor(vendor);
+                                    setVendorForm({ vendor_name: vendor.vendor_name, contact: vendor.contact || "" });
+                                    setIsVendorSheetOpen(true);
+                                  }}
+                                  variant="ghost"
+                                  size="sm"
+                                  className="mr-2"
+                                >
+                                  <Edit2 className="w-4 h-4" />
+                                </Button>
+                                <Button
+                                  onClick={() => handleDeleteVendor(vendor.id)}
+                                  variant="ghost"
+                                  size="sm"
+                                  className="text-rose-600 hover:text-rose-700"
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </Button>
+                              </TableCell>
+                            </TableRow>
+                          ))
+                        )}
+                      </TableBody>
+                    </Table>
+                  </CardContent>
+                </Card>
+              </TabsContent>
+            </Tabs>
+          </TabsContent>
+
+          {/* Transactions Tab */}
+          <TabsContent value="transactions" className="space-y-6">
+            <div className="flex justify-between items-center">
+              <div>
+                <h3 className="text-lg font-outfit font-semibold text-stone-900">Stock Transactions</h3>
+                <p className="text-sm text-stone-500">Record stock in and out movements</p>
+              </div>
+              <Sheet open={isTransactionSheetOpen} onOpenChange={setIsTransactionSheetOpen}>
+                <SheetTrigger asChild>
+                  <Button
+                    data-testid="add-transaction-btn"
+                    onClick={() => setTransactionForm({
+                      product_id: "",
+                      vendor_id: "",
+                      transaction_type: "in",
+                      quantity: 0,
+                      notes: ""
+                    })}
+                    className="bg-lime-700 text-white hover:bg-lime-800"
+                  >
+                    <Plus className="w-4 h-4 mr-2" />Record Transaction
+                  </Button>
+                </SheetTrigger>
+                <SheetContent className="overflow-y-auto">
+                  <SheetHeader>
+                    <SheetTitle>Record Stock Transaction</SheetTitle>
+                    <SheetDescription>Add stock in or out movement</SheetDescription>
+                  </SheetHeader>
+                  <form onSubmit={handleTransactionSubmit} className="space-y-6 mt-6">
+                    <div className="space-y-2">
+                      <Label htmlFor="trans_product">Product *</Label>
+                      <Select value={transactionForm.product_id} onValueChange={(value) => setTransactionForm({ ...transactionForm, product_id: value })}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select product" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {products.map((p) => (
+                            <SelectItem key={p.id} value={p.id}>{p.product_name}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="trans_vendor">Vendor *</Label>
+                      <Select value={transactionForm.vendor_id} onValueChange={(value) => setTransactionForm({ ...transactionForm, vendor_id: value })}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select vendor" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {vendors.map((v) => (
+                            <SelectItem key={v.id} value={v.id}>{v.vendor_name}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="trans_type">Transaction Type *</Label>
+                      <Select value={transactionForm.transaction_type} onValueChange={(value) => setTransactionForm({ ...transactionForm, transaction_type: value })}>
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="in">Stock In</SelectItem>
+                          <SelectItem value="out">Stock Out</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="trans_quantity">Quantity (kg) *</Label>
+                      <Input
+                        id="trans_quantity"
+                        type="number"
+                        step="0.01"
+                        min="0.01"
+                        value={transactionForm.quantity}
+                        onChange={(e) => setTransactionForm({ ...transactionForm, quantity: parseFloat(e.target.value) || 0 })}
+                        required
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="trans_notes">Notes</Label>
+                      <Input
+                        id="trans_notes"
+                        value={transactionForm.notes}
+                        onChange={(e) => setTransactionForm({ ...transactionForm, notes: e.target.value })}
+                        placeholder="Optional notes"
+                      />
+                    </div>
+                    <SheetFooter>
+                      <Button type="submit" className="bg-lime-700 text-white hover:bg-lime-800">
+                        Record Transaction
+                      </Button>
+                    </SheetFooter>
+                  </form>
+                </SheetContent>
+              </Sheet>
+            </div>
+
+            <Card>
+              <CardContent className="p-0">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Date & Time</TableHead>
+                      <TableHead>Product</TableHead>
+                      <TableHead>Vendor</TableHead>
+                      <TableHead>Type</TableHead>
+                      <TableHead className="text-right">Quantity (kg)</TableHead>
+                      <TableHead>Notes</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {transactions.length === 0 ? (
+                      <TableRow>
+                        <TableCell colSpan={6} className="text-center py-8 text-stone-500">
+                          No transactions recorded yet.
+                        </TableCell>
+                      </TableRow>
+                    ) : (
+                      transactions.slice(0, 50).map((trans) => (
+                        <TableRow key={trans.id}>
+                          <TableCell className="font-medium">
+                            {new Date(trans.transaction_date).toLocaleString()}
+                          </TableCell>
+                          <TableCell>{trans.product_name}</TableCell>
+                          <TableCell>{trans.vendor_name}</TableCell>
+                          <TableCell>
+                            {trans.transaction_type === 'in' ? (
+                              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-lime-100 text-lime-800 border border-lime-200">
+                                <ArrowUpCircle className="w-3 h-3 mr-1" />In
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-rose-100 text-rose-800 border border-rose-200">
+                                <ArrowDownCircle className="w-3 h-3 mr-1" />Out
+                              </span>
+                            )}
+                          </TableCell>
+                          <TableCell className="text-right font-medium">{trans.quantity.toFixed(2)}</TableCell>
+                          <TableCell className="text-stone-500">{trans.notes || "-"}</TableCell>
+                        </TableRow>
+                      ))
+                    )}
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* Inventory Tab */}
+          <TabsContent value="inventory" className="space-y-6">
+            <div className="flex justify-between items-center">
+              <div>
+                <h3 className="text-lg font-outfit font-semibold text-stone-900">Current Warehouse Inventory</h3>
+                <p className="text-sm text-stone-500">Latest available stock</p>
+              </div>
+              <Button
+                data-testid="download-excel-btn"
+                onClick={handleDownload}
+                variant="outline"
+                className="border border-stone-300 bg-white hover:bg-stone-50 text-stone-700"
+              >
+                <Download className="w-4 h-4 mr-2" />Download Excel
+              </Button>
+            </div>
+
+            <Card>
+              <CardContent className="p-0">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Product Name</TableHead>
+                      <TableHead>Category</TableHead>
+                      <TableHead>Latest Vendor</TableHead>
+                      <TableHead className="text-right">In Stock (kg)</TableHead>
+                      <TableHead className="text-right">Out Stock (kg)</TableHead>
+                      <TableHead className="text-right">Current Stock (kg)</TableHead>
+                      <TableHead>Status</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {inventory.length === 0 ? (
+                      <TableRow>
+                        <TableCell colSpan={7} className="text-center py-8 text-stone-500">
+                          No inventory data available.
+                        </TableCell>
+                      </TableRow>
+                    ) : (
+                      inventory.map((item) => {
+                        const threshold = item.current_stock * 0.1;
+                        let status = "Healthy";
+                        let statusColor = "bg-lime-100 text-lime-800 border-lime-200";
+                        
+                        if (item.current_stock === 0) {
+                          status = "Out of Stock";
+                          statusColor = "bg-rose-100 text-rose-800 border-rose-200";
+                        } else if (item.current_stock <= threshold) {
+                          status = "Low Stock";
+                          statusColor = "bg-amber-100 text-amber-800 border-amber-200";
+                        }
+
+                        return (
+                          <TableRow key={item.id}>
+                            <TableCell className="font-medium">{item.product_name}</TableCell>
+                            <TableCell>
+                              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800 border border-amber-200">
+                                {item.category}
+                              </span>
+                            </TableCell>
+                            <TableCell>{item.vendor}</TableCell>
+                            <TableCell className="text-right">{item.in_stock.toFixed(2)}</TableCell>
+                            <TableCell className="text-right">{item.out_stock.toFixed(2)}</TableCell>
+                            <TableCell className="text-right font-semibold">{item.current_stock.toFixed(2)}</TableCell>
+                            <TableCell>
+                              <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${statusColor}`}>
+                                {status}
+                              </span>
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })
+                    )}
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* Reports Tab */}
+          <TabsContent value="reports" className="space-y-6">
+            <div>
+              <h3 className="text-lg font-outfit font-semibold text-stone-900 mb-4">Transaction History Report</h3>
+              
+              {/* Filters */}
+              <Card className="mb-6">
+                <CardHeader>
+                  <CardTitle className="text-base">Filters</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+                    <div className="space-y-2">
+                      <Label>Product</Label>
+                      <Select value={reportFilters.product_id || "all"} onValueChange={(value) => setReportFilters({ ...reportFilters, product_id: value === "all" ? "" : value })}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="All products" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="all">All products</SelectItem>
+                          {products.map((p) => (
+                            <SelectItem key={p.id} value={p.id}>{p.product_name}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Vendor</Label>
+                      <Select value={reportFilters.vendor_id || "all"} onValueChange={(value) => setReportFilters({ ...reportFilters, vendor_id: value === "all" ? "" : value })}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="All vendors" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="all">All vendors</SelectItem>
+                          {vendors.map((v) => (
+                            <SelectItem key={v.id} value={v.id}>{v.vendor_name}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Start Date</Label>
+                      <Input
+                        type="date"
+                        value={reportFilters.start_date}
+                        onChange={(e) => setReportFilters({ ...reportFilters, start_date: e.target.value })}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>End Date</Label>
+                      <Input
+                        type="date"
+                        value={reportFilters.end_date}
+                        onChange={(e) => setReportFilters({ ...reportFilters, end_date: e.target.value })}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Sort By</Label>
+                      <Select value={reportFilters.sort_by} onValueChange={(value) => setReportFilters({ ...reportFilters, sort_by: value })}>
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="date">Date</SelectItem>
+                          <SelectItem value="product">Product</SelectItem>
+                          <SelectItem value="vendor">Vendor</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                  <Button
+                    onClick={() => setReportFilters({
+                      product_id: "",
+                      vendor_id: "",
+                      start_date: "",
+                      end_date: "",
+                      sort_by: "date"
+                    })}
+                    variant="outline"
+                    className="mt-4"
+                  >
+                    Clear Filters
+                  </Button>
+                </CardContent>
+              </Card>
+
+              {/* Transaction History Table */}
+              <Card>
+                <CardHeader>
+                  <CardTitle>Transaction History</CardTitle>
+                  <CardDescription>{transactions.length} transactions found</CardDescription>
+                </CardHeader>
+                <CardContent className="p-0">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Date & Time</TableHead>
+                        <TableHead>Product</TableHead>
+                        <TableHead>Vendor</TableHead>
+                        <TableHead>Category</TableHead>
+                        <TableHead>Type</TableHead>
+                        <TableHead className="text-right">Quantity (kg)</TableHead>
+                        <TableHead>Notes</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {transactions.length === 0 ? (
+                        <TableRow>
+                          <TableCell colSpan={7} className="text-center py-8 text-stone-500">
+                            No transactions found for selected filters.
+                          </TableCell>
+                        </TableRow>
+                      ) : (
+                        transactions.map((trans) => {
+                          const product = products.find(p => p.id === trans.product_id);
+                          return (
+                            <TableRow key={trans.id}>
+                              <TableCell className="font-medium">
+                                {new Date(trans.transaction_date).toLocaleString()}
+                              </TableCell>
+                              <TableCell>{trans.product_name}</TableCell>
+                              <TableCell>{trans.vendor_name}</TableCell>
+                              <TableCell>
+                                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800 border border-amber-200">
+                                  {product?.category || "N/A"}
+                                </span>
+                              </TableCell>
+                              <TableCell>
+                                {trans.transaction_type === 'in' ? (
+                                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-lime-100 text-lime-800 border border-lime-200">
+                                    <ArrowUpCircle className="w-3 h-3 mr-1" />In
+                                  </span>
+                                ) : (
+                                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-rose-100 text-rose-800 border border-rose-200">
+                                    <ArrowDownCircle className="w-3 h-3 mr-1" />Out
+                                  </span>
+                                )}
+                              </TableCell>
+                              <TableCell className="text-right font-medium">{trans.quantity.toFixed(2)}</TableCell>
+                              <TableCell className="text-stone-500">{trans.notes || "-"}</TableCell>
+                            </TableRow>
+                          );
+                        })
+                      )}
+                    </TableBody>
+                  </Table>
+                </CardContent>
+              </Card>
+            </div>
+          </TabsContent>
+        </Tabs>
+      </div>
+    </div>
+  );
+}
+
+export default App;
