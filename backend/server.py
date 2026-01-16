@@ -661,6 +661,13 @@ async def delete_transaction(
 
 # ========== INVENTORY ROUTES ==========
 
+@api_router.get("/warehouses")
+async def get_warehouses(current_user: User = Depends(get_current_user)):
+    """Get list of all warehouses"""
+    products = await db.products.find({}, {"_id": 0, "warehouse": 1}).to_list(1000)
+    warehouses = list(set(p.get('warehouse', 'Main Warehouse') for p in products))
+    return sorted(warehouses)
+
 @api_router.get("/inventory")
 async def get_inventory(
     warehouse: Optional[str] = Query(None),
