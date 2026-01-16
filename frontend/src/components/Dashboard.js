@@ -935,14 +935,13 @@ function Dashboard() {
                       </TableRow>
                     ) : (
                       inventory.map((item) => {
-                        const threshold = item.current_stock * 0.1;
                         let status = "Healthy";
                         let statusColor = "bg-lime-100 text-lime-800 border-lime-200";
                         
                         if (item.current_stock === 0) {
                           status = "Out of Stock";
                           statusColor = "bg-rose-100 text-rose-800 border-rose-200";
-                        } else if (item.current_stock <= threshold) {
+                        } else if (item.current_stock < 500) {
                           status = "Low Stock";
                           statusColor = "bg-amber-100 text-amber-800 border-amber-200";
                         }
