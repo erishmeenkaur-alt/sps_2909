@@ -179,6 +179,7 @@ function Dashboard() {
     fetchVendors();
     fetchTransactions();
     fetchInventory();
+    fetchWarehouses();
   }, []);
 
   useEffect(() => {
