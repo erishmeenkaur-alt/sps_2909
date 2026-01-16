@@ -941,7 +941,7 @@ app.include_router(api_router)
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
-    allow_origins=os.environ.get('CORS_ORIGINS', '*').split(','),
+    allow_origins=["http://localhost:3000", os.environ.get('REACT_APP_BACKEND_URL', 'https://stock-management-30.preview.emergentagent.com')],
     allow_methods=["*"],
     allow_headers=["*"],
 )
