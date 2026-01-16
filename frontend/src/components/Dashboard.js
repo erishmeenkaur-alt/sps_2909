@@ -290,10 +290,7 @@ function Dashboard() {
   const stats = {
     totalProducts: products.length,
     totalStock: inventory.reduce((sum, item) => sum + item.current_stock, 0),
-    lowStockItems: inventory.filter(item => {
-      const threshold = item.current_stock * 0.1;
-      return item.current_stock > 0 && item.current_stock <= threshold;
-    }),
+    lowStockItems: inventory.filter(item => item.current_stock > 0 && item.current_stock < 500),
     outOfStockItems: inventory.filter(item => item.current_stock === 0),
   };
 
