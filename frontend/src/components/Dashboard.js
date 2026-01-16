@@ -452,7 +452,7 @@ function Dashboard() {
                       <AlertTriangle className="w-6 h-6 text-amber-700" />
                     </div>
                   </div>
-                  <p className="text-xs text-stone-500 mt-2">Below 10% threshold</p>
+                  <p className="text-xs text-stone-500 mt-2">Below 500 kg threshold</p>
                 </CardContent>
               </Card>
 
