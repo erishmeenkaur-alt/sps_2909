@@ -72,7 +72,7 @@ function Dashboard() {
   const [editingVendor, setEditingVendor] = useState(null);
   
   // Form data
-  const [productForm, setProductForm] = useState({ product_name: "", category: "" });
+  const [productForm, setProductForm] = useState({ product_name: "", category: "", warehouse: "Main Warehouse" });
   const [vendorForm, setVendorForm] = useState({ vendor_name: "", contact: "" });
   const [transactionForm, setTransactionForm] = useState({
     product_id: "",
@@ -86,6 +86,7 @@ function Dashboard() {
   const [reportFilters, setReportFilters] = useState({
     product_id: "",
     vendor_id: "",
+    warehouse: "",
     start_date: "",
     end_date: "",
     sort_by: "date"
