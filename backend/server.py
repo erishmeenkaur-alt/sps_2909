@@ -607,6 +607,7 @@ async def create_transaction(
 async def get_transactions(
     product_id: Optional[str] = Query(None),
     vendor_id: Optional[str] = Query(None),
+    warehouse: Optional[str] = Query(None),
     start_date: Optional[str] = Query(None),
     end_date: Optional[str] = Query(None),
     sort_by: Optional[str] = Query("date", regex="^(date|product|vendor)$"),
@@ -619,6 +620,13 @@ async def get_transactions(
         query["vendor_id"] = vendor_id
     
     transactions = await db.transactions.find(query, {"_id": 0}).to_list(10000)
+    
+    # Filter by warehouse if specified
+    if warehouse:
+        # Get products from specified warehouse
+        warehouse_products = await db.products.find({"warehouse": warehouse}, {"_id": 0}).to_list(1000)
+        warehouse_product_ids = {p['id'] for p in warehouse_products}
+        transactions = [t for t in transactions if t['product_id'] in warehouse_product_ids]
     
     for transaction in transactions:
         if isinstance(transaction.get('transaction_date'), str):
