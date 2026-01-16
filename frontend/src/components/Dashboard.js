@@ -1127,10 +1127,24 @@ function Dashboard() {
               </Card>
             </div>
           </TabsContent>
+
+          {/* User Management Tab (Admin Only) */}
+          {currentUser?.role === 'admin' && (
+            <TabsContent value="users">
+              <UserManagement currentUser={currentUser} />
+            </TabsContent>
+          )}
+
+          {/* Backup Settings Tab (Admin Only) */}
+          {currentUser?.role === 'admin' && (
+            <TabsContent value="backup">
+              <BackupSettings />
+            </TabsContent>
+          )}
         </Tabs>
       </div>
     </div>
   );
 }
 
-export default App;
+export default Dashboard;
