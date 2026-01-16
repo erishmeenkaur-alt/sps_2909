@@ -683,3 +683,277 @@ async def get_inventory(current_user: User = Depends(get_current_user)):
 
 
 # Continued in next bash command...
+
+# ========== GOOGLE SHEETS OAUTH ==========
+
+@api_router.get("/oauth/sheets/login")
+async def sheets_login(current_user: User = Depends(require_role("admin"))):
+    if not GOOGLE_CLIENT_ID or not GOOGLE_CLIENT_SECRET:
+        raise HTTPException(status_code=500, detail="Google OAuth not configured")
+    
+    flow = Flow.from_client_config({
+        "web": {
+            "client_id": GOOGLE_CLIENT_ID,
+            "client_secret": GOOGLE_CLIENT_SECRET,
+            "auth_uri": "https://accounts.google.com/o/oauth2/auth",
+            "token_uri": "https://oauth2.googleapis.com/token"
+        }
+    }, scopes=SCOPES, redirect_uri=REDIRECT_URI)
+
+    url, state = flow.authorization_url(
+        access_type='offline',
+        prompt='consent'
+    )
+
+    # Save state with user_id
+    await db.oauth_states.insert_one({
+        "state": state,
+        "user_id": current_user.user_id,
+        "expires_at": (datetime.now(timezone.utc) + timedelta(minutes=10)).isoformat()
+    })
+    
+    return {"auth_url": url}
+
+@api_router.get("/oauth/sheets/callback")
+async def sheets_callback(code: str, state: str):
+    # Verify state
+    state_doc = await db.oauth_states.find_one({"state": state}, {"_id": 0})
+    if not state_doc:
+        raise HTTPException(status_code=400, detail="Invalid state")
+    
+    user_id = state_doc["user_id"]
+    await db.oauth_states.delete_one({"state": state})
+    
+    flow = Flow.from_client_config({
+        "web": {
+            "client_id": GOOGLE_CLIENT_ID,
+            "client_secret": GOOGLE_CLIENT_SECRET,
+            "auth_uri": "https://accounts.google.com/o/oauth2/auth",
+            "token_uri": "https://oauth2.googleapis.com/token"
+        }
+    }, scopes=SCOPES, redirect_uri=REDIRECT_URI)
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        flow.fetch_token(code=code)
+
+    creds = flow.credentials
+    
+    # Save tokens
+    token_doc = {
+        "user_id": user_id,
+        "access_token": creds.token,
+        "refresh_token": creds.refresh_token,
+        "expires_at": (datetime.now(timezone.utc) + timedelta(seconds=3600)).isoformat(),
+        "token_uri": creds.token_uri,
+        "client_id": GOOGLE_CLIENT_ID,
+        "client_secret": GOOGLE_CLIENT_SECRET
+    }
+    await db.google_sheets_tokens.update_one(
+        {"user_id": user_id},
+        {"$set": token_doc},
+        upsert=True
+    )
+    
+    return RedirectResponse("/dashboard")
+
+async def get_sheets_creds(user_id: str):
+    token = await db.google_sheets_tokens.find_one({"user_id": user_id}, {"_id": 0})
+    if not token:
+        raise HTTPException(status_code=404, detail="Google Sheets not connected")
+    
+    creds = Credentials(
+        token=token["access_token"],
+        refresh_token=token.get("refresh_token"),
+        token_uri=token["token_uri"],
+        client_id=token["client_id"],
+        client_secret=token["client_secret"]
+    )
+
+    expires = datetime.fromisoformat(token["expires_at"])
+    if expires.tzinfo is None:
+        expires = expires.replace(tzinfo=timezone.utc)
+
+    if datetime.now(timezone.utc) >= expires:
+        creds.refresh(GoogleRequest())
+        await db.google_sheets_tokens.update_one(
+            {"user_id": user_id},
+            {"$set": {
+                "access_token": creds.token,
+                "expires_at": (datetime.now(timezone.utc) + timedelta(seconds=3600)).isoformat()
+            }}
+        )
+
+    return creds
+
+
+# ========== BACKUP ROUTES ==========
+
+@api_router.post("/backup/manual")
+async def manual_backup(current_user: User = Depends(require_role("admin"))):
+    try:
+        # Get Google Sheets credentials
+        creds = await get_sheets_creds(current_user.user_id)
+        service = build('sheets', 'v4', credentials=creds)
+        
+        # Get backup config
+        config = await db.backup_configs.find_one({"user_id": current_user.user_id}, {"_id": 0})
+        
+        # Get inventory data
+        inventory = await get_inventory(current_user)
+        
+        # Prepare data for sheets
+        headers = ["Product Name", "Category", "Vendor", "In Stock (kg)", "Out Stock (kg)", "Current Stock (kg)", "Threshold (kg)", "Date"]
+        date_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+        
+        rows = [[
+            item['product_name'],
+            item['category'],
+            item['vendor'],
+            item['in_stock'],
+            item['out_stock'],
+            item['current_stock'],
+            item['threshold'],
+            date_str
+        ] for item in inventory]
+        
+        values = [headers] + rows
+        
+        # Create or update spreadsheet
+        spreadsheet_id = config.get('spreadsheet_id') if config else None
+        
+        if not spreadsheet_id:
+            # Create new spreadsheet
+            spreadsheet = {
+                'properties': {'title': 'Inventory Backup'},
+                'sheets': [{'properties': {'title': 'Current Stock'}}]
+            }
+            spreadsheet = service.spreadsheets().create(body=spreadsheet).execute()
+            spreadsheet_id = spreadsheet['spreadsheetId']
+            
+            # Update config
+            await db.backup_configs.update_one(
+                {"user_id": current_user.user_id},
+                {"$set": {"spreadsheet_id": spreadsheet_id}},
+                upsert=True
+            )
+        
+        # Write data
+        range_name = 'Current Stock!A1'
+        body = {"values": values}
+        service.spreadsheets().values().update(
+            spreadsheetId=spreadsheet_id,
+            range=range_name,
+            valueInputOption="RAW",
+            body=body
+        ).execute()
+        
+        # Update last backup time
+        await db.backup_configs.update_one(
+            {"user_id": current_user.user_id},
+            {"$set": {"last_backup_at": datetime.now(timezone.utc).isoformat()}},
+            upsert=True
+        )
+        
+        return {
+            "message": "Backup completed successfully",
+            "spreadsheet_id": spreadsheet_id,
+            "spreadsheet_url": f"https://docs.google.com/spreadsheets/d/{spreadsheet_id}"
+        }
+    except Exception as e:
+        logging.error(f"Backup failed: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Backup failed: {str(e)}")
+
+@api_router.get("/backup/config")
+async def get_backup_config(current_user: User = Depends(require_role("admin"))):
+    config = await db.backup_configs.find_one({"user_id": current_user.user_id}, {"_id": 0})
+    if not config:
+        return {
+            "user_id": current_user.user_id,
+            "auto_backup_enabled": False,
+            "backup_interval_hours": 12,
+            "spreadsheet_id": None,
+            "last_backup_at": None
+        }
+    
+    if isinstance(config.get('last_backup_at'), str):
+        config['last_backup_at'] = datetime.fromisoformat(config['last_backup_at'])
+    
+    return config
+
+@api_router.put("/backup/config")
+async def update_backup_config(
+    config_update: BackupConfigUpdate,
+    current_user: User = Depends(require_role("admin"))
+):
+    update_data = {k: v for k, v in config_update.model_dump().items() if v is not None}
+    
+    if update_data:
+        await db.backup_configs.update_one(
+            {"user_id": current_user.user_id},
+            {"$set": update_data},
+            upsert=True
+        )
+        
+        # Reschedule backup if interval changed
+        if 'backup_interval_hours' in update_data or 'auto_backup_enabled' in update_data:
+            await schedule_auto_backup(current_user.user_id)
+    
+    return await get_backup_config(current_user)
+
+async def schedule_auto_backup(user_id: str):
+    config = await db.backup_configs.find_one({"user_id": user_id}, {"_id": 0})
+    if not config or not config.get('auto_backup_enabled'):
+        return
+    
+    interval_hours = config.get('backup_interval_hours', 12)
+    
+    # Remove existing job if any
+    job_id = f"backup_{user_id}"
+    if scheduler.get_job(job_id):
+        scheduler.remove_job(job_id)
+    
+    # Add new job
+    scheduler.add_job(
+        perform_auto_backup,
+        'interval',
+        hours=interval_hours,
+        args=[user_id],
+        id=job_id
+    )
+
+async def perform_auto_backup(user_id: str):
+    try:
+        user = await db.users.find_one({"user_id": user_id}, {"_id": 0})
+        if not user:
+            return
+        
+        user_obj = User(**user)
+        await manual_backup(user_obj)
+        logging.info(f"Auto backup completed for user {user_id}")
+    except Exception as e:
+        logging.error(f"Auto backup failed for user {user_id}: {str(e)}")
+
+
+# Include the router in the main app
+app.include_router(api_router)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_credentials=True,
+    allow_origins=os.environ.get('CORS_ORIGINS', '*').split(','),
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# Configure logging
+logging.basicConfig(
+    level=logging.INFO,
+    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+)
+logger = logging.getLogger(__name__)
+
+@app.on_event("shutdown")
+async def shutdown_db_client():
+    scheduler.shutdown()
+    client.close()
