@@ -356,16 +356,39 @@ function Dashboard() {
       <div className="max-w-7xl mx-auto p-6 md:p-8 lg:p-12 relative z-10">
         {/* Header */}
         <div className="mb-8">
-          <div className="flex items-center gap-3 mb-2">
-            <div className="w-12 h-12 bg-lime-700 rounded-xl flex items-center justify-center shadow-md shadow-lime-900/10">
-              <Wheat className="w-6 h-6 text-white" />
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3 mb-2">
+              <div className="w-12 h-12 bg-lime-700 rounded-xl flex items-center justify-center shadow-md shadow-lime-900/10">
+                <Wheat className="w-6 h-6 text-white" />
+              </div>
+              <div>
+                <h1 className="text-4xl font-outfit font-semibold tracking-tight text-stone-900">
+                  Inventory Management
+                </h1>
+                <p className="text-sm font-public-sans text-stone-500 mt-1">{currentDate}</p>
+              </div>
             </div>
-            <div>
-              <h1 className="text-4xl font-outfit font-semibold tracking-tight text-stone-900">
-                Inventory Management
-              </h1>
-              <p className="text-sm font-public-sans text-stone-500 mt-1">{currentDate}</p>
-            </div>
+            
+            {currentUser && (
+              <div className="flex items-center gap-4">
+                <div className="flex items-center gap-2 px-4 py-2 bg-white border border-stone-200 rounded-lg">
+                  <UserCircle className="w-5 h-5 text-stone-500" />
+                  <div>
+                    <p className="text-sm font-medium text-stone-900">{currentUser.name}</p>
+                    <p className="text-xs text-stone-500 capitalize">{currentUser.role}</p>
+                  </div>
+                </div>
+                <Button
+                  onClick={handleLogout}
+                  variant="outline"
+                  className="border border-stone-300 bg-white hover:bg-stone-50 text-stone-700"
+                  data-testid="logout-btn"
+                >
+                  <LogOut className="w-4 h-4 mr-2" />
+                  Logout
+                </Button>
+              </div>
+            )}
           </div>
         </div>
 
