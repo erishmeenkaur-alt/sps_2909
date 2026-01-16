@@ -622,14 +622,16 @@ function Dashboard() {
                                 >
                                   <Edit2 className="w-4 h-4" />
                                 </Button>
-                                <Button
-                                  onClick={() => handleDeleteProduct(product.id)}
-                                  variant="ghost"
-                                  size="sm"
-                                  className="text-rose-600 hover:text-rose-700"
-                                >
-                                  <Trash2 className="w-4 h-4" />
-                                </Button>
+                                {currentUser?.role === 'admin' && (
+                                  <Button
+                                    onClick={() => handleDeleteProduct(product.id)}
+                                    variant="ghost"
+                                    size="sm"
+                                    className="text-rose-600 hover:text-rose-700"
+                                  >
+                                    <Trash2 className="w-4 h-4" />
+                                  </Button>
+                                )}
                               </TableCell>
                             </TableRow>
                           ))
