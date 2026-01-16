@@ -1,11 +1,14 @@
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import "@/App.css";
 import axios from "axios";
 import { 
   Wheat, Plus, Trash2, Edit2, Download, LayoutDashboard, Package, 
   FileText, TrendingUp, TrendingDown, AlertTriangle, CheckCircle2,
-  Users, Archive, ArrowUpCircle, ArrowDownCircle, Calendar
+  Users, Archive, ArrowUpCircle, ArrowDownCircle, Calendar, LogOut, Settings, UserCircle
 } from "lucide-react";
+import UserManagement from "./UserManagement";
+import BackupSettings from "./BackupSettings";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
