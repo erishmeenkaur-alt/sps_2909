@@ -621,19 +621,20 @@ function Dashboard() {
               <TabsContent value="vendors" className="space-y-4 mt-6">
                 <div className="flex justify-between items-center">
                   <h3 className="text-lg font-outfit font-semibold text-stone-900">Vendors Master List</h3>
-                  <Sheet open={isVendorSheetOpen} onOpenChange={setIsVendorSheetOpen}>
-                    <SheetTrigger asChild>
-                      <Button
-                        data-testid="add-vendor-master-btn"
-                        onClick={() => {
-                          setEditingVendor(null);
-                          setVendorForm({ vendor_name: "", contact: "" });
-                        }}
-                        className="bg-lime-700 text-white hover:bg-lime-800"
-                      >
-                        <Plus className="w-4 h-4 mr-2" />Add Vendor
-                      </Button>
-                    </SheetTrigger>
+                  {hasPermission('manager') && (
+                    <Sheet open={isVendorSheetOpen} onOpenChange={setIsVendorSheetOpen}>
+                      <SheetTrigger asChild>
+                        <Button
+                          data-testid="add-vendor-master-btn"
+                          onClick={() => {
+                            setEditingVendor(null);
+                            setVendorForm({ vendor_name: "", contact: "" });
+                          }}
+                          className="bg-lime-700 text-white hover:bg-lime-800"
+                        >
+                          <Plus className="w-4 h-4 mr-2" />Add Vendor
+                        </Button>
+                      </SheetTrigger>
                     <SheetContent className="overflow-y-auto">
                       <SheetHeader>
                         <SheetTitle>{editingVendor ? "Edit Vendor" : "Add New Vendor"}</SheetTitle>
