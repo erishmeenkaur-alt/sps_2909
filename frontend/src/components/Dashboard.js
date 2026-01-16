@@ -394,7 +394,7 @@ function Dashboard() {
 
         {/* Tabs */}
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="grid w-full grid-cols-5 mb-8 bg-white border border-stone-200 p-1 rounded-lg shadow-sm">
+          <TabsList className={`grid w-full ${currentUser?.role === 'admin' ? 'grid-cols-7' : 'grid-cols-5'} mb-8 bg-white border border-stone-200 p-1 rounded-lg shadow-sm`}>
             <TabsTrigger value="dashboard" data-testid="dashboard-tab" className="flex items-center gap-2 data-[state=active]:bg-lime-700 data-[state=active]:text-white rounded-md">
               <LayoutDashboard className="w-4 h-4" />Dashboard
             </TabsTrigger>
@@ -410,6 +410,16 @@ function Dashboard() {
             <TabsTrigger value="reports" data-testid="reports-tab" className="flex items-center gap-2 data-[state=active]:bg-lime-700 data-[state=active]:text-white rounded-md">
               <FileText className="w-4 h-4" />Reports
             </TabsTrigger>
+            {currentUser?.role === 'admin' && (
+              <>
+                <TabsTrigger value="users" data-testid="users-tab" className="flex items-center gap-2 data-[state=active]:bg-lime-700 data-[state=active]:text-white rounded-md">
+                  <Users className="w-4 h-4" />Users
+                </TabsTrigger>
+                <TabsTrigger value="backup" data-testid="backup-tab" className="flex items-center gap-2 data-[state=active]:bg-lime-700 data-[state=active]:text-white rounded-md">
+                  <Settings className="w-4 h-4" />Backup
+                </TabsTrigger>
+              </>
+            )}
           </TabsList>
 
           {/* Dashboard Tab */}
