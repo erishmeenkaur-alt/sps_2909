@@ -58,6 +58,7 @@ function Dashboard() {
   const [vendors, setVendors] = useState([]);
   const [transactions, setTransactions] = useState([]);
   const [inventory, setInventory] = useState([]);
+  const [warehouses, setWarehouses] = useState(['Main Warehouse']);
   const [activeTab, setActiveTab] = useState("dashboard");
   const [masterTab, setMasterTab] = useState("products");
   
