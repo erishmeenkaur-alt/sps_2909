@@ -202,7 +202,7 @@ function Dashboard() {
         await axios.post(`${API}/products`, productForm, { withCredentials: true });
         toast.success("Product added successfully");
       }
-      setProductForm({ product_name: "", category: "" });
+      setProductForm({ product_name: "", category: "", warehouse: "Main Warehouse" });
       setEditingProduct(null);
       setIsProductSheetOpen(false);
       fetchProducts();
