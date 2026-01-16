@@ -51,7 +51,9 @@ const API = `${BACKEND_URL}/api`;
 
 const CATEGORIES = ["Millets", "Flours", "Grains", "Pulses", "Spices", "Oils"];
 
-function App() {
+function Dashboard() {
+  const navigate = useNavigate();
+  const [currentUser, setCurrentUser] = useState(null);
   const [products, setProducts] = useState([]);
   const [vendors, setVendors] = useState([]);
   const [transactions, setTransactions] = useState([]);
