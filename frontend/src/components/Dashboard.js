@@ -990,10 +990,39 @@ function Dashboard() {
               {/* Filters */}
               <Card className="mb-6">
                 <CardHeader>
-                  <CardTitle className="text-base">Filters</CardTitle>
+                  <div className="flex items-center justify-between">
+                    <CardTitle className="text-base">Filters</CardTitle>
+                    <Button
+                      onClick={() => {
+                        if (transactions.length === 0) {
+                          toast.error("No transactions to download");
+                          return;
+                        }
+                        const dateStr = new Date().toISOString().split('T')[0];
+                        const excelData = transactions.map((trans) => ({
+                          "Date & Time": new Date(trans.transaction_date).toLocaleString(),
+                          "Product": trans.product_name,
+                          "Vendor": trans.vendor_name,
+                          "Type": trans.transaction_type.toUpperCase(),
+                          "Quantity (kg)": trans.quantity,
+                          "Notes": trans.notes || "-"
+                        }));
+                        const ws = XLSX.utils.json_to_sheet(excelData);
+                        const wb = XLSX.utils.book_new();
+                        XLSX.utils.book_append_sheet(wb, ws, "Transactions");
+                        XLSX.writeFile(wb, `transactions_${dateStr}.xlsx`);
+                        toast.success("Report downloaded successfully");
+                      }}
+                      variant="outline"
+                      className="border border-stone-300 bg-white hover:bg-stone-50"
+                      data-testid="download-report-btn"
+                    >
+                      <Download className="w-4 h-4 mr-2" />Download Report
+                    </Button>
+                  </div>
                 </CardHeader>
                 <CardContent>
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-4">
                     <div className="space-y-2">
                       <Label>Product</Label>
                       <Select value={reportFilters.product_id || "all"} onValueChange={(value) => setReportFilters({ ...reportFilters, product_id: value === "all" ? "" : value })}>
@@ -1018,6 +1047,20 @@ function Dashboard() {
                           <SelectItem value="all">All vendors</SelectItem>
                           {vendors.map((v) => (
                             <SelectItem key={v.id} value={v.id}>{v.vendor_name}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Warehouse</Label>
+                      <Select value={reportFilters.warehouse || "all"} onValueChange={(value) => setReportFilters({ ...reportFilters, warehouse: value === "all" ? "" : value })}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="All warehouses" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="all">All warehouses</SelectItem>
+                          {warehouses.map((w) => (
+                            <SelectItem key={w} value={w}>{w}</SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
