@@ -179,23 +179,23 @@ function Dashboard() {
     e.preventDefault();
 
     if (!formData.product_name || !formData.vendor || !formData.category) {
-      toast.error(\"Please fill all required fields\");
+      toast.error("Please fill all required fields");
       return;
     }
 
     try {
       if (editingProduct) {
         await axios.put(`${API}/products/${editingProduct.id}`, formData, { withCredentials: true });
-        toast.success(\"Product updated successfully\");
+        toast.success("Product updated successfully");
       } else {
         await axios.post(`${API}/products`, formData, { withCredentials: true });
-        toast.success(\"Product added successfully\");
+        toast.success("Product added successfully");
       }
 
       setFormData({
-        product_name: \"\",
-        vendor: \"\",
-        category: \"\",
+        product_name: "",
+        vendor: "",
+        category: "",
         in_stock: 0,
         out_stock: 0,
       });
@@ -203,8 +203,8 @@ function Dashboard() {
       setIsSheetOpen(false);
       fetchProducts();
     } catch (error) {
-      console.error(\"Error saving product:\", error);
-      toast.error(\"Failed to save product\");
+      console.error("Error saving product:", error);
+      toast.error("Failed to save product");
     }
   };
     e.preventDefault();
