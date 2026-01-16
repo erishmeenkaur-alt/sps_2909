@@ -90,10 +90,23 @@ function Dashboard() {
     sort_by: "date"
   });
 
+  // Fetch current user
+  useEffect(() => {
+    const fetchUser = async () => {
+      try {
+        const response = await axios.get(`${API}/auth/me`, { withCredentials: true });
+        setCurrentUser(response.data);
+      } catch (error) {
+        navigate('/login');
+      }
+    };
+    fetchUser();
+  }, [navigate]);
+
   // Fetch data
   const fetchProducts = async () => {
     try {
-      const response = await axios.get(`${API}/products`);
+      const response = await axios.get(`${API}/products`, { withCredentials: true });
       setProducts(response.data);
     } catch (error) {
       console.error("Error fetching products:", error);
