@@ -654,8 +654,15 @@ async def delete_transaction(
 # ========== INVENTORY ROUTES ==========
 
 @api_router.get("/inventory")
-async def get_inventory(current_user: User = Depends(get_current_user)):
-    products = await db.products.find({}, {"_id": 0}).to_list(1000)
+async def get_inventory(
+    warehouse: Optional[str] = Query(None),
+    current_user: User = Depends(get_current_user)
+):
+    query = {}
+    if warehouse:
+        query["warehouse"] = warehouse
+    
+    products = await db.products.find(query, {"_id": 0}).to_list(1000)
     transactions = await db.transactions.find({}, {"_id": 0}).to_list(10000)
     
     inventory = []
@@ -675,11 +682,12 @@ async def get_inventory(current_user: User = Depends(get_current_user)):
             "id": product['id'],
             "product_name": product['product_name'],
             "category": product['category'],
+            "warehouse": product.get('warehouse', 'Main Warehouse'),
             "in_stock": in_stock,
             "out_stock": out_stock,
             "current_stock": current_stock,
             "vendor": latest_vendor,
-            "threshold": current_stock * 0.1
+            "low_stock_threshold": 500.0  # Fixed threshold at 500 kg
         })
     
     return inventory
