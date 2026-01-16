@@ -45,14 +45,13 @@ export const Login = () => {
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
           <div className="flex justify-center mb-4">
-            <div className="w-16 h-16 bg-lime-700 rounded-xl flex items-center justify-center shadow-md shadow-lime-900/10">
-              <Wheat className="w-8 h-8 text-white" />
-            </div>
+            <img src="/logo.jpeg" alt="SPS Groups Logo" className="h-24 w-auto" />
           </div>
-          <CardTitle className="text-2xl font-outfit font-semibold text-stone-900">
-            Inventory Management
+          <CardTitle className="text-3xl font-outfit font-bold text-stone-900">
+            SPS GROUPS
           </CardTitle>
-          <CardDescription>Sign in to access your inventory</CardDescription>
+          <CardDescription className="text-base mt-2">Inventory Management System</CardDescription>
+          <CardDescription className="text-sm mt-1">Sign in to access your inventory</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleLogin} className="space-y-4">
