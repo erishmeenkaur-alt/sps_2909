@@ -162,36 +162,6 @@ function Dashboard() {
     const hierarchy = { viewer: 0, manager: 1, admin: 2 };
     return hierarchy[currentUser.role] >= hierarchy[requiredRole];
   };
-      setVendors(response.data);
-    } catch (error) {
-      console.error("Error fetching vendors:", error);
-    }
-  };
-
-  const fetchTransactions = async () => {
-    try {
-      const params = new URLSearchParams();
-      if (reportFilters.product_id) params.append("product_id", reportFilters.product_id);
-      if (reportFilters.vendor_id) params.append("vendor_id", reportFilters.vendor_id);
-      if (reportFilters.start_date) params.append("start_date", reportFilters.start_date);
-      if (reportFilters.end_date) params.append("end_date", reportFilters.end_date);
-      params.append("sort_by", reportFilters.sort_by);
-      
-      const response = await axios.get(`${API}/transactions?${params}`);
-      setTransactions(response.data);
-    } catch (error) {
-      console.error("Error fetching transactions:", error);
-    }
-  };
-
-  const fetchInventory = async () => {
-    try {
-      const response = await axios.get(`${API}/inventory`);
-      setInventory(response.data);
-    } catch (error) {
-      console.error("Error fetching inventory:", error);
-    }
-  };
 
   useEffect(() => {
     fetchProducts();
