@@ -177,37 +177,6 @@ function Dashboard() {
   // Product handlers
   const handleProductSubmit = async (e) => {
     e.preventDefault();
-
-    if (!formData.product_name || !formData.vendor || !formData.category) {
-      toast.error("Please fill all required fields");
-      return;
-    }
-
-    try {
-      if (editingProduct) {
-        await axios.put(`${API}/products/${editingProduct.id}`, formData, { withCredentials: true });
-        toast.success("Product updated successfully");
-      } else {
-        await axios.post(`${API}/products`, formData, { withCredentials: true });
-        toast.success("Product added successfully");
-      }
-
-      setFormData({
-        product_name: "",
-        vendor: "",
-        category: "",
-        in_stock: 0,
-        out_stock: 0,
-      });
-      setEditingProduct(null);
-      setIsSheetOpen(false);
-      fetchProducts();
-    } catch (error) {
-      console.error("Error saving product:", error);
-      toast.error("Failed to save product");
-    }
-  };
-    e.preventDefault();
     if (!productForm.product_name || !productForm.category) {
       toast.error("Please fill all required fields");
       return;
@@ -215,10 +184,10 @@ function Dashboard() {
 
     try {
       if (editingProduct) {
-        await axios.put(`${API}/products/${editingProduct.id}`, productForm);
+        await axios.put(`${API}/products/${editingProduct.id}`, productForm, { withCredentials: true });
         toast.success("Product updated successfully");
       } else {
-        await axios.post(`${API}/products`, productForm);
+        await axios.post(`${API}/products`, productForm, { withCredentials: true });
         toast.success("Product added successfully");
       }
       setProductForm({ product_name: "", category: "" });
@@ -228,6 +197,8 @@ function Dashboard() {
       fetchInventory();
     } catch (error) {
       toast.error(error.response?.data?.detail || "Failed to save product");
+    }
+  };
     }
   };
 
