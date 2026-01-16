@@ -614,7 +614,7 @@ function Dashboard() {
                                 <Button
                                   onClick={() => {
                                     setEditingProduct(product);
-                                    setProductForm({ product_name: product.product_name, category: product.category });
+                                    setProductForm({ product_name: product.product_name, category: product.category, warehouse: product.warehouse || "Main Warehouse" });
                                     setIsProductSheetOpen(true);
                                   }}
                                   variant="ghost"
