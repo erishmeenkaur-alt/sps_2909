@@ -199,8 +199,6 @@ function Dashboard() {
       toast.error(error.response?.data?.detail || "Failed to save product");
     }
   };
-    }
-  };
 
   const handleDeleteProduct = async (id) => {
     if (!window.confirm("Are you sure you want to delete this product?")) return;
