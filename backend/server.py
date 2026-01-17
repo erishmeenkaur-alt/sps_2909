@@ -76,12 +76,38 @@ class UserUpdate(BaseModel):
     role: Optional[str] = None
     password: Optional[str] = None
 
-# Session Models
+# Warehouse Models
+class Warehouse(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    warehouse_name: str
+    location: Optional[str] = None
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    created_by: str
+
+class WarehouseCreate(BaseModel):
+    warehouse_name: str
+    location: Optional[str] = None
+
+class WarehouseUpdate(BaseModel):
+    warehouse_name: Optional[str] = None
+    location: Optional[str] = None
+
+# User-Warehouse Assignment
+class UserWarehouseAssignment(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    
+    user_id: str
+    warehouse_ids: List[str] = []
+
+# Session Models (updated to include warehouse)
 class UserSession(BaseModel):
     model_config = ConfigDict(extra="ignore")
     
     session_id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     user_id: str
+    current_warehouse: Optional[str] = None
     session_token: str = Field(default_factory=lambda: f"session_{uuid.uuid4().hex}")
     expires_at: datetime
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
