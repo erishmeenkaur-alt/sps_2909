@@ -55,7 +55,9 @@ const CATEGORIES = ["Millets", "Flours", "Grains", "Pulses", "Spices", "Oils"];
 
 function Dashboard() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [currentUser, setCurrentUser] = useState(null);
+  const [currentWarehouse, setCurrentWarehouse] = useState(null);
   const [products, setProducts] = useState([]);
   const [vendors, setVendors] = useState([]);
   const [transactions, setTransactions] = useState([]);
@@ -63,6 +65,7 @@ function Dashboard() {
   const [warehouses, setWarehouses] = useState(['Main Warehouse']);
   const [activeTab, setActiveTab] = useState("dashboard");
   const [masterTab, setMasterTab] = useState("products");
+  const [showPrintModal, setShowPrintModal] = useState(false);
   
   // Sheet states
   const [isProductSheetOpen, setIsProductSheetOpen] = useState(false);
