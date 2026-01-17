@@ -127,14 +127,29 @@ export const UserManagement = ({ currentUser }) => {
     }
   };
 
-  const handleEdit = (user) => {
+  const handleEdit = async (user) => {
     setEditingUser(user);
-    setFormData({
-      email: user.email,
-      name: user.name,
-      role: user.role,
-      password: ""
-    });
+    
+    // Fetch user's warehouse assignments
+    try {
+      const response = await axios.get(`${API}/admin/user-warehouses/${user.user_id}`, { withCredentials: true });
+      setFormData({
+        email: user.email,
+        name: user.name,
+        role: user.role,
+        password: "",
+        warehouse_ids: response.data.warehouse_ids || []
+      });
+    } catch (error) {
+      setFormData({
+        email: user.email,
+        name: user.name,
+        role: user.role,
+        password: "",
+        warehouse_ids: []
+      });
+    }
+    
     setIsSheetOpen(true);
   };
 
