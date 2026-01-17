@@ -1,0 +1,184 @@
+import { useState, useEffect } from "react";
+import axios from "axios";
+import { Building2, Plus, Trash2, Edit2, MapPin } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger, SheetFooter } from "@/components/ui/sheet";
+import { toast } from "sonner";
+
+const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
+const API = `${BACKEND_URL}/api`;
+
+export const WarehouseManagement = () => {
+  const [warehouses, setWarehouses] = useState([]);
+  const [isSheetOpen, setIsSheetOpen] = useState(false);
+  const [formData, setFormData] = useState({
+    warehouse_name: "",
+    location: ""
+  });
+
+  useEffect(() => {
+    fetchWarehouses();
+  }, []);
+
+  const fetchWarehouses = async () => {
+    try {
+      const response = await axios.get(`${API}/admin/warehouses`, { withCredentials: true });
+      setWarehouses(response.data);
+    } catch (error) {
+      toast.error("Failed to load warehouses");
+    }
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    
+    try {
+      await axios.post(`${API}/admin/warehouses`, formData, { withCredentials: true });
+      toast.success("Warehouse created successfully");
+      
+      setFormData({ warehouse_name: "", location: "" });
+      setIsSheetOpen(false);
+      fetchWarehouses();
+    } catch (error) {
+      toast.error(error.response?.data?.detail || "Failed to create warehouse");
+    }
+  };
+
+  const handleDelete = async (id) => {
+    if (!window.confirm("Are you sure you want to delete this warehouse?")) return;
+    
+    try {
+      await axios.delete(`${API}/admin/warehouses/${id}`, { withCredentials: true });
+      toast.success("Warehouse deleted successfully");
+      fetchWarehouses();
+    } catch (error) {
+      toast.error(error.response?.data?.detail || "Failed to delete warehouse");
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle className="text-xl font-outfit font-semibold text-stone-900">
+                Warehouse Master Data
+              </CardTitle>
+              <CardDescription>Manage warehouse locations and facilities</CardDescription>
+            </div>
+            <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
+              <SheetTrigger asChild>
+                <Button
+                  onClick={() => setFormData({ warehouse_name: "", location: "" })}
+                  className="bg-lime-700 text-white hover:bg-lime-800"
+                  data-testid="add-warehouse-btn"
+                >
+                  <Plus className="w-4 h-4 mr-2" />Add Warehouse
+                </Button>
+              </SheetTrigger>
+              <SheetContent className="overflow-y-auto">
+                <SheetHeader>
+                  <SheetTitle>Add New Warehouse</SheetTitle>
+                  <SheetDescription>Create a new warehouse location</SheetDescription>
+                </SheetHeader>
+                <form onSubmit={handleSubmit} className="space-y-6 mt-6">
+                  <div className="space-y-2">
+                    <Label htmlFor="warehouse_name">Warehouse Name *</Label>
+                    <Input
+                      id="warehouse_name"
+                      value={formData.warehouse_name}
+                      onChange={(e) => setFormData({ ...formData, warehouse_name: e.target.value })}
+                      placeholder="e.g., Main Warehouse, Warehouse A"
+                      required
+                      data-testid="warehouse-name-input"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="location">Location</Label>
+                    <Input
+                      id="location"
+                      value={formData.location}
+                      onChange={(e) => setFormData({ ...formData, location: e.target.value })}
+                      placeholder="e.g., Amritsar, Punjab"
+                      data-testid="warehouse-location-input"
+                    />
+                  </div>
+                  <SheetFooter>
+                    <Button type="submit" className="bg-lime-700 text-white hover:bg-lime-800" data-testid="save-warehouse-btn">
+                      Create Warehouse
+                    </Button>
+                  </SheetFooter>
+                </form>
+              </SheetContent>
+            </Sheet>
+          </div>
+        </CardHeader>
+        <CardContent className="p-0">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Warehouse Name</TableHead>
+                <TableHead>Location</TableHead>
+                <TableHead>Created</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {warehouses.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={4} className="text-center py-8 text-stone-500">
+                    No warehouses found. Add your first warehouse to get started.
+                  </TableCell>
+                </TableRow>
+              ) : (
+                warehouses.map((warehouse) => (
+                  <TableRow key={warehouse.id} data-testid={`warehouse-row-${warehouse.id}`}>
+                    <TableCell className="font-medium">
+                      <div className="flex items-center gap-2">
+                        <Building2 className="w-4 h-4 text-stone-500" />
+                        {warehouse.warehouse_name}
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-2 text-stone-600">
+                        {warehouse.location ? (
+                          <>
+                            <MapPin className="w-3 h-3" />
+                            {warehouse.location}
+                          </>
+                        ) : (
+                          <span className="text-stone-400">-</span>
+                        )}
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-sm text-stone-500">
+                      {new Date(warehouse.created_at).toLocaleDateString()}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <Button
+                        onClick={() => handleDelete(warehouse.id)}
+                        variant="ghost"
+                        size="sm"
+                        className="text-rose-600 hover:text-rose-700"
+                        data-testid={`delete-warehouse-${warehouse.id}`}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+    </div>
+  );
+};
+
+export default WarehouseManagement;
