@@ -9,6 +9,8 @@ import {
 } from "lucide-react";
 import UserManagement from "./UserManagement";
 import BackupSettings from "./BackupSettings";
+import WarehouseManagement from "./WarehouseManagement";
+import PrintStock from "./PrintStock";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
