@@ -76,13 +76,37 @@ export const UserManagement = ({ currentUser }) => {
         if (formData.password) updateData.password = formData.password;
         
         await axios.put(`${API}/users/${editingUser.user_id}`, updateData, { withCredentials: true });
+        
+        // Update warehouse assignments
+        if (formData.warehouse_ids.length > 0) {
+          await axios.post(`${API}/admin/user-warehouses?user_id=${editingUser.user_id}`, 
+            formData.warehouse_ids, 
+            { 
+              withCredentials: true,
+              headers: { 'Content-Type': 'application/json' }
+            }
+          );
+        }
+        
         toast.success("User updated successfully");
       } else {
-        await axios.post(`${API}/users`, formData, { withCredentials: true });
+        const response = await axios.post(`${API}/users`, formData, { withCredentials: true });
+        
+        // Assign warehouses to new user
+        if (formData.warehouse_ids.length > 0) {
+          await axios.post(`${API}/admin/user-warehouses?user_id=${response.data.user_id}`, 
+            formData.warehouse_ids,
+            { 
+              withCredentials: true,
+              headers: { 'Content-Type': 'application/json' }
+            }
+          );
+        }
+        
         toast.success("User created successfully");
       }
       
-      setFormData({ email: "", name: "", role: "viewer", password: "" });
+      setFormData({ email: "", name: "", role: "viewer", password: "", warehouse_ids: [] });
       setEditingUser(null);
       setIsSheetOpen(false);
       fetchUsers();
