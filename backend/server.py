@@ -281,7 +281,7 @@ async def startup_event():
 # ========== AUTH ROUTES ==========
 
 @api_router.post("/auth/login")
-async def login(email: str, password: str, response: Response):
+async def login(email: str, password: str, warehouse: str, response: Response):
     user = await db.users.find_one({"email": email}, {"_id": 0})
     if not user or not user.get('password_hash'):
         raise HTTPException(status_code=401, detail="Invalid credentials")
@@ -289,9 +289,16 @@ async def login(email: str, password: str, response: Response):
     if not verify_password(password, user['password_hash']):
         raise HTTPException(status_code=401, detail="Invalid credentials")
     
-    # Create session
+    # Check if user has access to this warehouse (admins have access to all)
+    if user['role'] != 'admin':
+        user_warehouses = await db.user_warehouses.find_one({"user_id": user['user_id']}, {"_id": 0})
+        if not user_warehouses or warehouse not in user_warehouses.get('warehouse_ids', []):
+            raise HTTPException(status_code=403, detail="You don't have access to this warehouse")
+    
+    # Create session with warehouse
     session = UserSession(
         user_id=user['user_id'],
+        current_warehouse=warehouse,
         expires_at=datetime.now(timezone.utc) + timedelta(days=7)
     )
     doc = session.model_dump()
@@ -315,7 +322,8 @@ async def login(email: str, password: str, response: Response):
     
     return {
         "user": User(**user),
-        "session_token": session.session_token
+        "session_token": session.session_token,
+        "warehouse": warehouse
     }
 
 @api_router.post("/auth/google/session")
