@@ -496,7 +496,7 @@ function Dashboard() {
               <Card className="bg-white rounded-xl border border-stone-200 shadow-sm">
                 <CardHeader>
                   <CardTitle className="text-xl font-outfit font-semibold text-stone-900">Low Stock Alerts</CardTitle>
-                  <CardDescription>Products below 10% threshold requiring attention</CardDescription>
+                  <CardDescription>Products below 500 kg threshold requiring attention</CardDescription>
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-3">
@@ -504,7 +504,7 @@ function Dashboard() {
                       <div key={item.id} className="flex items-center justify-between p-4 bg-amber-50 border border-amber-200 rounded-lg">
                         <div>
                           <p className="font-medium text-stone-900">{item.product_name}</p>
-                          <p className="text-xs text-stone-500">{item.category} • Threshold: {(item.current_stock * 0.1).toFixed(2)} kg</p>
+                          <CardDescription>{item.category} • Threshold: {item.threshold || 500} kg</CardDescription>
                         </div>
                         <div className="text-right">
                           <p className="text-xl font-bold text-amber-700">{item.current_stock.toFixed(2)} kg</p>
