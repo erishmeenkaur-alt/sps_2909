@@ -386,8 +386,41 @@ async def process_google_session(session_id: str, response: Response):
     }
 
 @api_router.get("/auth/me")
-async def get_me(current_user: User = Depends(get_current_user)):
+async def get_me(current_user: User = Depends(get_current_user), session_token: Optional[str] = Cookie(None)):
+    # Get current warehouse from session
+    if session_token:
+        session = await db.user_sessions.find_one({"session_token": session_token}, {"_id": 0})
+        if session:
+            return {
+                **current_user.model_dump(),
+                "current_warehouse": session.get("current_warehouse")
+            }
     return current_user
+
+@api_router.get("/auth/user-warehouses/{email}")
+async def get_user_warehouses(email: str):
+    """Get warehouses available to a user (for login dropdown)"""
+    user = await db.users.find_one({"email": email}, {"_id": 0})
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    # Admin can access all warehouses
+    if user['role'] == 'admin':
+        warehouses = await db.warehouses.find({}, {"_id": 0}).to_list(1000)
+        return [w['warehouse_name'] for w in warehouses] if warehouses else ['Main Warehouse']
+    
+    # Other users get their assigned warehouses
+    user_warehouses = await db.user_warehouses.find_one({"user_id": user['user_id']}, {"_id": 0})
+    if not user_warehouses or not user_warehouses.get('warehouse_ids'):
+        return ['Main Warehouse']
+    
+    # Get warehouse names from IDs
+    warehouse_docs = await db.warehouses.find(
+        {"id": {"$in": user_warehouses['warehouse_ids']}},
+        {"_id": 0}
+    ).to_list(1000)
+    
+    return [w['warehouse_name'] for w in warehouse_docs] if warehouse_docs else ['Main Warehouse']
 
 @api_router.post("/auth/logout")
 async def logout(response: Response, current_user: User = Depends(get_current_user), session_token: Optional[str] = Cookie(None)):
