@@ -292,7 +292,17 @@ async def login(email: str, password: str, warehouse: str, response: Response):
     # Check if user has access to this warehouse (admins have access to all)
     if user['role'] != 'admin':
         user_warehouses = await db.user_warehouses.find_one({"user_id": user['user_id']}, {"_id": 0})
-        if not user_warehouses or warehouse not in user_warehouses.get('warehouse_ids', []):
+        if user_warehouses and user_warehouses.get('warehouse_ids'):
+            # Get warehouse names from IDs
+            warehouse_docs = await db.warehouses.find(
+                {"id": {"$in": user_warehouses['warehouse_ids']}},
+                {"_id": 0}
+            ).to_list(1000)
+            allowed_warehouses = [w['warehouse_name'] for w in warehouse_docs]
+            if warehouse not in allowed_warehouses:
+                raise HTTPException(status_code=403, detail="You don't have access to this warehouse")
+        else:
+            # No warehouses assigned - deny access
             raise HTTPException(status_code=403, detail="You don't have access to this warehouse")
     
     # Create session with warehouse
