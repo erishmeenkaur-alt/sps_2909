@@ -5,7 +5,7 @@ import axios from "axios";
 import { 
   Wheat, Plus, Trash2, Edit2, Download, LayoutDashboard, Package, 
   FileText, TrendingUp, TrendingDown, AlertTriangle, CheckCircle2,
-  Users, Archive, ArrowUpCircle, ArrowDownCircle, Calendar, LogOut, Settings, UserCircle
+  Users, Archive, ArrowUpCircle, ArrowDownCircle, Calendar, LogOut, Settings, UserCircle, Building2, Printer
 } from "lucide-react";
 import UserManagement from "./UserManagement";
 import BackupSettings from "./BackupSettings";
