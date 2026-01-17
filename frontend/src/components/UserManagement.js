@@ -33,13 +33,15 @@ const getRoleBadgeClass = (role) => {
 
 export const UserManagement = ({ currentUser }) => {
   const [users, setUsers] = useState([]);
+  const [warehouses, setWarehouses] = useState([]);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [editingUser, setEditingUser] = useState(null);
   const [formData, setFormData] = useState({
     email: "",
     name: "",
     role: "viewer",
-    password: ""
+    password: "",
+    warehouse_ids: []
   });
 
   useEffect(() => {
