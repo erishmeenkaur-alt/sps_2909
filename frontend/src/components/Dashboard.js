@@ -504,7 +504,7 @@ function Dashboard() {
                       <div key={item.id} className="flex items-center justify-between p-4 bg-amber-50 border border-amber-200 rounded-lg">
                         <div>
                           <p className="font-medium text-stone-900">{item.product_name}</p>
-                          <CardDescription>{item.category} • Threshold: {item.threshold || 500} kg</CardDescription>
+                          <p className="text-xs text-stone-500">{item.category} • Threshold: {item.threshold || 500} kg</p>
                         </div>
                         <div className="text-right">
                           <p className="text-xl font-bold text-amber-700">{item.current_stock.toFixed(2)} kg</p>
