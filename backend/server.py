@@ -431,6 +431,68 @@ async def logout(response: Response, current_user: User = Depends(get_current_us
 
 
 # Continued in next part...
+# ========== WAREHOUSE MANAGEMENT (Admin Only) ==========
+
+@api_router.post("/admin/warehouses", response_model=Warehouse)
+async def create_warehouse(
+    warehouse: WarehouseCreate,
+    current_user: User = Depends(require_role("admin"))
+):
+    # Check if warehouse exists
+    existing = await db.warehouses.find_one({"warehouse_name": warehouse.warehouse_name}, {"_id": 0})
+    if existing:
+        raise HTTPException(status_code=400, detail="Warehouse with this name already exists")
+    
+    warehouse_obj = Warehouse(**warehouse.model_dump(), created_by=current_user.user_id)
+    doc = warehouse_obj.model_dump()
+    doc['created_at'] = doc['created_at'].isoformat()
+    await db.warehouses.insert_one(doc)
+    return warehouse_obj
+
+@api_router.get("/admin/warehouses", response_model=List[Warehouse])
+async def get_all_warehouses(current_user: User = Depends(require_role("admin"))):
+    warehouses = await db.warehouses.find({}, {"_id": 0}).to_list(1000)
+    for wh in warehouses:
+        if isinstance(wh.get('created_at'), str):
+            wh['created_at'] = datetime.fromisoformat(wh['created_at'])
+    return warehouses
+
+@api_router.delete("/admin/warehouses/{warehouse_id}")
+async def delete_warehouse(
+    warehouse_id: str,
+    current_user: User = Depends(require_role("admin"))
+):
+    result = await db.warehouses.delete_one({"id": warehouse_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Warehouse not found")
+    return {"message": "Warehouse deleted successfully"}
+
+@api_router.post("/admin/user-warehouses")
+async def assign_user_warehouses(
+    user_id: str,
+    warehouse_ids: List[str],
+    current_user: User = Depends(require_role("admin"))
+):
+    """Assign warehouses to a user"""
+    await db.user_warehouses.update_one(
+        {"user_id": user_id},
+        {"$set": {"warehouse_ids": warehouse_ids}},
+        upsert=True
+    )
+    return {"message": "Warehouses assigned successfully"}
+
+@api_router.get("/admin/user-warehouses/{user_id}")
+async def get_user_warehouse_assignments(
+    user_id: str,
+    current_user: User = Depends(require_role("admin"))
+):
+    """Get warehouse assignments for a user"""
+    assignment = await db.user_warehouses.find_one({"user_id": user_id}, {"_id": 0})
+    if not assignment:
+        return {"user_id": user_id, "warehouse_ids": []}
+    return assignment
+
+
 # ========== USER MANAGEMENT (Admin Only) ==========
 
 @api_router.post("/users", response_model=User)
