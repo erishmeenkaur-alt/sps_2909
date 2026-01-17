@@ -1205,6 +1205,13 @@ function Dashboard() {
 
           {/* User Management Tab (Admin Only) */}
           {currentUser?.role === 'admin' && (
+            <TabsContent value="warehouses">
+              <WarehouseManagement />
+            </TabsContent>
+          )}
+
+          {/* User Management Tab (Admin Only) */}
+          {currentUser?.role === 'admin' && (
             <TabsContent value="users">
               <UserManagement currentUser={currentUser} />
             </TabsContent>
@@ -1217,6 +1224,27 @@ function Dashboard() {
             </TabsContent>
           )}
         </Tabs>
+
+        {/* Print Modal */}
+        {showPrintModal && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+            <div className="bg-white rounded-lg max-w-6xl w-full max-h-[90vh] overflow-y-auto">
+              <div className="p-4 border-b border-stone-200 flex justify-between items-center">
+                <h3 className="text-lg font-semibold">Print Stock Report</h3>
+                <Button
+                  onClick={() => setShowPrintModal(false)}
+                  variant="ghost"
+                  size="sm"
+                >
+                  Close
+                </Button>
+              </div>
+              <div className="p-6">
+                <PrintStock inventory={inventory} warehouse={currentWarehouse} />
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
