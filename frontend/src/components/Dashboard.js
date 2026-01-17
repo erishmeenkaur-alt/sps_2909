@@ -925,14 +925,24 @@ function Dashboard() {
                 <h3 className="text-lg font-outfit font-semibold text-stone-900">Current Warehouse Inventory</h3>
                 <p className="text-sm text-stone-500">Latest available stock</p>
               </div>
-              <Button
-                data-testid="download-excel-btn"
-                onClick={handleDownload}
-                variant="outline"
-                className="border border-stone-300 bg-white hover:bg-stone-50 text-stone-700"
-              >
-                <Download className="w-4 h-4 mr-2" />Download Excel
-              </Button>
+              <div className="flex gap-3">
+                <Button
+                  data-testid="print-stock-btn"
+                  onClick={() => setShowPrintModal(true)}
+                  variant="outline"
+                  className="border border-stone-300 bg-white hover:bg-stone-50 text-stone-700"
+                >
+                  <Printer className="w-4 h-4 mr-2" />Print Stock
+                </Button>
+                <Button
+                  data-testid="download-excel-btn"
+                  onClick={handleDownload}
+                  variant="outline"
+                  className="border border-stone-300 bg-white hover:bg-stone-50 text-stone-700"
+                >
+                  <Download className="w-4 h-4 mr-2" />Download Excel
+                </Button>
+              </div>
             </div>
 
             <Card>
