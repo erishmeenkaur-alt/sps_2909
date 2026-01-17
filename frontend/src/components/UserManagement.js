@@ -46,6 +46,7 @@ export const UserManagement = ({ currentUser }) => {
 
   useEffect(() => {
     fetchUsers();
+    fetchWarehouses();
   }, []);
 
   const fetchUsers = async () => {
@@ -54,6 +55,15 @@ export const UserManagement = ({ currentUser }) => {
       setUsers(response.data);
     } catch (error) {
       toast.error("Failed to load users");
+    }
+  };
+
+  const fetchWarehouses = async () => {
+    try {
+      const response = await axios.get(`${API}/admin/warehouses`, { withCredentials: true });
+      setWarehouses(response.data);
+    } catch (error) {
+      console.error("Failed to load warehouses:", error);
     }
   };
 
