@@ -15,19 +15,50 @@ export const Login = () => {
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [warehouse, setWarehouse] = useState("");
+  const [warehouses, setWarehouses] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [fetchingWarehouses, setFetchingWarehouses] = useState(false);
+
+  // Fetch warehouses when email is entered
+  const fetchUserWarehouses = async (userEmail) => {
+    if (!userEmail) return;
+    
+    setFetchingWarehouses(true);
+    try {
+      const response = await axios.get(`${API}/auth/user-warehouses/${encodeURIComponent(userEmail)}`);
+      setWarehouses(response.data);
+      if (response.data.length === 1) {
+        setWarehouse(response.data[0]);
+      }
+    } catch (error) {
+      console.error("Error fetching warehouses:", error);
+      setWarehouses(['Main Warehouse']);
+      setWarehouse('Main Warehouse');
+    } finally {
+      setFetchingWarehouses(false);
+    }
+  };
 
   const handleLogin = async (e) => {
     e.preventDefault();
+    
+    if (!warehouse) {
+      toast.error("Please select a warehouse");
+      return;
+    }
+    
     setLoading(true);
     
     try {
-      const response = await axios.post(`${API}/auth/login?email=${encodeURIComponent(email)}&password=${encodeURIComponent(password)}`, {}, {
-        withCredentials: true
-      });
+      const response = await axios.post(
+        `${API}/auth/login?email=${encodeURIComponent(email)}&password=${encodeURIComponent(password)}&warehouse=${encodeURIComponent(warehouse)}`,
+        {},
+        { withCredentials: true }
+      );
       
       toast.success("Login successful!");
-      navigate("/dashboard", { state: { user: response.data.user } });
+      navigate("/dashboard", { state: { user: response.data.user, warehouse: response.data.warehouse } });
     } catch (error) {
       toast.error(error.response?.data?.detail || "Login failed");
     } finally {
