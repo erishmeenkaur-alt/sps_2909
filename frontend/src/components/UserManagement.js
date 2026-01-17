@@ -232,6 +232,33 @@ export const UserManagement = ({ currentUser }) => {
                       data-testid="user-password-input"
                     />
                   </div>
+                  <div className="space-y-2">
+                    <Label>Warehouse Access *</Label>
+                    <div className="border border-stone-200 rounded-md p-3 space-y-2 max-h-48 overflow-y-auto">
+                      {warehouses.length === 0 ? (
+                        <p className="text-sm text-stone-500">No warehouses available</p>
+                      ) : (
+                        warehouses.map((warehouse) => (
+                          <label key={warehouse.id} className="flex items-center gap-2 cursor-pointer hover:bg-stone-50 p-2 rounded">
+                            <input
+                              type="checkbox"
+                              checked={formData.warehouse_ids.includes(warehouse.id)}
+                              onChange={(e) => {
+                                if (e.target.checked) {
+                                  setFormData({ ...formData, warehouse_ids: [...formData.warehouse_ids, warehouse.id] });
+                                } else {
+                                  setFormData({ ...formData, warehouse_ids: formData.warehouse_ids.filter(id => id !== warehouse.id) });
+                                }
+                              }}
+                              className="w-4 h-4 text-lime-700 rounded"
+                            />
+                            <span className="text-sm">{warehouse.warehouse_name}</span>
+                          </label>
+                        ))
+                      )}
+                    </div>
+                    <p className="text-xs text-stone-500">Select warehouses this user can access</p>
+                  </div>
                   <SheetFooter>
                     <Button type="submit" className="bg-lime-700 text-white hover:bg-lime-800" data-testid="save-user-btn">
                       {editingUser ? "Update" : "Create"} User
