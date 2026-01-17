@@ -103,12 +103,13 @@ function Dashboard() {
       try {
         const response = await axios.get(`${API}/auth/me`, { withCredentials: true });
         setCurrentUser(response.data);
+        setCurrentWarehouse(response.data.current_warehouse || location.state?.warehouse || 'Main Warehouse');
       } catch (error) {
         navigate('/login');
       }
     };
     fetchUser();
-  }, [navigate]);
+  }, [navigate, location.state]);
 
   // Fetch data
   const fetchProducts = async () => {
