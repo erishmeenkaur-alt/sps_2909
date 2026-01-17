@@ -93,7 +93,13 @@ export const Login = () => {
                 id="email"
                 type="text"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  if (e.target.value) {
+                    fetchUserWarehouses(e.target.value);
+                  }
+                }}
+                onBlur={() => email && fetchUserWarehouses(email)}
                 placeholder="Enter your email"
                 required
                 data-testid="login-email"
@@ -111,10 +117,29 @@ export const Login = () => {
                 data-testid="login-password"
               />
             </div>
+            <div className="space-y-2">
+              <Label htmlFor="warehouse">Warehouse *</Label>
+              <Select 
+                value={warehouse} 
+                onValueChange={setWarehouse}
+                disabled={fetchingWarehouses || warehouses.length === 0}
+              >
+                <SelectTrigger data-testid="warehouse-select" className="flex items-center gap-2">
+                  <Building2 className="w-4 h-4 text-stone-500" />
+                  <SelectValue placeholder={fetchingWarehouses ? "Loading warehouses..." : "Select warehouse"} />
+                </SelectTrigger>
+                <SelectContent>
+                  {warehouses.map((wh) => (
+                    <SelectItem key={wh} value={wh}>{wh}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-stone-500">Select which warehouse you want to access</p>
+            </div>
             <Button
               type="submit"
               className="w-full bg-lime-700 text-white hover:bg-lime-800"
-              disabled={loading}
+              disabled={loading || !warehouse}
               data-testid="login-submit"
             >
               {loading ? "Signing in..." : "Sign In"}
