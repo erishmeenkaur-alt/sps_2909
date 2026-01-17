@@ -387,7 +387,7 @@ function Dashboard() {
 
         {/* Tabs */}
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className={`grid w-full ${currentUser?.role === 'admin' ? 'grid-cols-7' : 'grid-cols-5'} mb-8 bg-white border border-stone-200 p-1 rounded-lg shadow-sm`}>
+          <TabsList className={`grid w-full ${currentUser?.role === 'admin' ? 'grid-cols-8' : 'grid-cols-5'} mb-8 bg-white border border-stone-200 p-1 rounded-lg shadow-sm`}>
             <TabsTrigger value="dashboard" data-testid="dashboard-tab" className="flex items-center gap-2 data-[state=active]:bg-lime-700 data-[state=active]:text-white rounded-md">
               <LayoutDashboard className="w-4 h-4" />Dashboard
             </TabsTrigger>
@@ -405,6 +405,9 @@ function Dashboard() {
             </TabsTrigger>
             {currentUser?.role === 'admin' && (
               <>
+                <TabsTrigger value="warehouses" data-testid="warehouses-tab" className="flex items-center gap-2 data-[state=active]:bg-lime-700 data-[state=active]:text-white rounded-md">
+                  <Building2 className="w-4 h-4" />Warehouses
+                </TabsTrigger>
                 <TabsTrigger value="users" data-testid="users-tab" className="flex items-center gap-2 data-[state=active]:bg-lime-700 data-[state=active]:text-white rounded-md">
                   <Users className="w-4 h-4" />Users
                 </TabsTrigger>
