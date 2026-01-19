@@ -1,17 +1,45 @@
-import React, { useState } from 'react';
-import { Building2, Phone, Mail, Globe, FileText, Truck } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Building2, Phone, Mail, Globe, FileText, Truck, MapPin } from 'lucide-react';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { Button } from './ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
+import axios from 'axios';
+
+const API = process.env.REACT_APP_BACKEND_URL;
 
 export const PrintChallan = ({ transaction, product, warehouse, onClose }) => {
-  const [receiverDetails, setReceiverDetails] = useState({
+  const [warehouses, setWarehouses] = useState([]);
+  const [selectedFromWarehouse, setSelectedFromWarehouse] = useState(null);
+  const [toDetails, setToDetails] = useState({
     name: '',
     address: '',
     phone: '',
-    vehicleNo: '',
-    driverName: ''
+    gst: ''
   });
+  const [transportDetails, setTransportDetails] = useState({
+    vehicleNo: '',
+    driverName: '',
+    driverPhone: ''
+  });
+
+  // Fetch warehouses on mount
+  useEffect(() => {
+    const fetchWarehouses = async () => {
+      try {
+        const response = await axios.get(`${API}/admin/warehouses/list`, { withCredentials: true });
+        setWarehouses(response.data);
+        // Auto-select current warehouse
+        const currentWh = response.data.find(w => w.warehouse_name === warehouse);
+        if (currentWh) {
+          setSelectedFromWarehouse(currentWh);
+        }
+      } catch (error) {
+        console.error("Error fetching warehouses:", error);
+      }
+    };
+    fetchWarehouses();
+  }, [warehouse]);
 
   const handlePrint = () => {
     window.print();
@@ -62,59 +90,124 @@ export const PrintChallan = ({ transaction, product, warehouse, onClose }) => {
         }
       `}</style>
 
-      {/* Receiver Details Form - Only shown on screen */}
-      <div className="no-print mb-6 p-4 bg-amber-50 border border-amber-200 rounded-lg">
-        <h4 className="font-bold text-amber-800 mb-4 flex items-center gap-2">
-          <Truck className="w-5 h-5" />
-          Enter Receiver/Transport Details
-        </h4>
-        <div className="grid grid-cols-2 gap-4">
-          <div>
-            <Label>Receiver Name *</Label>
-            <Input
-              value={receiverDetails.name}
-              onChange={(e) => setReceiverDetails({...receiverDetails, name: e.target.value})}
-              placeholder="Enter receiver name"
-            />
-          </div>
-          <div>
-            <Label>Phone Number</Label>
-            <Input
-              value={receiverDetails.phone}
-              onChange={(e) => setReceiverDetails({...receiverDetails, phone: e.target.value})}
-              placeholder="Enter phone number"
-            />
-          </div>
-          <div className="col-span-2">
-            <Label>Delivery Address *</Label>
-            <Input
-              value={receiverDetails.address}
-              onChange={(e) => setReceiverDetails({...receiverDetails, address: e.target.value})}
-              placeholder="Enter delivery address"
-            />
-          </div>
-          <div>
-            <Label>Vehicle Number</Label>
-            <Input
-              value={receiverDetails.vehicleNo}
-              onChange={(e) => setReceiverDetails({...receiverDetails, vehicleNo: e.target.value})}
-              placeholder="e.g., PB-02-AB-1234"
-            />
-          </div>
-          <div>
-            <Label>Driver Name</Label>
-            <Input
-              value={receiverDetails.driverName}
-              onChange={(e) => setReceiverDetails({...receiverDetails, driverName: e.target.value})}
-              placeholder="Enter driver name"
-            />
+      {/* Input Form - Only shown on screen */}
+      <div className="no-print mb-6 space-y-4">
+        {/* FROM Warehouse Selection */}
+        <div className="p-4 bg-lime-50 border border-lime-200 rounded-lg">
+          <h4 className="font-bold text-lime-800 mb-4 flex items-center gap-2">
+            <Building2 className="w-5 h-5" />
+            FROM (Dispatch Warehouse)
+          </h4>
+          <div className="space-y-2">
+            <Label>Select Warehouse *</Label>
+            <Select 
+              value={selectedFromWarehouse?.id || ''} 
+              onValueChange={(value) => {
+                const wh = warehouses.find(w => w.id === value);
+                setSelectedFromWarehouse(wh);
+              }}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Select dispatch warehouse" />
+              </SelectTrigger>
+              <SelectContent>
+                {warehouses.map((wh) => (
+                  <SelectItem key={wh.id} value={wh.id}>
+                    {wh.warehouse_name} - {wh.location}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {selectedFromWarehouse && (
+              <p className="text-sm text-lime-700 mt-2">
+                <MapPin className="w-3 h-3 inline mr-1" />
+                {selectedFromWarehouse.location}
+              </p>
+            )}
           </div>
         </div>
-        <div className="flex gap-3 mt-4">
+
+        {/* TO Details - Manual Entry */}
+        <div className="p-4 bg-amber-50 border border-amber-200 rounded-lg">
+          <h4 className="font-bold text-amber-800 mb-4 flex items-center gap-2">
+            <Truck className="w-5 h-5" />
+            TO (Receiver Details) - Fill Manually
+          </h4>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <Label>Party/Company Name</Label>
+              <Input
+                value={toDetails.name}
+                onChange={(e) => setToDetails({...toDetails, name: e.target.value})}
+                placeholder="Enter receiver name"
+              />
+            </div>
+            <div>
+              <Label>Phone Number</Label>
+              <Input
+                value={toDetails.phone}
+                onChange={(e) => setToDetails({...toDetails, phone: e.target.value})}
+                placeholder="Enter phone number"
+              />
+            </div>
+            <div className="col-span-2">
+              <Label>Delivery Address</Label>
+              <Input
+                value={toDetails.address}
+                onChange={(e) => setToDetails({...toDetails, address: e.target.value})}
+                placeholder="Enter complete delivery address"
+              />
+            </div>
+            <div>
+              <Label>GSTIN (Optional)</Label>
+              <Input
+                value={toDetails.gst}
+                onChange={(e) => setToDetails({...toDetails, gst: e.target.value})}
+                placeholder="Enter GST number"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Transport Details */}
+        <div className="p-4 bg-stone-50 border border-stone-200 rounded-lg">
+          <h4 className="font-bold text-stone-700 mb-4 flex items-center gap-2">
+            <Truck className="w-5 h-5" />
+            Transport Details (Optional)
+          </h4>
+          <div className="grid grid-cols-3 gap-4">
+            <div>
+              <Label>Vehicle Number</Label>
+              <Input
+                value={transportDetails.vehicleNo}
+                onChange={(e) => setTransportDetails({...transportDetails, vehicleNo: e.target.value})}
+                placeholder="e.g., PB-02-AB-1234"
+              />
+            </div>
+            <div>
+              <Label>Driver Name</Label>
+              <Input
+                value={transportDetails.driverName}
+                onChange={(e) => setTransportDetails({...transportDetails, driverName: e.target.value})}
+                placeholder="Enter driver name"
+              />
+            </div>
+            <div>
+              <Label>Driver Phone</Label>
+              <Input
+                value={transportDetails.driverPhone}
+                onChange={(e) => setTransportDetails({...transportDetails, driverPhone: e.target.value})}
+                placeholder="Driver contact"
+              />
+            </div>
+          </div>
+        </div>
+
+        <div className="flex gap-3">
           <Button 
             onClick={handlePrint}
             className="bg-lime-700 text-white hover:bg-lime-800 flex items-center gap-2"
-            disabled={!receiverDetails.name || !receiverDetails.address}
+            disabled={!selectedFromWarehouse}
           >
             <FileText className="w-4 h-4" />
             Print Challan
@@ -187,41 +280,69 @@ export const PrintChallan = ({ transaction, product, warehouse, onClose }) => {
             <p className="font-bold text-lg text-stone-800">{currentDate}</p>
           </div>
           <div className="p-3 bg-stone-50 rounded border border-stone-200">
-            <p className="text-stone-500 text-xs">From Warehouse</p>
-            <p className="font-bold text-lg text-stone-800">{warehouse}</p>
+            <p className="text-stone-500 text-xs">Time</p>
+            <p className="font-bold text-lg text-stone-800">{new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}</p>
           </div>
         </div>
 
-        {/* Receiver Details */}
-        <div className="mb-6 p-4 border-2 border-stone-300 rounded-lg">
-          <h3 className="font-bold text-stone-700 mb-3 pb-2 border-b border-stone-200">RECEIVER DETAILS</h3>
-          <div className="grid grid-cols-2 gap-4 text-sm">
-            <div>
-              <p className="text-stone-500">Name:</p>
-              <p className="font-semibold text-stone-800">{receiverDetails.name || '___________________'}</p>
+        {/* FROM and TO Section */}
+        <div className="grid grid-cols-2 gap-4 mb-6">
+          {/* FROM Section */}
+          <div className="p-4 border-2 border-lime-300 rounded-lg bg-lime-50">
+            <h3 className="font-bold text-lime-800 mb-3 pb-2 border-b border-lime-200 flex items-center gap-2">
+              <Building2 className="w-4 h-4" />
+              FROM (Dispatch)
+            </h3>
+            <div className="text-sm space-y-1">
+              <p className="font-semibold text-stone-800 text-lg">
+                {selectedFromWarehouse?.warehouse_name || warehouse}
+              </p>
+              <p className="text-stone-600">
+                {selectedFromWarehouse?.location || 'Amritsar, Punjab'}
+              </p>
+              <p className="text-stone-600">S.P Singh and Sons</p>
+              <p className="text-stone-500 text-xs mt-2">GSTIN: 03AOIPS7062J1ZN</p>
             </div>
-            <div>
-              <p className="text-stone-500">Phone:</p>
-              <p className="font-semibold text-stone-800">{receiverDetails.phone || '___________________'}</p>
-            </div>
-            <div className="col-span-2">
-              <p className="text-stone-500">Delivery Address:</p>
-              <p className="font-semibold text-stone-800">{receiverDetails.address || '___________________'}</p>
+          </div>
+
+          {/* TO Section */}
+          <div className="p-4 border-2 border-amber-300 rounded-lg bg-amber-50">
+            <h3 className="font-bold text-amber-800 mb-3 pb-2 border-b border-amber-200 flex items-center gap-2">
+              <MapPin className="w-4 h-4" />
+              TO (Receiver)
+            </h3>
+            <div className="text-sm space-y-2">
+              <p className="font-semibold text-stone-800 text-lg">
+                {toDetails.name || '_______________________'}
+              </p>
+              <p className="text-stone-600">
+                {toDetails.address || '_______________________'}
+              </p>
+              <p className="text-stone-600">
+                Ph: {toDetails.phone || '_______________________'}
+              </p>
+              {toDetails.gst && (
+                <p className="text-stone-500 text-xs mt-2">GSTIN: {toDetails.gst}</p>
+              )}
             </div>
           </div>
         </div>
 
         {/* Transport Details */}
-        <div className="mb-6 p-4 border-2 border-stone-300 rounded-lg">
-          <h3 className="font-bold text-stone-700 mb-3 pb-2 border-b border-stone-200">TRANSPORT DETAILS</h3>
-          <div className="grid grid-cols-2 gap-4 text-sm">
+        <div className="mb-6 p-3 border border-stone-300 rounded-lg bg-stone-50">
+          <h3 className="font-bold text-stone-700 mb-2 text-sm">TRANSPORT DETAILS</h3>
+          <div className="grid grid-cols-3 gap-4 text-sm">
             <div>
-              <p className="text-stone-500">Vehicle No.:</p>
-              <p className="font-semibold text-stone-800">{receiverDetails.vehicleNo || '___________________'}</p>
+              <span className="text-stone-500">Vehicle No.:</span>
+              <span className="font-semibold ml-2">{transportDetails.vehicleNo || '_____________'}</span>
             </div>
             <div>
-              <p className="text-stone-500">Driver Name:</p>
-              <p className="font-semibold text-stone-800">{receiverDetails.driverName || '___________________'}</p>
+              <span className="text-stone-500">Driver:</span>
+              <span className="font-semibold ml-2">{transportDetails.driverName || '_____________'}</span>
+            </div>
+            <div>
+              <span className="text-stone-500">Driver Ph.:</span>
+              <span className="font-semibold ml-2">{transportDetails.driverPhone || '_____________'}</span>
             </div>
           </div>
         </div>
@@ -247,7 +368,7 @@ export const PrintChallan = ({ transaction, product, warehouse, onClose }) => {
                 <td className="p-3 border border-stone-300 text-center font-bold text-lg">{transaction?.quantity?.toFixed(2) || '—'}</td>
                 <td className="p-3 border border-stone-300">Dispatched</td>
               </tr>
-              {/* Empty rows for additional items if needed */}
+              {/* Empty rows for additional items */}
               <tr>
                 <td className="p-3 border border-stone-300 text-center">2</td>
                 <td className="p-3 border border-stone-300"></td>
