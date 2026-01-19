@@ -1017,9 +1017,18 @@ function Dashboard() {
             <div className="flex justify-between items-center">
               <div>
                 <h3 className="text-lg font-outfit font-semibold text-stone-900">Current Warehouse Inventory</h3>
-                <p className="text-sm text-stone-500">Latest available stock</p>
+                <p className="text-sm text-stone-500">Latest available stock (Opening + In - Out)</p>
               </div>
               <div className="flex gap-3">
+                {hasPermission('manager') && (
+                  <Button
+                    onClick={() => setShowOpeningStockModal(true)}
+                    variant="outline"
+                    className="border border-blue-300 bg-blue-50 hover:bg-blue-100 text-blue-700"
+                  >
+                    <Package className="w-4 h-4 mr-2" />Set Opening Stock
+                  </Button>
+                )}
                 <Button
                   data-testid="print-stock-btn"
                   onClick={() => setShowPrintModal(true)}
@@ -1047,6 +1056,7 @@ function Dashboard() {
                       <TableHead>Product Name</TableHead>
                       <TableHead>Category</TableHead>
                       <TableHead>Latest Vendor</TableHead>
+                      <TableHead className="text-right">Opening (kg)</TableHead>
                       <TableHead className="text-right">In Stock (kg)</TableHead>
                       <TableHead className="text-right">Out Stock (kg)</TableHead>
                       <TableHead className="text-right">Current Stock (kg)</TableHead>
@@ -1056,7 +1066,7 @@ function Dashboard() {
                   <TableBody>
                     {inventory.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={7} className="text-center py-8 text-stone-500">
+                        <TableCell colSpan={8} className="text-center py-8 text-stone-500">
                           No inventory data available.
                         </TableCell>
                       </TableRow>
