@@ -984,13 +984,22 @@ async def get_inventory(
     products = await db.products.find({"warehouse": current_warehouse}, {"_id": 0}).to_list(1000)
     transactions = await db.transactions.find({}, {"_id": 0}).to_list(10000)
     
+    # Get opening stock for current warehouse
+    opening_stocks = await db.opening_stock.find({"warehouse": current_warehouse}, {"_id": 0}).to_list(1000)
+    opening_stock_map = {os['product_id']: os['quantity'] for os in opening_stocks}
+    
     inventory = []
     for product in products:
         product_transactions = [t for t in transactions if t['product_id'] == product['id']]
         
+        # Get opening stock for this product
+        opening_qty = opening_stock_map.get(product['id'], 0.0)
+        
         in_stock = sum(t['quantity'] for t in product_transactions if t['transaction_type'] == 'in')
         out_stock = sum(t['quantity'] for t in product_transactions if t['transaction_type'] == 'out')
-        current_stock = in_stock - out_stock
+        
+        # Current stock = Opening Stock + In Stock - Out Stock
+        current_stock = opening_qty + in_stock - out_stock
         
         latest_vendor = "N/A"
         if product_transactions:
@@ -1002,6 +1011,7 @@ async def get_inventory(
             "product_name": product['product_name'],
             "category": product['category'],
             "warehouse": product.get('warehouse', 'Main Warehouse'),
+            "opening_stock": opening_qty,
             "in_stock": in_stock,
             "out_stock": out_stock,
             "current_stock": current_stock,
