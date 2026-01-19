@@ -29,7 +29,8 @@ export const Login = () => {
     try {
       const response = await axios.get(`${API}/auth/user-warehouses/${encodeURIComponent(userEmail)}`);
       setWarehouses(response.data);
-      if (response.data.length === 1) {
+      // Auto-select first warehouse if available
+      if (response.data.length > 0) {
         setWarehouse(response.data[0]);
       }
     } catch (error) {
