@@ -1200,13 +1200,6 @@ function Dashboard() {
 
           {/* User Management Tab (Admin Only) */}
           {currentUser?.role === 'admin' && (
-            <TabsContent value="warehouses">
-              <WarehouseManagement />
-            </TabsContent>
-          )}
-
-          {/* User Management Tab (Admin Only) */}
-          {currentUser?.role === 'admin' && (
             <TabsContent value="users">
               <UserManagement currentUser={currentUser} />
             </TabsContent>
