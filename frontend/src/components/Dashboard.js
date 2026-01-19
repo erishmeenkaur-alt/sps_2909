@@ -797,57 +797,75 @@ function Dashboard() {
                 <h3 className="text-lg font-outfit font-semibold text-stone-900">Stock Transactions</h3>
                 <p className="text-sm text-stone-500">Record stock in and out movements</p>
               </div>
-              {hasPermission('manager') && (
-                <Sheet open={isTransactionSheetOpen} onOpenChange={setIsTransactionSheetOpen}>
-                  <SheetTrigger asChild>
-                    <Button
-                      data-testid="add-transaction-btn"
-                      onClick={() => setTransactionForm({
-                        product_id: "",
-                        vendor_id: "",
-                        transaction_type: "in",
-                        quantity: 0,
-                        notes: ""
-                      })}
-                      className="bg-lime-700 text-white hover:bg-lime-800"
-                    >
-                      <Plus className="w-4 h-4 mr-2" />Record Transaction
-                    </Button>
-                  </SheetTrigger>
-                <SheetContent className="overflow-y-auto">
-                  <SheetHeader>
-                    <SheetTitle>Record Stock Transaction</SheetTitle>
-                    <SheetDescription>Add stock in or out movement</SheetDescription>
-                  </SheetHeader>
-                  <form onSubmit={handleTransactionSubmit} className="space-y-6 mt-6">
-                    <div className="space-y-2">
-                      <Label htmlFor="trans_product">Product *</Label>
-                      <Select value={transactionForm.product_id} onValueChange={(value) => setTransactionForm({ ...transactionForm, product_id: value })}>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select product" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {products.map((p) => (
-                            <SelectItem key={p.id} value={p.id}>{p.product_name}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="trans_vendor">Vendor *</Label>
-                      <Select value={transactionForm.vendor_id} onValueChange={(value) => setTransactionForm({ ...transactionForm, vendor_id: value })}>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select vendor" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {vendors.map((v) => (
-                            <SelectItem key={v.id} value={v.id}>{v.vendor_name}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="trans_type">Transaction Type *</Label>
+              <div className="flex gap-3">
+                {selectedTransactionIds.length > 0 && (
+                  <Button
+                    onClick={() => {
+                      const selectedTrans = transactions.filter(t => 
+                        selectedTransactionIds.includes(t.id) && t.transaction_type === 'out'
+                      );
+                      if (selectedTrans.length > 0) {
+                        setSelectedChallanTransactions(selectedTrans);
+                        setShowChallanModal(true);
+                      }
+                    }}
+                    className="bg-amber-600 text-white hover:bg-amber-700"
+                  >
+                    <Truck className="w-4 h-4 mr-2" />
+                    Print Challan ({selectedTransactionIds.length})
+                  </Button>
+                )}
+                {hasPermission('manager') && (
+                  <Sheet open={isTransactionSheetOpen} onOpenChange={setIsTransactionSheetOpen}>
+                    <SheetTrigger asChild>
+                      <Button
+                        data-testid="add-transaction-btn"
+                        onClick={() => setTransactionForm({
+                          product_id: "",
+                          vendor_id: "",
+                          transaction_type: "in",
+                          quantity: 0,
+                          notes: ""
+                        })}
+                        className="bg-lime-700 text-white hover:bg-lime-800"
+                      >
+                        <Plus className="w-4 h-4 mr-2" />Record Transaction
+                      </Button>
+                    </SheetTrigger>
+                  <SheetContent className="overflow-y-auto">
+                    <SheetHeader>
+                      <SheetTitle>Record Stock Transaction</SheetTitle>
+                      <SheetDescription>Add stock in or out movement</SheetDescription>
+                    </SheetHeader>
+                    <form onSubmit={handleTransactionSubmit} className="space-y-6 mt-6">
+                      <div className="space-y-2">
+                        <Label htmlFor="trans_product">Product *</Label>
+                        <Select value={transactionForm.product_id} onValueChange={(value) => setTransactionForm({ ...transactionForm, product_id: value })}>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select product" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {products.map((p) => (
+                              <SelectItem key={p.id} value={p.id}>{p.product_name}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="trans_vendor">Vendor *</Label>
+                        <Select value={transactionForm.vendor_id} onValueChange={(value) => setTransactionForm({ ...transactionForm, vendor_id: value })}>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select vendor" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {vendors.map((v) => (
+                              <SelectItem key={v.id} value={v.id}>{v.vendor_name}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="trans_type">Transaction Type *</Label>
                       <Select value={transactionForm.transaction_type} onValueChange={(value) => setTransactionForm({ ...transactionForm, transaction_type: value })}>
                         <SelectTrigger>
                           <SelectValue />
