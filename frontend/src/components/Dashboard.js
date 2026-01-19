@@ -905,7 +905,8 @@ function Dashboard() {
                   </form>
                 </SheetContent>
               </Sheet>
-              )}
+                )}
+              </div>
             </div>
 
             <Card>
