@@ -875,12 +875,13 @@ function Dashboard() {
                       <TableHead>Type</TableHead>
                       <TableHead className="text-right">Quantity (kg)</TableHead>
                       <TableHead>Notes</TableHead>
+                      <TableHead className="text-center">Action</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {transactions.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={6} className="text-center py-8 text-stone-500">
+                        <TableCell colSpan={7} className="text-center py-8 text-stone-500">
                           No transactions recorded yet.
                         </TableCell>
                       </TableRow>
@@ -905,6 +906,24 @@ function Dashboard() {
                           </TableCell>
                           <TableCell className="text-right font-medium">{trans.quantity.toFixed(2)}</TableCell>
                           <TableCell className="text-stone-500">{trans.notes || "-"}</TableCell>
+                          <TableCell className="text-center">
+                            {trans.transaction_type === 'out' && (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => {
+                                  const product = products.find(p => p.id === trans.product_id);
+                                  setSelectedChallanTransaction({ transaction: trans, product });
+                                  setShowChallanModal(true);
+                                }}
+                                className="text-amber-700 hover:text-amber-800 hover:bg-amber-50"
+                                title="Print Challan"
+                              >
+                                <Truck className="w-4 h-4 mr-1" />
+                                Challan
+                              </Button>
+                            )}
+                          </TableCell>
                         </TableRow>
                       ))
                     )}
