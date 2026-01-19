@@ -271,6 +271,29 @@ function Dashboard() {
     }
   };
 
+  // Opening Stock handler
+  const handleOpeningStockSubmit = async (e) => {
+    e.preventDefault();
+    if (!openingStockForm.product_id || openingStockForm.quantity < 0) {
+      toast.error("Please select a product and enter valid quantity");
+      return;
+    }
+
+    try {
+      await axios.post(`${API}/opening-stock`, {
+        product_id: openingStockForm.product_id,
+        warehouse: currentWarehouse,
+        quantity: openingStockForm.quantity
+      }, { withCredentials: true });
+      toast.success("Opening stock saved successfully");
+      setOpeningStockForm({ product_id: '', quantity: 0 });
+      setShowOpeningStockModal(false);
+      fetchInventory();
+    } catch (error) {
+      toast.error(error.response?.data?.detail || "Failed to save opening stock");
+    }
+  };
+
   // Transaction handlers
   const handleTransactionSubmit = async (e) => {
     e.preventDefault();
