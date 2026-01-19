@@ -200,6 +200,26 @@ class TransactionCreate(BaseModel):
     quantity: float = Field(gt=0)
     notes: Optional[str] = None
 
+# Opening Stock Model
+class OpeningStock(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    product_id: str
+    warehouse: str
+    quantity: float = 0.0  # in kg
+    as_of_date: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    created_by: str
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class OpeningStockCreate(BaseModel):
+    product_id: str
+    warehouse: str
+    quantity: float = Field(ge=0)
+
+class OpeningStockUpdate(BaseModel):
+    quantity: float = Field(ge=0)
+
 
 # ========== AUTH HELPERS ==========
 
