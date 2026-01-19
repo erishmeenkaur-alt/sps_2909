@@ -405,9 +405,6 @@ function Dashboard() {
             </TabsTrigger>
             {currentUser?.role === 'admin' && (
               <>
-                <TabsTrigger value="warehouses" data-testid="warehouses-tab" className="flex items-center gap-2 data-[state=active]:bg-lime-700 data-[state=active]:text-white rounded-md">
-                  <Building2 className="w-4 h-4" />Warehouses
-                </TabsTrigger>
                 <TabsTrigger value="users" data-testid="users-tab" className="flex items-center gap-2 data-[state=active]:bg-lime-700 data-[state=active]:text-white rounded-md">
                   <Users className="w-4 h-4" />Users
                 </TabsTrigger>
