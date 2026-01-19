@@ -243,6 +243,24 @@ async def get_current_user(
     
     return User(**user)
 
+async def get_current_warehouse(
+    session_token: Optional[str] = Cookie(None),
+    authorization: Optional[str] = None
+) -> str:
+    """Get the current warehouse from user session"""
+    token = session_token
+    if not token and authorization:
+        token = authorization.replace("Bearer ", "")
+    
+    if not token:
+        return "Main Warehouse"
+    
+    session = await db.user_sessions.find_one({"session_token": token}, {"_id": 0})
+    if not session:
+        return "Main Warehouse"
+    
+    return session.get("current_warehouse", "Main Warehouse")
+
 def require_role(required_role: str):
     async def role_checker(current_user: User = Depends(get_current_user)):
         role_hierarchy = {"viewer": 0, "manager": 1, "admin": 2}
