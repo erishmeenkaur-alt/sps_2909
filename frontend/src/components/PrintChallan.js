@@ -8,7 +8,7 @@ import axios from 'axios';
 
 const API = process.env.REACT_APP_BACKEND_URL;
 
-export const PrintChallan = ({ transaction, product, warehouse, onClose }) => {
+export const PrintChallan = ({ transactions = [], products = [], warehouse, onClose }) => {
   const [warehouses, setWarehouses] = useState([]);
   const [selectedFromWarehouse, setSelectedFromWarehouse] = useState(null);
   const [toDetails, setToDetails] = useState({
@@ -52,6 +52,14 @@ export const PrintChallan = ({ transaction, product, warehouse, onClose }) => {
   });
 
   const challanNo = `CH-${Date.now().toString().slice(-8)}`;
+  
+  // Calculate total quantity
+  const totalQuantity = transactions.reduce((sum, t) => sum + (t.quantity || 0), 0);
+
+  // Get product details for each transaction
+  const getProductForTransaction = (trans) => {
+    return products.find(p => p.id === trans.product_id) || {};
+  };
 
   return (
     <div className="print-challan-container">
@@ -361,28 +369,28 @@ export const PrintChallan = ({ transaction, product, warehouse, onClose }) => {
               </tr>
             </thead>
             <tbody>
-              <tr>
-                <td className="p-3 border border-stone-300 text-center">1</td>
-                <td className="p-3 border border-stone-300 font-semibold">{transaction?.product_name || product?.product_name || '—'}</td>
-                <td className="p-3 border border-stone-300">{product?.category || '—'}</td>
-                <td className="p-3 border border-stone-300 text-center font-bold text-lg">{transaction?.quantity?.toFixed(2) || '—'}</td>
-                <td className="p-3 border border-stone-300">Dispatched</td>
-              </tr>
-              {/* Empty rows for additional items */}
-              <tr>
-                <td className="p-3 border border-stone-300 text-center">2</td>
-                <td className="p-3 border border-stone-300"></td>
-                <td className="p-3 border border-stone-300"></td>
-                <td className="p-3 border border-stone-300"></td>
-                <td className="p-3 border border-stone-300"></td>
-              </tr>
-              <tr>
-                <td className="p-3 border border-stone-300 text-center">3</td>
-                <td className="p-3 border border-stone-300"></td>
-                <td className="p-3 border border-stone-300"></td>
-                <td className="p-3 border border-stone-300"></td>
-                <td className="p-3 border border-stone-300"></td>
-              </tr>
+              {transactions.map((trans, index) => {
+                const product = getProductForTransaction(trans);
+                return (
+                  <tr key={trans.id || index}>
+                    <td className="p-3 border border-stone-300 text-center">{index + 1}</td>
+                    <td className="p-3 border border-stone-300 font-semibold">{trans.product_name || '—'}</td>
+                    <td className="p-3 border border-stone-300">{product.category || '—'}</td>
+                    <td className="p-3 border border-stone-300 text-center font-bold">{trans.quantity?.toFixed(2) || '—'}</td>
+                    <td className="p-3 border border-stone-300">Dispatched</td>
+                  </tr>
+                );
+              })}
+              {/* Add empty rows if less than 3 items */}
+              {transactions.length < 3 && Array.from({ length: 3 - transactions.length }).map((_, i) => (
+                <tr key={`empty-${i}`}>
+                  <td className="p-3 border border-stone-300 text-center">{transactions.length + i + 1}</td>
+                  <td className="p-3 border border-stone-300"></td>
+                  <td className="p-3 border border-stone-300"></td>
+                  <td className="p-3 border border-stone-300"></td>
+                  <td className="p-3 border border-stone-300"></td>
+                </tr>
+              ))}
             </tbody>
             <tfoot>
               <tr style={{ backgroundColor: '#fef3c7' }}>
@@ -390,7 +398,7 @@ export const PrintChallan = ({ transaction, product, warehouse, onClose }) => {
                   TOTAL QUANTITY:
                 </td>
                 <td className="p-3 border border-stone-400 text-center font-bold text-lg">
-                  {transaction?.quantity?.toFixed(2) || '—'} kg
+                  {totalQuantity.toFixed(2)} kg
                 </td>
                 <td className="p-3 border border-stone-400"></td>
               </tr>
