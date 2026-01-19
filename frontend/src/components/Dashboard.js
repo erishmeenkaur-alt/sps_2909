@@ -577,18 +577,6 @@ function Dashboard() {
                             </SelectContent>
                           </Select>
                         </div>
-                        <div className="space-y-2">
-                          <Label htmlFor="warehouse">Warehouse *</Label>
-                          <Input
-                            id="warehouse"
-                            value={productForm.warehouse}
-                            onChange={(e) => setProductForm({ ...productForm, warehouse: e.target.value })}
-                            placeholder="e.g., Main Warehouse, Warehouse A"
-                            required
-                            data-testid="warehouse-input"
-                          />
-                          <p className="text-xs text-stone-500">Enter warehouse name or location</p>
-                        </div>
                         <SheetFooter>
                           <Button type="submit" className="bg-lime-700 text-white hover:bg-lime-800">
                             {editingProduct ? "Update" : "Add"} Product
