@@ -1236,6 +1236,41 @@ function Dashboard() {
             </div>
           </div>
         )}
+
+        {/* Challan Modal */}
+        {showChallanModal && selectedChallanTransaction && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+            <div className="bg-white rounded-lg max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+              <div className="p-4 border-b border-stone-200 flex justify-between items-center bg-amber-50">
+                <h3 className="text-lg font-semibold flex items-center gap-2 text-amber-800">
+                  <Truck className="w-5 h-5" />
+                  Print Delivery Challan
+                </h3>
+                <Button
+                  onClick={() => {
+                    setShowChallanModal(false);
+                    setSelectedChallanTransaction(null);
+                  }}
+                  variant="ghost"
+                  size="sm"
+                >
+                  Close
+                </Button>
+              </div>
+              <div className="p-6">
+                <PrintChallan 
+                  transaction={selectedChallanTransaction.transaction}
+                  product={selectedChallanTransaction.product}
+                  warehouse={currentWarehouse}
+                  onClose={() => {
+                    setShowChallanModal(false);
+                    setSelectedChallanTransaction(null);
+                  }}
+                />
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
