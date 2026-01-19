@@ -91,7 +91,6 @@ function Dashboard() {
   const [reportFilters, setReportFilters] = useState({
     product_id: "",
     vendor_id: "",
-    warehouse: "",
     start_date: "",
     end_date: "",
     sort_by: "date"
