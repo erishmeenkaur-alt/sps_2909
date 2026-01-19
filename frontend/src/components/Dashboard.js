@@ -1071,20 +1071,6 @@ function Dashboard() {
                       </Select>
                     </div>
                     <div className="space-y-2">
-                      <Label>Warehouse</Label>
-                      <Select value={reportFilters.warehouse || "all"} onValueChange={(value) => setReportFilters({ ...reportFilters, warehouse: value === "all" ? "" : value })}>
-                        <SelectTrigger>
-                          <SelectValue placeholder="All warehouses" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="all">All warehouses</SelectItem>
-                          {warehouses.map((w) => (
-                            <SelectItem key={w} value={w}>{w}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div className="space-y-2">
                       <Label>Start Date</Label>
                       <Input
                         type="date"
@@ -1118,7 +1104,6 @@ function Dashboard() {
                     onClick={() => setReportFilters({
                       product_id: "",
                       vendor_id: "",
-                      warehouse: "",
                       start_date: "",
                       end_date: "",
                       sort_by: "date"
