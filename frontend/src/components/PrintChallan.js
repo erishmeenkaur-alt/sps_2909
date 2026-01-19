@@ -22,20 +22,38 @@ export const PrintChallan = ({ transactions = [], products = [], warehouse, onCl
     driverName: '',
     driverPhone: ''
   });
+  const [loading, setLoading] = useState(true);
 
   // Fetch warehouses on mount
   useEffect(() => {
     const fetchWarehouses = async () => {
+      setLoading(true);
       try {
         const response = await axios.get(`${API}/admin/warehouses/list`, { withCredentials: true });
-        setWarehouses(response.data);
-        // Auto-select current warehouse
-        const currentWh = response.data.find(w => w.warehouse_name === warehouse);
-        if (currentWh) {
-          setSelectedFromWarehouse(currentWh);
+        console.log("Warehouses fetched:", response.data);
+        if (response.data && response.data.length > 0) {
+          setWarehouses(response.data);
+          // Auto-select current warehouse
+          const currentWh = response.data.find(w => w.warehouse_name === warehouse);
+          if (currentWh) {
+            setSelectedFromWarehouse(currentWh);
+          } else {
+            setSelectedFromWarehouse(response.data[0]);
+          }
         }
       } catch (error) {
         console.error("Error fetching warehouses:", error);
+        // Fallback to default warehouse
+        const defaultWh = {
+          id: 'default',
+          warehouse_name: warehouse || 'Main Warehouse',
+          location: 'Amritsar, Punjab',
+          address: `${warehouse || 'Main Warehouse'}, Amritsar, Punjab`
+        };
+        setWarehouses([defaultWh]);
+        setSelectedFromWarehouse(defaultWh);
+      } finally {
+        setLoading(false);
       }
     };
     fetchWarehouses();
