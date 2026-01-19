@@ -782,12 +782,15 @@ async def create_transaction(
 async def get_transactions(
     product_id: Optional[str] = Query(None),
     vendor_id: Optional[str] = Query(None),
-    warehouse: Optional[str] = Query(None),
     start_date: Optional[str] = Query(None),
     end_date: Optional[str] = Query(None),
     sort_by: Optional[str] = Query("date", regex="^(date|product|vendor)$"),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(get_current_user),
+    session_token: Optional[str] = Cookie(None)
 ):
+    # Get current warehouse from session
+    current_warehouse = await get_current_warehouse(session_token)
+    
     query = {}
     if product_id:
         query["product_id"] = product_id
@@ -796,12 +799,10 @@ async def get_transactions(
     
     transactions = await db.transactions.find(query, {"_id": 0}).to_list(10000)
     
-    # Filter by warehouse if specified
-    if warehouse:
-        # Get products from specified warehouse
-        warehouse_products = await db.products.find({"warehouse": warehouse}, {"_id": 0}).to_list(1000)
-        warehouse_product_ids = {p['id'] for p in warehouse_products}
-        transactions = [t for t in transactions if t['product_id'] in warehouse_product_ids]
+    # Filter by current warehouse
+    warehouse_products = await db.products.find({"warehouse": current_warehouse}, {"_id": 0}).to_list(1000)
+    warehouse_product_ids = {p['id'] for p in warehouse_products}
+    transactions = [t for t in transactions if t['product_id'] in warehouse_product_ids]
     
     for transaction in transactions:
         if isinstance(transaction.get('transaction_date'), str):
