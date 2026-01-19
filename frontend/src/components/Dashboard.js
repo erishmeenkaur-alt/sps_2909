@@ -525,6 +525,11 @@ function Dashboard() {
                 <TabsTrigger value="vendors" className="data-[state=active]:bg-lime-700 data-[state=active]:text-white rounded-md">
                   Vendors Master
                 </TabsTrigger>
+                {currentUser?.role === 'admin' && (
+                  <TabsTrigger value="warehouses" className="data-[state=active]:bg-lime-700 data-[state=active]:text-white rounded-md">
+                    Warehouses Master
+                  </TabsTrigger>
+                )}
               </TabsList>
 
               {/* Products Master */}
