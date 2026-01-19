@@ -596,24 +596,42 @@ async def delete_user(
 @api_router.post("/products", response_model=Product)
 async def create_product(
     product: ProductCreate,
-    current_user: User = Depends(require_role("manager"))
+    current_user: User = Depends(require_role("manager")),
+    session_token: Optional[str] = Cookie(None)
 ):
     if not product.product_name or not product.product_name.strip():
         raise HTTPException(status_code=422, detail="Product name cannot be empty")
     
-    existing = await db.products.find_one({"product_name": product.product_name}, {"_id": 0})
-    if existing:
-        raise HTTPException(status_code=400, detail="Product with this name already exists")
+    # Get current warehouse from session
+    current_warehouse = await get_current_warehouse(session_token)
     
-    product_obj = Product(**product.model_dump(), created_by=current_user.user_id)
+    # Check if product already exists in this warehouse
+    existing = await db.products.find_one({
+        "product_name": product.product_name,
+        "warehouse": current_warehouse
+    }, {"_id": 0})
+    if existing:
+        raise HTTPException(status_code=400, detail="Product with this name already exists in this warehouse")
+    
+    # Create product with current warehouse
+    product_data = product.model_dump()
+    product_data['warehouse'] = current_warehouse
+    product_obj = Product(**product_data, created_by=current_user.user_id)
     doc = product_obj.model_dump()
     doc['created_at'] = doc['created_at'].isoformat()
     await db.products.insert_one(doc)
     return product_obj
 
 @api_router.get("/products", response_model=List[Product])
-async def get_products(current_user: User = Depends(get_current_user)):
-    products = await db.products.find({}, {"_id": 0}).to_list(1000)
+async def get_products(
+    current_user: User = Depends(get_current_user),
+    session_token: Optional[str] = Cookie(None)
+):
+    # Get current warehouse from session
+    current_warehouse = await get_current_warehouse(session_token)
+    
+    # Filter products by current warehouse
+    products = await db.products.find({"warehouse": current_warehouse}, {"_id": 0}).to_list(1000)
     for product in products:
         if isinstance(product.get('created_at'), str):
             product['created_at'] = datetime.fromisoformat(product['created_at'])
