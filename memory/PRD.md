@@ -19,6 +19,13 @@ Build an inventory management system for SPS GROUPS with:
 - Company branding: Logo + "SPS GROUPS" on login
 - Print stock reports on letterhead
 
+## Recent Changes (Jan 19, 2026)
+### Warehouse Management Updates
+- **Removed separate Warehouses tab** - Warehouse management moved into Master Data as sub-tab
+- **Warehouse filtering by session** - Admin/User sees only data for their selected warehouse at login
+- **Product creation simplified** - No warehouse field in product form (auto-assigned to login warehouse)
+- **Role-based Warehouse access** - Only admin can see "Warehouses Master" sub-tab in Master Data
+
 ## Tech Stack
 - **Backend**: FastAPI (Python) + MongoDB
 - **Frontend**: React + Shadcn/UI + TailwindCSS
@@ -39,14 +46,16 @@ Build an inventory management system for SPS GROUPS with:
    - Stats cards: Total Products, Total Stock, Low Stock Alerts, Out of Stock
    - Low stock alerts section (threshold: 500 kg)
    - Current warehouse context display
+   - Data filtered by login warehouse
 
 3. **Master Data** (100%)
-   - Products CRUD (name, vendor, category, threshold)
+   - Products CRUD (name, category) - warehouse auto-assigned
    - Vendors CRUD (name, contact, phone)
+   - **Warehouses CRUD (Admin only)** - moved to sub-tab
    - Categories: Millets, Flours, Grains, Pulses
 
 4. **Inventory Management** (100%)
-   - Real-time inventory view by warehouse
+   - Real-time inventory view filtered by login warehouse
    - In Stock, Out Stock, Current Stock calculations
    - Status badges: Normal, Low Stock, Out of Stock
    - Print Stock button
@@ -54,17 +63,18 @@ Build an inventory management system for SPS GROUPS with:
 
 5. **Transactions** (100%)
    - Stock In/Out transactions
-   - Transaction history with date/time
+   - Transaction history filtered by warehouse
    - Negative stock prevention
 
 6. **Reports** (100%)
    - Filterable by date range, product, vendor
-   - Transaction history view
+   - Transaction history filtered by warehouse
 
 7. **Multi-Warehouse** (100%)
-   - Warehouse master data management (Admin only)
+   - Warehouse master data management (Admin only - inside Master Data)
    - User-warehouse assignment
-   - Warehouse-specific inventory filtering
+   - Warehouse-specific data filtering at login
+   - No cross-warehouse data visibility
 
 8. **User Management** (100%)
    - Admin can create/edit/delete users
@@ -75,9 +85,6 @@ Build an inventory management system for SPS GROUPS with:
    - Company logo on login page
    - "SPS GROUPS" branding
    - Professional design with Shadcn/UI
-
-### 🔄 IN PROGRESS
-None
 
 ### 📋 BACKLOG
 1. **Print on Letterhead** (P1)
@@ -96,20 +103,19 @@ None
 - `POST /api/auth/login` - Login with warehouse
 - `GET /api/auth/me` - Get current user
 - `GET /api/auth/user-warehouses/{email}` - Get user's warehouses
-- `GET/POST /api/warehouses` - Warehouse CRUD
+- `POST /api/admin/warehouses` - Create warehouse (Admin)
 - `GET/POST /api/users` - User management
-- `GET/POST /api/products` - Product CRUD
+- `GET/POST /api/products` - Product CRUD (filtered by session warehouse)
 - `GET/POST /api/vendors` - Vendor CRUD
-- `GET/POST /api/transactions` - Transaction management
-- `GET /api/inventory` - Current inventory status
-- `GET /api/reports/transactions` - Filtered reports
+- `GET/POST /api/transactions` - Transaction management (filtered by warehouse)
+- `GET /api/inventory` - Current inventory status (filtered by warehouse)
 
 ## Database Collections
 - `users` - User accounts
-- `user_sessions` - Active sessions
+- `user_sessions` - Active sessions with current_warehouse
 - `user_warehouses` - User-warehouse assignments
 - `warehouses` - Warehouse master data
-- `products` - Product master data
+- `products` - Product master data (with warehouse field)
 - `vendors` - Vendor master data
 - `transactions` - Stock movements
 
@@ -118,13 +124,10 @@ None
 - **Manager**: `spsinghandsons@gmail.com` (Google login)
 - **Viewer**: `er.ishmeenkaur@gmail.com` (Google login)
 
-## Files of Reference
-- `/app/backend/server.py` - Main backend
-- `/app/frontend/src/components/Dashboard.js` - Main UI
-- `/app/frontend/src/components/Login.js` - Login page
-- `/app/frontend/src/components/UserManagement.js` - User admin
-- `/app/frontend/src/components/WarehouseManagement.js` - Warehouse admin
-- `/app/frontend/src/components/PrintStock.js` - Print functionality
+## Warehouses
+- Main Warehouse (Amritsar, Punjab)
+- Dal Mandi (1158 Kanak Mandi)
+- Galwali Gate (21 amritsar)
 
 ## Last Updated
-January 17, 2026
+January 19, 2026
