@@ -126,18 +126,25 @@ export const PrintChallan = ({ transactions = [], products = [], warehouse, onCl
           </h4>
           <div className="space-y-2">
             <Label>Select Warehouse *</Label>
-            <Select 
-              value={selectedFromWarehouse?.id || ''} 
-              onValueChange={(value) => {
-                const wh = warehouses.find(w => w.id === value);
-                setSelectedFromWarehouse(wh);
-              }}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Select dispatch warehouse" />
-              </SelectTrigger>
-              <SelectContent>
-                {warehouses.map((wh) => (
+            {loading ? (
+              <div className="p-2 border rounded bg-stone-50 text-stone-500">Loading warehouses...</div>
+            ) : warehouses.length === 0 ? (
+              <div className="p-2 border rounded bg-amber-50 text-amber-700">No warehouses found</div>
+            ) : (
+              <Select 
+                value={selectedFromWarehouse?.id || ''} 
+                onValueChange={(value) => {
+                  const wh = warehouses.find(w => w.id === value);
+                  setSelectedFromWarehouse(wh);
+                }}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select dispatch warehouse">
+                    {selectedFromWarehouse ? `${selectedFromWarehouse.warehouse_name} - ${selectedFromWarehouse.location}` : "Select dispatch warehouse"}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  {warehouses.map((wh) => (
                   <SelectItem key={wh.id} value={wh.id}>
                     {wh.warehouse_name} - {wh.location}
                   </SelectItem>
