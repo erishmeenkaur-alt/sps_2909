@@ -838,21 +838,20 @@ async def delete_transaction(
 
 @api_router.get("/warehouses")
 async def get_warehouses(current_user: User = Depends(get_current_user)):
-    """Get list of all warehouses"""
-    products = await db.products.find({}, {"_id": 0, "warehouse": 1}).to_list(1000)
-    warehouses = list(set(p.get('warehouse', 'Main Warehouse') for p in products))
-    return sorted(warehouses)
+    """Get list of all warehouses from warehouse collection"""
+    warehouses_list = await db.warehouses.find({}, {"_id": 0}).to_list(1000)
+    return [w.get('warehouse_name', 'Main Warehouse') for w in warehouses_list] if warehouses_list else ['Main Warehouse']
 
 @api_router.get("/inventory")
 async def get_inventory(
-    warehouse: Optional[str] = Query(None),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(get_current_user),
+    session_token: Optional[str] = Cookie(None)
 ):
-    query = {}
-    if warehouse:
-        query["warehouse"] = warehouse
+    # Get current warehouse from session
+    current_warehouse = await get_current_warehouse(session_token)
     
-    products = await db.products.find(query, {"_id": 0}).to_list(1000)
+    # Filter products by current warehouse
+    products = await db.products.find({"warehouse": current_warehouse}, {"_id": 0}).to_list(1000)
     transactions = await db.transactions.find({}, {"_id": 0}).to_list(10000)
     
     inventory = []
