@@ -1328,18 +1328,19 @@ function Dashboard() {
         )}
 
         {/* Challan Modal */}
-        {showChallanModal && selectedChallanTransaction && (
+        {showChallanModal && selectedChallanTransactions.length > 0 && (
           <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
             <div className="bg-white rounded-lg max-w-4xl w-full max-h-[90vh] overflow-y-auto">
               <div className="p-4 border-b border-stone-200 flex justify-between items-center bg-amber-50">
                 <h3 className="text-lg font-semibold flex items-center gap-2 text-amber-800">
                   <Truck className="w-5 h-5" />
-                  Print Delivery Challan
+                  Print Delivery Challan ({selectedChallanTransactions.length} item{selectedChallanTransactions.length > 1 ? 's' : ''})
                 </h3>
                 <Button
                   onClick={() => {
                     setShowChallanModal(false);
-                    setSelectedChallanTransaction(null);
+                    setSelectedChallanTransactions([]);
+                    setSelectedTransactionIds([]);
                   }}
                   variant="ghost"
                   size="sm"
@@ -1349,15 +1350,87 @@ function Dashboard() {
               </div>
               <div className="p-6">
                 <PrintChallan 
-                  transaction={selectedChallanTransaction.transaction}
-                  product={selectedChallanTransaction.product}
+                  transactions={selectedChallanTransactions}
+                  products={products}
                   warehouse={currentWarehouse}
                   onClose={() => {
                     setShowChallanModal(false);
-                    setSelectedChallanTransaction(null);
+                    setSelectedChallanTransactions([]);
+                    setSelectedTransactionIds([]);
                   }}
                 />
               </div>
+            </div>
+          </div>
+        )}
+
+        {/* Opening Stock Modal */}
+        {showOpeningStockModal && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+            <div className="bg-white rounded-lg max-w-md w-full">
+              <div className="p-4 border-b border-stone-200 flex justify-between items-center bg-blue-50">
+                <h3 className="text-lg font-semibold flex items-center gap-2 text-blue-800">
+                  <Package className="w-5 h-5" />
+                  Set Opening Stock
+                </h3>
+                <Button
+                  onClick={() => {
+                    setShowOpeningStockModal(false);
+                    setOpeningStockForm({ product_id: '', quantity: 0 });
+                  }}
+                  variant="ghost"
+                  size="sm"
+                >
+                  Close
+                </Button>
+              </div>
+              <form onSubmit={handleOpeningStockSubmit} className="p-6 space-y-4">
+                <p className="text-sm text-stone-600 mb-4">
+                  Set opening stock for products in <strong>{currentWarehouse}</strong>
+                </p>
+                <div className="space-y-2">
+                  <Label>Select Product *</Label>
+                  <Select 
+                    value={openingStockForm.product_id} 
+                    onValueChange={(value) => setOpeningStockForm({...openingStockForm, product_id: value})}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select product" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {products.map((p) => (
+                        <SelectItem key={p.id} value={p.id}>{p.product_name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label>Opening Stock Quantity (kg) *</Label>
+                  <Input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={openingStockForm.quantity}
+                    onChange={(e) => setOpeningStockForm({...openingStockForm, quantity: parseFloat(e.target.value) || 0})}
+                    placeholder="Enter opening stock in kg"
+                  />
+                </div>
+                <div className="flex gap-3 pt-4">
+                  <Button type="submit" className="bg-blue-600 text-white hover:bg-blue-700">
+                    Save Opening Stock
+                  </Button>
+                  <Button 
+                    type="button" 
+                    variant="outline" 
+                    onClick={() => {
+                      setShowOpeningStockModal(false);
+                      setOpeningStockForm({ product_id: '', quantity: 0 });
+                    }}
+                  >
+                    Cancel
+                  </Button>
+                </div>
+              </form>
             </div>
           </div>
         )}
