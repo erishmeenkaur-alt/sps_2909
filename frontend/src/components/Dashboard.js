@@ -68,7 +68,10 @@ function Dashboard() {
   const [masterTab, setMasterTab] = useState("products");
   const [showPrintModal, setShowPrintModal] = useState(false);
   const [showChallanModal, setShowChallanModal] = useState(false);
-  const [selectedChallanTransaction, setSelectedChallanTransaction] = useState(null);
+  const [selectedChallanTransactions, setSelectedChallanTransactions] = useState([]);
+  const [selectedTransactionIds, setSelectedTransactionIds] = useState([]);
+  const [showOpeningStockModal, setShowOpeningStockModal] = useState(false);
+  const [openingStockForm, setOpeningStockForm] = useState({ product_id: '', quantity: 0 });
   
   // Sheet states
   const [isProductSheetOpen, setIsProductSheetOpen] = useState(false);
