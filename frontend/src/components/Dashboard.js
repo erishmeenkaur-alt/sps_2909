@@ -753,6 +753,13 @@ function Dashboard() {
                   </CardContent>
                 </Card>
               </TabsContent>
+
+              {/* Warehouses Master (Admin Only) */}
+              {currentUser?.role === 'admin' && (
+                <TabsContent value="warehouses" className="space-y-4 mt-6">
+                  <WarehouseManagement />
+                </TabsContent>
+              )}
             </Tabs>
           </TabsContent>
 
