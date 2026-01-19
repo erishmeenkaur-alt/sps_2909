@@ -932,42 +932,48 @@ async def get_transactions(
     start_date: Optional[str] = Query(None),
     end_date: Optional[str] = Query(None),
     sort_by: Optional[str] = Query("date", regex="^(date|product|vendor)$"),
+    limit: int = Query(100, ge=1, le=500),
+    skip: int = Query(0, ge=0),
     current_user: User = Depends(get_current_user),
     session_token: Optional[str] = Cookie(None)
 ):
     # Get current warehouse from session
     current_warehouse = await get_current_warehouse(session_token)
     
-    query = {}
+    # Get warehouse product IDs first
+    warehouse_products = await db.products.find({"warehouse": current_warehouse}, {"_id": 0, "id": 1}).to_list(1000)
+    warehouse_product_ids = [p['id'] for p in warehouse_products]
+    
+    # Build query with warehouse filter
+    query = {"product_id": {"$in": warehouse_product_ids}}
     if product_id:
         query["product_id"] = product_id
     if vendor_id:
         query["vendor_id"] = vendor_id
+    if start_date:
+        query["transaction_date"] = {"$gte": start_date}
+    if end_date:
+        if "transaction_date" in query:
+            query["transaction_date"]["$lte"] = end_date
+        else:
+            query["transaction_date"] = {"$lte": end_date}
     
-    transactions = await db.transactions.find(query, {"_id": 0}).to_list(10000)
+    # Determine sort order
+    sort_field = "transaction_date"
+    sort_order = -1  # descending for date
+    if sort_by == "product":
+        sort_field = "product_name"
+        sort_order = 1
+    elif sort_by == "vendor":
+        sort_field = "vendor_name"
+        sort_order = 1
     
-    # Filter by current warehouse
-    warehouse_products = await db.products.find({"warehouse": current_warehouse}, {"_id": 0}).to_list(1000)
-    warehouse_product_ids = {p['id'] for p in warehouse_products}
-    transactions = [t for t in transactions if t['product_id'] in warehouse_product_ids]
+    # Query with pagination
+    transactions = await db.transactions.find(query, {"_id": 0}).sort(sort_field, sort_order).skip(skip).limit(limit).to_list(limit)
     
     for transaction in transactions:
         if isinstance(transaction.get('transaction_date'), str):
             transaction['transaction_date'] = datetime.fromisoformat(transaction['transaction_date'])
-    
-    if start_date:
-        start = datetime.fromisoformat(start_date)
-        transactions = [t for t in transactions if t['transaction_date'] >= start]
-    if end_date:
-        end = datetime.fromisoformat(end_date)
-        transactions = [t for t in transactions if t['transaction_date'] <= end]
-    
-    if sort_by == "date":
-        transactions.sort(key=lambda x: x['transaction_date'], reverse=True)
-    elif sort_by == "product":
-        transactions.sort(key=lambda x: x['product_name'])
-    elif sort_by == "vendor":
-        transactions.sort(key=lambda x: x['vendor_name'])
     
     return transactions
 
