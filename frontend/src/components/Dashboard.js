@@ -595,14 +595,13 @@ function Dashboard() {
                         <TableRow>
                           <TableHead>Product Name</TableHead>
                           <TableHead>Category</TableHead>
-                          <TableHead>Warehouse</TableHead>
                           <TableHead className="text-right">Actions</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
                         {products.length === 0 ? (
                           <TableRow>
-                            <TableCell colSpan={4} className="text-center py-8 text-stone-500">
+                            <TableCell colSpan={3} className="text-center py-8 text-stone-500">
                               No products found. Add your first product to get started.
                             </TableCell>
                           </TableRow>
@@ -615,12 +614,11 @@ function Dashboard() {
                                   {product.category}
                                 </span>
                               </TableCell>
-                              <TableCell className="text-sm text-stone-600">{product.warehouse || 'Main Warehouse'}</TableCell>
                               <TableCell className="text-right">
                                 <Button
                                   onClick={() => {
                                     setEditingProduct(product);
-                                    setProductForm({ product_name: product.product_name, category: product.category, warehouse: product.warehouse || "Main Warehouse" });
+                                    setProductForm({ product_name: product.product_name, category: product.category });
                                     setIsProductSheetOpen(true);
                                   }}
                                   variant="ghost"
