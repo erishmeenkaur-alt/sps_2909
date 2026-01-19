@@ -145,12 +145,13 @@ export const PrintChallan = ({ transactions = [], products = [], warehouse, onCl
                 </SelectTrigger>
                 <SelectContent>
                   {warehouses.map((wh) => (
-                  <SelectItem key={wh.id} value={wh.id}>
-                    {wh.warehouse_name} - {wh.location}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+                    <SelectItem key={wh.id} value={wh.id}>
+                      {wh.warehouse_name} - {wh.location}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
             {selectedFromWarehouse && (
               <p className="text-sm text-lime-700 mt-2">
                 <MapPin className="w-3 h-3 inline mr-1" />
