@@ -884,11 +884,27 @@ async def create_transaction(
     
     # CHECK: Prevent negative stock for OUT transactions
     if transaction.transaction_type == 'out':
-        # Calculate current stock
-        transactions = await db.transactions.find({"product_id": transaction.product_id}, {"_id": 0}).to_list(10000)
-        in_stock = sum(t['quantity'] for t in transactions if t['transaction_type'] == 'in')
-        out_stock = sum(t['quantity'] for t in transactions if t['transaction_type'] == 'out')
-        current_stock = in_stock - out_stock
+        # Calculate current stock using aggregation for better performance
+        pipeline = [
+            {"$match": {"product_id": transaction.product_id}},
+            {"$group": {
+                "_id": "$transaction_type",
+                "total": {"$sum": "$quantity"}
+            }}
+        ]
+        agg_result = await db.transactions.aggregate(pipeline).to_list(10)
+        stock_totals = {r['_id']: r['total'] for r in agg_result}
+        in_stock = stock_totals.get('in', 0)
+        out_stock = stock_totals.get('out', 0)
+        
+        # Get opening stock
+        opening = await db.opening_stock.find_one({
+            "product_id": transaction.product_id,
+            "warehouse": product.get('warehouse', 'Main Warehouse')
+        }, {"_id": 0})
+        opening_qty = opening.get('quantity', 0) if opening else 0
+        
+        current_stock = opening_qty + in_stock - out_stock
         
         if current_stock < transaction.quantity:
             raise HTTPException(
