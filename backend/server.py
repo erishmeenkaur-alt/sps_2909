@@ -702,7 +702,102 @@ async def delete_product(
     result = await db.products.delete_one({"id": product_id})
     if result.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Product not found")
+    
+    # Also delete opening stock for this product
+    await db.opening_stock.delete_many({"product_id": product_id})
     return {"message": "Product deleted successfully"}
+
+
+# ========== OPENING STOCK ROUTES ==========
+
+@api_router.get("/opening-stock")
+async def get_opening_stock(
+    current_user: User = Depends(get_current_user),
+    session_token: Optional[str] = Cookie(None)
+):
+    """Get opening stock for all products in current warehouse"""
+    current_warehouse = await get_current_warehouse(session_token)
+    
+    opening_stocks = await db.opening_stock.find(
+        {"warehouse": current_warehouse}, 
+        {"_id": 0}
+    ).to_list(1000)
+    
+    return opening_stocks
+
+@api_router.get("/opening-stock/all")
+async def get_all_opening_stock(
+    current_user: User = Depends(require_role("admin"))
+):
+    """Get opening stock for all products in all warehouses (Admin only)"""
+    opening_stocks = await db.opening_stock.find({}, {"_id": 0}).to_list(1000)
+    return opening_stocks
+
+@api_router.post("/opening-stock")
+async def set_opening_stock(
+    opening_stock: OpeningStockCreate,
+    current_user: User = Depends(require_role("manager"))
+):
+    """Set or update opening stock for a product in a warehouse"""
+    # Check if product exists
+    product = await db.products.find_one({"id": opening_stock.product_id}, {"_id": 0})
+    if not product:
+        raise HTTPException(status_code=404, detail="Product not found")
+    
+    # Check if opening stock already exists for this product-warehouse combination
+    existing = await db.opening_stock.find_one({
+        "product_id": opening_stock.product_id,
+        "warehouse": opening_stock.warehouse
+    }, {"_id": 0})
+    
+    if existing:
+        # Update existing
+        await db.opening_stock.update_one(
+            {"product_id": opening_stock.product_id, "warehouse": opening_stock.warehouse},
+            {"$set": {
+                "quantity": opening_stock.quantity,
+                "updated_at": datetime.now(timezone.utc).isoformat()
+            }}
+        )
+        updated = await db.opening_stock.find_one({
+            "product_id": opening_stock.product_id,
+            "warehouse": opening_stock.warehouse
+        }, {"_id": 0})
+        return {"message": "Opening stock updated", "data": updated}
+    else:
+        # Create new
+        stock_obj = OpeningStock(
+            product_id=opening_stock.product_id,
+            warehouse=opening_stock.warehouse,
+            quantity=opening_stock.quantity,
+            created_by=current_user.user_id
+        )
+        doc = stock_obj.model_dump()
+        doc['as_of_date'] = doc['as_of_date'].isoformat()
+        doc['updated_at'] = doc['updated_at'].isoformat()
+        await db.opening_stock.insert_one(doc)
+        return {"message": "Opening stock created", "data": doc}
+
+@api_router.put("/opening-stock/{product_id}/{warehouse}")
+async def update_opening_stock(
+    product_id: str,
+    warehouse: str,
+    stock_update: OpeningStockUpdate,
+    current_user: User = Depends(require_role("manager"))
+):
+    """Update opening stock for a specific product in a warehouse"""
+    result = await db.opening_stock.update_one(
+        {"product_id": product_id, "warehouse": warehouse},
+        {"$set": {
+            "quantity": stock_update.quantity,
+            "updated_at": datetime.now(timezone.utc).isoformat()
+        }}
+    )
+    
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Opening stock not found")
+    
+    return {"message": "Opening stock updated successfully"}
 
 
 # ========== VENDOR ROUTES (Manager+) ==========
