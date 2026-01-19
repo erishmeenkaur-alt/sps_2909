@@ -543,7 +543,7 @@ function Dashboard() {
                           data-testid="add-product-master-btn"
                           onClick={() => {
                             setEditingProduct(null);
-                            setProductForm({ product_name: "", category: "", warehouse: "Main Warehouse" });
+                            setProductForm({ product_name: "", category: "" });
                           }}
                           className="bg-lime-700 text-white hover:bg-lime-800"
                         >
