@@ -20,6 +20,14 @@ Build an inventory management system for SPS GROUPS with:
 - Print stock reports on letterhead
 
 ## Recent Changes (Jan 19, 2026)
+
+### Delivery Challan Feature (NEW)
+- **Challan print option for Out-Stock items** in Transactions tab
+- "Challan" button visible for all Out-stock transactions
+- Input form for: Receiver Name, Phone, Delivery Address, Vehicle Number, Driver Name
+- Professional challan with letterhead design
+- Includes: Challan No, Date, Warehouse, Receiver/Transport details, Item table, Signatures
+
 ### Warehouse Management Updates
 - **Removed separate Warehouses tab** - Warehouse management moved into Master Data as sub-tab
 - **Warehouse filtering by session** - Admin/User sees only data for their selected warehouse at login
