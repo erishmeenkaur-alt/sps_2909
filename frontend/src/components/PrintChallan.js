@@ -29,7 +29,7 @@ export const PrintChallan = ({ transactions = [], products = [], warehouse, onCl
     const fetchWarehouses = async () => {
       setLoading(true);
       try {
-        const response = await axios.get(`${API}/admin/warehouses/list`, { withCredentials: true });
+        const response = await axios.get(`${API}/api/admin/warehouses/list`, { withCredentials: true });
         console.log("Warehouses fetched:", response.data);
         if (response.data && response.data.length > 0) {
           setWarehouses(response.data);
