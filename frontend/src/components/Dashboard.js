@@ -913,6 +913,26 @@ function Dashboard() {
                 <Table>
                   <TableHeader>
                     <TableRow>
+                      <TableHead className="w-10">
+                        <input
+                          type="checkbox"
+                          className="rounded border-stone-300"
+                          onChange={(e) => {
+                            if (e.target.checked) {
+                              const outTransIds = transactions
+                                .filter(t => t.transaction_type === 'out')
+                                .map(t => t.id);
+                              setSelectedTransactionIds(outTransIds);
+                            } else {
+                              setSelectedTransactionIds([]);
+                            }
+                          }}
+                          checked={
+                            transactions.filter(t => t.transaction_type === 'out').length > 0 &&
+                            selectedTransactionIds.length === transactions.filter(t => t.transaction_type === 'out').length
+                          }
+                        />
+                      </TableHead>
                       <TableHead>Date & Time</TableHead>
                       <TableHead>Product</TableHead>
                       <TableHead>Vendor</TableHead>
@@ -925,13 +945,29 @@ function Dashboard() {
                   <TableBody>
                     {transactions.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={7} className="text-center py-8 text-stone-500">
+                        <TableCell colSpan={8} className="text-center py-8 text-stone-500">
                           No transactions recorded yet.
                         </TableCell>
                       </TableRow>
                     ) : (
                       transactions.slice(0, 50).map((trans) => (
-                        <TableRow key={trans.id}>
+                        <TableRow key={trans.id} className={selectedTransactionIds.includes(trans.id) ? 'bg-amber-50' : ''}>
+                          <TableCell>
+                            {trans.transaction_type === 'out' && (
+                              <input
+                                type="checkbox"
+                                className="rounded border-stone-300"
+                                checked={selectedTransactionIds.includes(trans.id)}
+                                onChange={(e) => {
+                                  if (e.target.checked) {
+                                    setSelectedTransactionIds([...selectedTransactionIds, trans.id]);
+                                  } else {
+                                    setSelectedTransactionIds(selectedTransactionIds.filter(id => id !== trans.id));
+                                  }
+                                }}
+                              />
+                            )}
+                          </TableCell>
                           <TableCell className="font-medium">
                             {new Date(trans.transaction_date).toLocaleString()}
                           </TableCell>
@@ -956,8 +992,7 @@ function Dashboard() {
                                 variant="ghost"
                                 size="sm"
                                 onClick={() => {
-                                  const product = products.find(p => p.id === trans.product_id);
-                                  setSelectedChallanTransaction({ transaction: trans, product });
+                                  setSelectedChallanTransactions([trans]);
                                   setShowChallanModal(true);
                                 }}
                                 className="text-amber-700 hover:text-amber-800 hover:bg-amber-50"
