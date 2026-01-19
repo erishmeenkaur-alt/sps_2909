@@ -945,7 +945,6 @@ function Dashboard() {
                     <TableRow>
                       <TableHead>Product Name</TableHead>
                       <TableHead>Category</TableHead>
-                      <TableHead>Warehouse</TableHead>
                       <TableHead>Latest Vendor</TableHead>
                       <TableHead className="text-right">In Stock (kg)</TableHead>
                       <TableHead className="text-right">Out Stock (kg)</TableHead>
@@ -956,7 +955,7 @@ function Dashboard() {
                   <TableBody>
                     {inventory.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={8} className="text-center py-8 text-stone-500">
+                        <TableCell colSpan={7} className="text-center py-8 text-stone-500">
                           No inventory data available.
                         </TableCell>
                       </TableRow>
@@ -981,7 +980,6 @@ function Dashboard() {
                                 {item.category}
                               </span>
                             </TableCell>
-                            <TableCell className="text-sm text-stone-600">{item.warehouse || 'Main Warehouse'}</TableCell>
                             <TableCell>{item.vendor}</TableCell>
                             <TableCell className="text-right">{item.in_stock.toFixed(2)}</TableCell>
                             <TableCell className="text-right">{item.out_stock.toFixed(2)}</TableCell>
