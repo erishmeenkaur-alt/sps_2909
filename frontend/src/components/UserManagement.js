@@ -169,7 +169,7 @@ export const UserManagement = ({ currentUser }) => {
                 <Button
                   onClick={() => {
                     setEditingUser(null);
-                    setFormData({ email: "", name: "", role: "viewer", password: "" });
+                    setFormData({ email: "", name: "", role: "viewer", password: "", warehouse_ids: [] });
                   }}
                   className="bg-lime-700 text-white hover:bg-lime-800"
                   data-testid="add-user-btn"
