@@ -300,11 +300,13 @@ async def startup_event():
     # Create default admin user if doesn't exist
     admin_exists = await db.users.find_one({"email": "pawandeep"})
     if not admin_exists:
+        # Get admin password from environment variable or use default (for initial setup only)
+        default_admin_password = os.environ.get("DEFAULT_ADMIN_PASSWORD", "Rasleen@123")
         admin_user = User(
             email="pawandeep",
             name="Admin User",
             role="admin",
-            password_hash=hash_password("Rasleen@123")
+            password_hash=hash_password(default_admin_password)
         )
         doc = admin_user.model_dump()
         doc['created_at'] = doc['created_at'].isoformat()
