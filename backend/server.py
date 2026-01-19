@@ -485,6 +485,20 @@ async def get_all_warehouses(current_user: User = Depends(require_role("admin"))
             wh['created_at'] = datetime.fromisoformat(wh['created_at'])
     return warehouses
 
+@api_router.get("/admin/warehouses/list")
+async def get_warehouses_list(current_user: User = Depends(get_current_user)):
+    """Get all warehouses with full details for challan printing"""
+    warehouses = await db.warehouses.find({}, {"_id": 0}).to_list(1000)
+    return [
+        {
+            "id": wh.get("id"),
+            "warehouse_name": wh.get("warehouse_name"),
+            "location": wh.get("location", ""),
+            "address": f"{wh.get('warehouse_name')}, {wh.get('location', 'Amritsar')}"
+        }
+        for wh in warehouses
+    ]
+
 @api_router.delete("/admin/warehouses/{warehouse_id}")
 async def delete_warehouse(
     warehouse_id: str,
