@@ -1092,8 +1092,9 @@ function Dashboard() {
                               </span>
                             </TableCell>
                             <TableCell>{item.vendor}</TableCell>
-                            <TableCell className="text-right">{item.in_stock.toFixed(2)}</TableCell>
-                            <TableCell className="text-right">{item.out_stock.toFixed(2)}</TableCell>
+                            <TableCell className="text-right text-blue-600">{(item.opening_stock || 0).toFixed(2)}</TableCell>
+                            <TableCell className="text-right text-lime-600">{item.in_stock.toFixed(2)}</TableCell>
+                            <TableCell className="text-right text-rose-600">{item.out_stock.toFixed(2)}</TableCell>
                             <TableCell className="text-right font-semibold">{item.current_stock.toFixed(2)}</TableCell>
                             <TableCell>
                               <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${statusColor}`}>
