@@ -67,6 +67,8 @@ function Dashboard() {
   const [activeTab, setActiveTab] = useState("dashboard");
   const [masterTab, setMasterTab] = useState("products");
   const [showPrintModal, setShowPrintModal] = useState(false);
+  const [showChallanModal, setShowChallanModal] = useState(false);
+  const [selectedChallanTransaction, setSelectedChallanTransaction] = useState(null);
   
   // Sheet states
   const [isProductSheetOpen, setIsProductSheetOpen] = useState(false);
