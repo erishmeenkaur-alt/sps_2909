@@ -1280,10 +1280,20 @@ async def perform_auto_backup(user_id: str):
 # Include the router in the main app
 app.include_router(api_router)
 
+# Get allowed origins from environment or use defaults
+cors_origins_str = os.environ.get('CORS_ORIGINS', '*')
+if cors_origins_str == '*':
+    allowed_origins = ["*"]
+else:
+    allowed_origins = [origin.strip() for origin in cors_origins_str.split(',') if origin.strip()]
+    # Always include localhost for development
+    if "http://localhost:3000" not in allowed_origins:
+        allowed_origins.append("http://localhost:3000")
+
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
-    allow_origins=["http://localhost:3000", os.environ.get('REACT_APP_BACKEND_URL', 'https://inventory-pro-143.preview.emergentagent.com')],
+    allow_origins=allowed_origins,
     allow_methods=["*"],
     allow_headers=["*"],
 )
