@@ -692,15 +692,20 @@ function Dashboard() {
             <Tabs value={masterTab} onValueChange={setMasterTab}>
               <TabsList className="bg-white border border-stone-200 p-1 rounded-lg">
                 <TabsTrigger value="products" className="data-[state=active]:bg-lime-700 data-[state=active]:text-white rounded-md">
-                  Products Master
+                  {t('masterData.products')}
                 </TabsTrigger>
                 <TabsTrigger value="vendors" className="data-[state=active]:bg-lime-700 data-[state=active]:text-white rounded-md">
-                  Vendors Master
+                  {t('masterData.vendors')}
                 </TabsTrigger>
                 {currentUser?.role === 'admin' && (
-                  <TabsTrigger value="warehouses" className="data-[state=active]:bg-lime-700 data-[state=active]:text-white rounded-md">
-                    Warehouses Master
-                  </TabsTrigger>
+                  <>
+                    <TabsTrigger value="categories" className="data-[state=active]:bg-lime-700 data-[state=active]:text-white rounded-md">
+                      {t('masterData.categories')}
+                    </TabsTrigger>
+                    <TabsTrigger value="warehouses" className="data-[state=active]:bg-lime-700 data-[state=active]:text-white rounded-md">
+                      {t('masterData.warehouses')}
+                    </TabsTrigger>
+                  </>
                 )}
               </TabsList>
 
