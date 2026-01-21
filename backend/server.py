@@ -1323,6 +1323,9 @@ async def create_manufacturing_batch(
     doc['created_at'] = doc['created_at'].isoformat()
     await db.manufacturing_batches.insert_one(doc)
     
+    # Remove MongoDB _id from response
+    doc.pop('_id', None)
+    
     # Create OUT transactions for all input materials (deduct from inventory)
     for input_item in input_details:
         trans_doc = {
