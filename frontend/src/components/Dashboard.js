@@ -340,16 +340,25 @@ function Dashboard() {
       toast.error("Please fill all required fields");
       return;
     }
+    
+    // Validate logistics fields
+    if (!transactionForm.driver_name || !transactionForm.driver_contact || !transactionForm.vehicle_number) {
+      toast.error(t('transactions.driverName') + ", " + t('transactions.driverContact') + ", " + t('transactions.vehicleNumber') + " - Required");
+      return;
+    }
 
     try {
-      await axios.post(`${API}/transactions`, transactionForm);
+      await axios.post(`${API}/transactions`, transactionForm, { withCredentials: true });
       toast.success("Transaction recorded successfully");
       setTransactionForm({
         product_id: "",
         vendor_id: "",
         transaction_type: "in",
         quantity: 0,
-        notes: ""
+        notes: "",
+        driver_name: "",
+        driver_contact: "",
+        vehicle_number: ""
       });
       setIsTransactionSheetOpen(false);
       fetchTransactions();
@@ -357,6 +366,100 @@ function Dashboard() {
     } catch (error) {
       toast.error(error.response?.data?.detail || "Failed to record transaction");
     }
+  };
+
+  // Category handlers
+  const handleCategorySubmit = async (e) => {
+    e.preventDefault();
+    if (!categoryForm.name) {
+      toast.error("Category name is required");
+      return;
+    }
+
+    try {
+      if (editingCategory) {
+        await axios.put(`${API}/categories/${editingCategory.id}`, categoryForm, { withCredentials: true });
+        toast.success("Category updated successfully");
+      } else {
+        await axios.post(`${API}/categories`, categoryForm, { withCredentials: true });
+        toast.success("Category created successfully");
+      }
+      setCategoryForm({ name: "", description: "" });
+      setEditingCategory(null);
+      setIsCategorySheetOpen(false);
+      fetchCategories();
+    } catch (error) {
+      toast.error(error.response?.data?.detail || "Failed to save category");
+    }
+  };
+
+  const handleDeleteCategory = async (id) => {
+    if (!window.confirm("Are you sure you want to delete this category?")) return;
+    try {
+      await axios.delete(`${API}/categories/${id}`, { withCredentials: true });
+      toast.success("Category deleted successfully");
+      fetchCategories();
+    } catch (error) {
+      toast.error(error.response?.data?.detail || "Failed to delete category");
+    }
+  };
+
+  // Manufacturing handlers
+  const handleManufacturingSubmit = async (e) => {
+    e.preventDefault();
+    
+    // Validate inputs
+    const validInputs = inputItems.filter(item => item.product_id && item.quantity > 0);
+    if (validInputs.length === 0) {
+      toast.error(t('manufacturing.selectInputs') + " - Required");
+      return;
+    }
+    
+    if (!manufacturingForm.output_product_id || manufacturingForm.output_quantity <= 0) {
+      toast.error(t('manufacturing.selectOutput') + " and " + t('manufacturing.outputQuantity') + " - Required");
+      return;
+    }
+
+    try {
+      await axios.post(`${API}/manufacturing/batch`, {
+        inputs: validInputs,
+        output_product_id: manufacturingForm.output_product_id,
+        output_quantity: manufacturingForm.output_quantity,
+        process_loss: manufacturingForm.process_loss || 0,
+        process_loss_notes: manufacturingForm.process_loss_notes
+      }, { withCredentials: true });
+      
+      toast.success("Manufacturing batch created successfully");
+      setManufacturingForm({
+        inputs: [],
+        output_product_id: "",
+        output_quantity: 0,
+        process_loss: 0,
+        process_loss_notes: ""
+      });
+      setInputItems([{ product_id: "", quantity: 0 }]);
+      setIsManufacturingSheetOpen(false);
+      fetchManufacturingBatches();
+      fetchInventory();
+    } catch (error) {
+      toast.error(error.response?.data?.detail || "Failed to create manufacturing batch");
+    }
+  };
+
+  const addInputItem = () => {
+    setInputItems([...inputItems, { product_id: "", quantity: 0 }]);
+  };
+
+  const removeInputItem = (index) => {
+    if (inputItems.length > 1) {
+      setInputItems(inputItems.filter((_, i) => i !== index));
+    }
+  };
+
+  const updateInputItem = (index, field, value) => {
+    const updated = [...inputItems];
+    updated[index][field] = field === 'quantity' ? parseFloat(value) || 0 : value;
+    setInputItems(updated);
   };
 
   // Calculate dashboard stats
