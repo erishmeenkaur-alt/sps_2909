@@ -433,6 +433,37 @@ def require_role(required_role: str):
     return role_checker
 
 
+# ========== AUDIT LOG HELPER ==========
+
+async def log_audit(
+    user: User,
+    action: str,
+    resource_type: str,
+    resource_id: Optional[str] = None,
+    resource_name: Optional[str] = None,
+    details: Optional[dict] = None,
+    warehouse: Optional[str] = None
+):
+    """Log user activity for audit trail"""
+    try:
+        log_entry = {
+            "id": str(uuid.uuid4()),
+            "user_id": user.user_id,
+            "user_name": user.name,
+            "user_role": user.role,
+            "action": action,
+            "resource_type": resource_type,
+            "resource_id": resource_id,
+            "resource_name": resource_name,
+            "details": json.dumps(details) if details else None,
+            "warehouse": warehouse,
+            "timestamp": datetime.now(timezone.utc).isoformat()
+        }
+        await db.audit_logs.insert_one(log_entry)
+    except Exception as e:
+        logging.error(f"Failed to log audit: {e}")
+
+
 # ========== INITIALIZATION ==========
 
 @app.on_event("startup")
