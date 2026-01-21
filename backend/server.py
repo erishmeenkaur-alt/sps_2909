@@ -11,17 +11,30 @@ import os
 import logging
 import warnings
 from pathlib import Path
-from pydantic import BaseModel, Field, ConfigDict
+from pydantic import BaseModel, Field, ConfigDict, EmailStr
 from typing import List, Optional
 import uuid
+import random
+import string
+import json
+import subprocess
 from datetime import datetime, timezone, timedelta
 from passlib.context import CryptContext
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 import asyncio
 import requests
+import resend
 
 ROOT_DIR = Path(__file__).parent
+BACKUPS_DIR = ROOT_DIR / 'backups'
+BACKUPS_DIR.mkdir(exist_ok=True)
 load_dotenv(ROOT_DIR / '.env')
+
+# Resend Email Config
+RESEND_API_KEY = os.environ.get('RESEND_API_KEY', '')
+SENDER_EMAIL = os.environ.get('SENDER_EMAIL', 'onboarding@resend.dev')
+if RESEND_API_KEY:
+    resend.api_key = RESEND_API_KEY
 
 # MongoDB connection
 mongo_url = os.environ['MONGO_URL']
