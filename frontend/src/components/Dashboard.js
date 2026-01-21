@@ -931,6 +931,131 @@ function Dashboard() {
                 </Card>
               </TabsContent>
 
+              {/* Categories Master (Admin Only) */}
+              {currentUser?.role === 'admin' && (
+                <TabsContent value="categories" className="space-y-4 mt-6">
+                  <div className="flex justify-between items-center">
+                    <h3 className="text-lg font-outfit font-semibold text-stone-900">{t('masterData.categories')}</h3>
+                    <Sheet open={isCategorySheetOpen} onOpenChange={setIsCategorySheetOpen}>
+                      <SheetTrigger asChild>
+                        <Button
+                          data-testid="add-category-btn"
+                          onClick={() => {
+                            setEditingCategory(null);
+                            setCategoryForm({ name: "", description: "" });
+                          }}
+                          className="bg-lime-700 text-white hover:bg-lime-800"
+                        >
+                          <Plus className="w-4 h-4 mr-2" />{t('masterData.addCategory')}
+                        </Button>
+                      </SheetTrigger>
+                      <SheetContent className="overflow-y-auto">
+                        <SheetHeader>
+                          <SheetTitle>{editingCategory ? t('common.edit') : t('common.add')} Category</SheetTitle>
+                        </SheetHeader>
+                        <form onSubmit={handleCategorySubmit} className="space-y-6 mt-6">
+                          <div className="space-y-2">
+                            <Label htmlFor="category_name">Category Name *</Label>
+                            <Input
+                              id="category_name"
+                              value={categoryForm.name}
+                              onChange={(e) => setCategoryForm({ ...categoryForm, name: e.target.value })}
+                              placeholder="e.g., Millets, Flours, Grains"
+                              required
+                              data-testid="category-name-input"
+                            />
+                          </div>
+                          <div className="space-y-2">
+                            <Label htmlFor="category_desc">Description</Label>
+                            <Input
+                              id="category_desc"
+                              value={categoryForm.description}
+                              onChange={(e) => setCategoryForm({ ...categoryForm, description: e.target.value })}
+                              placeholder="Optional description"
+                              data-testid="category-desc-input"
+                            />
+                          </div>
+                          <SheetFooter>
+                            <Button type="submit" className="bg-lime-700 text-white hover:bg-lime-800" data-testid="save-category-btn">
+                              {editingCategory ? t('common.update') : t('common.add')} Category
+                            </Button>
+                          </SheetFooter>
+                        </form>
+                      </SheetContent>
+                    </Sheet>
+                  </div>
+
+                  <Card>
+                    <CardContent className="p-0">
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead>Category Name</TableHead>
+                            <TableHead>Description</TableHead>
+                            <TableHead>Status</TableHead>
+                            <TableHead className="text-right">{t('masterData.actions')}</TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {categories.length === 0 ? (
+                            <TableRow>
+                              <TableCell colSpan={4} className="text-center py-8 text-stone-500">
+                                {t('common.noData')}
+                              </TableCell>
+                            </TableRow>
+                          ) : (
+                            categories.map((category) => (
+                              <TableRow key={category.id} data-testid={`category-row-${category.id}`}>
+                                <TableCell className="font-medium">
+                                  <div className="flex items-center gap-2">
+                                    <FolderTree className="w-4 h-4 text-amber-600" />
+                                    {category.name}
+                                  </div>
+                                </TableCell>
+                                <TableCell className="text-stone-500">{category.description || "-"}</TableCell>
+                                <TableCell>
+                                  <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                                    category.is_active !== false
+                                      ? 'bg-lime-100 text-lime-800 border border-lime-200'
+                                      : 'bg-stone-100 text-stone-600 border border-stone-200'
+                                  }`}>
+                                    {category.is_active !== false ? 'Active' : 'Inactive'}
+                                  </span>
+                                </TableCell>
+                                <TableCell className="text-right">
+                                  <Button
+                                    onClick={() => {
+                                      setEditingCategory(category);
+                                      setCategoryForm({ name: category.name, description: category.description || "" });
+                                      setIsCategorySheetOpen(true);
+                                    }}
+                                    variant="ghost"
+                                    size="sm"
+                                    className="mr-2"
+                                    data-testid={`edit-category-${category.id}`}
+                                  >
+                                    <Edit2 className="w-4 h-4" />
+                                  </Button>
+                                  <Button
+                                    onClick={() => handleDeleteCategory(category.id)}
+                                    variant="ghost"
+                                    size="sm"
+                                    className="text-rose-600 hover:text-rose-700"
+                                    data-testid={`delete-category-${category.id}`}
+                                  >
+                                    <Trash2 className="w-4 h-4" />
+                                  </Button>
+                                </TableCell>
+                              </TableRow>
+                            ))
+                          )}
+                        </TableBody>
+                      </Table>
+                    </CardContent>
+                  </Card>
+                </TabsContent>
+              )}
+
               {/* Warehouses Master (Admin Only) */}
               {currentUser?.role === 'admin' && (
                 <TabsContent value="warehouses" className="space-y-4 mt-6">
