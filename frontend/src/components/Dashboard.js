@@ -575,7 +575,7 @@ function Dashboard() {
 
         {/* Tabs */}
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className={`grid w-full ${currentUser?.role === 'admin' ? 'grid-cols-9' : 'grid-cols-6'} mb-8 bg-white border border-stone-200 p-1 rounded-lg shadow-sm`}>
+          <TabsList className={`grid w-full ${currentUser?.role === 'admin' ? 'grid-cols-10' : 'grid-cols-6'} mb-8 bg-white border border-stone-200 p-1 rounded-lg shadow-sm`}>
             <TabsTrigger value="dashboard" data-testid="dashboard-tab" className="flex items-center gap-2 data-[state=active]:bg-lime-700 data-[state=active]:text-white rounded-md">
               <LayoutDashboard className="w-4 h-4" />{t('nav.dashboard')}
             </TabsTrigger>
@@ -599,8 +599,11 @@ function Dashboard() {
                 <TabsTrigger value="users" data-testid="users-tab" className="flex items-center gap-2 data-[state=active]:bg-lime-700 data-[state=active]:text-white rounded-md">
                   <Users className="w-4 h-4" />{t('nav.users')}
                 </TabsTrigger>
+                <TabsTrigger value="audit" data-testid="audit-tab" className="flex items-center gap-2 data-[state=active]:bg-lime-700 data-[state=active]:text-white rounded-md">
+                  <ClipboardList className="w-4 h-4" />Logs
+                </TabsTrigger>
                 <TabsTrigger value="backup" data-testid="backup-tab" className="flex items-center gap-2 data-[state=active]:bg-lime-700 data-[state=active]:text-white rounded-md">
-                  <Settings className="w-4 h-4" />{t('nav.backup')}
+                  <Database className="w-4 h-4" />{t('nav.backup')}
                 </TabsTrigger>
               </>
             )}
