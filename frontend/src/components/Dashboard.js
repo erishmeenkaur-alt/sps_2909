@@ -556,29 +556,32 @@ function Dashboard() {
 
         {/* Tabs */}
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className={`grid w-full ${currentUser?.role === 'admin' ? 'grid-cols-8' : 'grid-cols-5'} mb-8 bg-white border border-stone-200 p-1 rounded-lg shadow-sm`}>
+          <TabsList className={`grid w-full ${currentUser?.role === 'admin' ? 'grid-cols-9' : 'grid-cols-6'} mb-8 bg-white border border-stone-200 p-1 rounded-lg shadow-sm`}>
             <TabsTrigger value="dashboard" data-testid="dashboard-tab" className="flex items-center gap-2 data-[state=active]:bg-lime-700 data-[state=active]:text-white rounded-md">
-              <LayoutDashboard className="w-4 h-4" />Dashboard
+              <LayoutDashboard className="w-4 h-4" />{t('nav.dashboard')}
             </TabsTrigger>
             <TabsTrigger value="master" data-testid="master-tab" className="flex items-center gap-2 data-[state=active]:bg-lime-700 data-[state=active]:text-white rounded-md">
-              <Archive className="w-4 h-4" />Master Data
+              <Archive className="w-4 h-4" />{t('nav.masterData')}
             </TabsTrigger>
             <TabsTrigger value="transactions" data-testid="transactions-tab" className="flex items-center gap-2 data-[state=active]:bg-lime-700 data-[state=active]:text-white rounded-md">
-              <ArrowUpCircle className="w-4 h-4" />Transactions
+              <ArrowUpCircle className="w-4 h-4" />{t('nav.transactions')}
             </TabsTrigger>
             <TabsTrigger value="inventory" data-testid="inventory-tab" className="flex items-center gap-2 data-[state=active]:bg-lime-700 data-[state=active]:text-white rounded-md">
-              <Package className="w-4 h-4" />Inventory
+              <Package className="w-4 h-4" />{t('nav.inventory')}
+            </TabsTrigger>
+            <TabsTrigger value="manufacturing" data-testid="manufacturing-tab" className="flex items-center gap-2 data-[state=active]:bg-lime-700 data-[state=active]:text-white rounded-md">
+              <Factory className="w-4 h-4" />{t('nav.manufacturing')}
             </TabsTrigger>
             <TabsTrigger value="reports" data-testid="reports-tab" className="flex items-center gap-2 data-[state=active]:bg-lime-700 data-[state=active]:text-white rounded-md">
-              <FileText className="w-4 h-4" />Reports
+              <FileText className="w-4 h-4" />{t('nav.reports')}
             </TabsTrigger>
             {currentUser?.role === 'admin' && (
               <>
                 <TabsTrigger value="users" data-testid="users-tab" className="flex items-center gap-2 data-[state=active]:bg-lime-700 data-[state=active]:text-white rounded-md">
-                  <Users className="w-4 h-4" />Users
+                  <Users className="w-4 h-4" />{t('nav.users')}
                 </TabsTrigger>
                 <TabsTrigger value="backup" data-testid="backup-tab" className="flex items-center gap-2 data-[state=active]:bg-lime-700 data-[state=active]:text-white rounded-md">
-                  <Settings className="w-4 h-4" />Backup
+                  <Settings className="w-4 h-4" />{t('nav.backup')}
                 </TabsTrigger>
               </>
             )}
