@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Wheat, Building2 } from "lucide-react";
+import { Wheat, Building2, Globe } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -8,12 +8,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { toast } from "sonner";
 import axios from "axios";
+import { useLanguage } from "../LanguageContext";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
 export const Login = () => {
   const navigate = useNavigate();
+  const { language, setLanguage, t, languages } = useLanguage();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [warehouse, setWarehouse] = useState("");
@@ -46,7 +48,7 @@ export const Login = () => {
     e.preventDefault();
     
     if (!warehouse) {
-      toast.error("Please select a warehouse");
+      toast.error(t('login.warehouse') + " - Required");
       return;
     }
     
