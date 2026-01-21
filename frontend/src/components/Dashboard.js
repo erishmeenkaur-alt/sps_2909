@@ -1894,10 +1894,30 @@ function Dashboard() {
             </TabsContent>
           )}
 
+          {/* Audit Logs Tab (Admin Only) */}
+          {currentUser?.role === 'admin' && (
+            <TabsContent value="audit">
+              <AuditLogs />
+            </TabsContent>
+          )}
+
           {/* Backup Settings Tab (Admin Only) */}
           {currentUser?.role === 'admin' && (
-            <TabsContent value="backup">
-              <BackupSettings />
+            <TabsContent value="backup" className="space-y-6">
+              {/* Local Backup & Restore */}
+              <LocalBackupRestore />
+              
+              {/* Google Sheets Backup */}
+              <div className="pt-6 border-t border-stone-200">
+                <h3 className="text-lg font-semibold text-stone-900 mb-4 flex items-center gap-2">
+                  <svg className="w-5 h-5" viewBox="0 0 24 24">
+                    <path fill="#0F9D58" d="M19.5 11.5V19a2.5 2.5 0 01-2.5 2.5H7A2.5 2.5 0 014.5 19V5A2.5 2.5 0 017 2.5h5.5l7 9z"/>
+                    <path fill="#F4B400" d="M12.5 2.5v7a2 2 0 002 2h7"/>
+                  </svg>
+                  Google Sheets Backup (Cloud)
+                </h3>
+                <BackupSettings />
+              </div>
             </TabsContent>
           )}
         </Tabs>
