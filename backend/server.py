@@ -594,6 +594,43 @@ async def delete_warehouse(
         raise HTTPException(status_code=404, detail="Warehouse not found")
     return {"message": "Warehouse deleted successfully"}
 
+@api_router.post("/admin/warehouses/{warehouse_name}/reset")
+async def reset_warehouse_transactions(
+    warehouse_name: str,
+    password: str = Query(..., description="Admin password for verification"),
+    current_user: User = Depends(require_role("admin"))
+):
+    """Reset all transactions for a warehouse (Admin only, requires password verification)"""
+    # Verify admin password
+    user = await db.users.find_one({"user_id": current_user.user_id}, {"_id": 0})
+    if not user or not verify_password(password, user.get('password_hash', '')):
+        raise HTTPException(status_code=401, detail="Invalid password")
+    
+    # Get all products in this warehouse
+    warehouse_products = await db.products.find({"warehouse": warehouse_name}, {"_id": 0}).to_list(1000)
+    product_ids = [p['id'] for p in warehouse_products]
+    
+    if not product_ids:
+        raise HTTPException(status_code=404, detail="No products found in this warehouse")
+    
+    # Delete all transactions for these products
+    trans_result = await db.transactions.delete_many({"product_id": {"$in": product_ids}})
+    
+    # Reset opening stock to zero for this warehouse
+    await db.opening_stock.update_many(
+        {"warehouse": warehouse_name},
+        {"$set": {"quantity": 0, "updated_at": datetime.now(timezone.utc).isoformat()}}
+    )
+    
+    # Delete manufacturing batches for this warehouse
+    await db.manufacturing_batches.delete_many({"warehouse": warehouse_name})
+    
+    return {
+        "message": f"Warehouse '{warehouse_name}' has been reset",
+        "transactions_deleted": trans_result.deleted_count,
+        "products_affected": len(product_ids)
+    }
+
 @api_router.post("/admin/user-warehouses")
 async def assign_user_warehouses(
     user_id: str,
