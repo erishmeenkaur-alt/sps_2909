@@ -224,6 +224,65 @@ export const WarehouseManagement = () => {
           </Table>
         </CardContent>
       </Card>
+
+      {/* Reset Warehouse Modal */}
+      {showResetModal && resetWarehouse && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-lg max-w-md w-full">
+            <div className="p-4 border-b border-stone-200 flex items-center gap-3 bg-amber-50">
+              <div className="w-10 h-10 bg-amber-100 rounded-full flex items-center justify-center">
+                <AlertTriangle className="w-5 h-5 text-amber-600" />
+              </div>
+              <div>
+                <h3 className="text-lg font-semibold text-amber-800">{t('admin.resetWarehouse')}</h3>
+                <p className="text-sm text-amber-600">{resetWarehouse.warehouse_name}</p>
+              </div>
+            </div>
+            <div className="p-6">
+              <p className="text-sm text-stone-600 mb-4">
+                {t('admin.resetConfirm')}
+              </p>
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="reset-password" className="flex items-center gap-2">
+                    <Lock className="w-4 h-4" />
+                    {t('admin.enterPassword')}
+                  </Label>
+                  <Input
+                    id="reset-password"
+                    type="password"
+                    value={resetPassword}
+                    onChange={(e) => setResetPassword(e.target.value)}
+                    placeholder="Admin password"
+                    data-testid="reset-password-input"
+                  />
+                </div>
+              </div>
+            </div>
+            <div className="p-4 border-t border-stone-200 flex justify-end gap-3">
+              <Button
+                onClick={() => {
+                  setShowResetModal(false);
+                  setResetWarehouse(null);
+                  setResetPassword("");
+                }}
+                variant="outline"
+                data-testid="cancel-reset-btn"
+              >
+                {t('common.cancel')}
+              </Button>
+              <Button
+                onClick={handleResetWarehouse}
+                disabled={isResetting || !resetPassword}
+                className="bg-amber-600 text-white hover:bg-amber-700"
+                data-testid="confirm-reset-btn"
+              >
+                {isResetting ? t('common.loading') : t('admin.verify')}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
