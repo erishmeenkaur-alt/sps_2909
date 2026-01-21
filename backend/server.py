@@ -564,8 +564,17 @@ async def login(email: str, password: str, warehouse: str, response: Response):
     if isinstance(user.get('created_at'), str):
         user['created_at'] = datetime.fromisoformat(user['created_at'])
     
+    # Log audit for login
+    user_obj = User(**user)
+    await log_audit(
+        user=user_obj,
+        action="login",
+        resource_type="session",
+        details={"warehouse": warehouse}
+    )
+    
     return {
-        "user": User(**user),
+        "user": user_obj,
         "session_token": session.session_token,
         "warehouse": warehouse
     }
