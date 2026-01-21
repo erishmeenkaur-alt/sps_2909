@@ -376,6 +376,29 @@ async def startup_event():
         await db.users.insert_one(doc)
         logging.info("Default admin user created")
     
+    # Create default categories if none exist
+    categories_exist = await db.categories.find_one({})
+    if not categories_exist:
+        default_categories = [
+            {"name": "Millets", "description": "Millet grains like Ragi, Bajra, Jowar"},
+            {"name": "Flours", "description": "Flour products like Wheat Flour, Rice Flour"},
+            {"name": "Grains", "description": "Grain products like Wheat, Rice"},
+            {"name": "Pulses", "description": "Pulses like Moong Dal, Chana Dal"},
+            {"name": "Oil", "description": "Cooking oils and edible oils"},
+            {"name": "Spices", "description": "Spices and condiments"},
+            {"name": "Finished Goods", "description": "Processed/manufactured products"}
+        ]
+        for cat in default_categories:
+            cat_obj = Category(
+                name=cat['name'],
+                description=cat['description'],
+                created_by="system"
+            )
+            doc = cat_obj.model_dump()
+            doc['created_at'] = doc['created_at'].isoformat()
+            await db.categories.insert_one(doc)
+        logging.info("Default categories created")
+    
     # Start backup scheduler
     scheduler.start()
     logging.info("Backup scheduler started")
