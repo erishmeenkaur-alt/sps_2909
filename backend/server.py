@@ -198,7 +198,7 @@ class VendorUpdate(BaseModel):
     vendor_name: Optional[str] = None
     contact: Optional[str] = None
 
-# Transaction Models
+# Transaction Models (with Logistics)
 class Transaction(BaseModel):
     model_config = ConfigDict(extra="ignore")
     
@@ -211,6 +211,10 @@ class Transaction(BaseModel):
     quantity: float  # in kg
     transaction_date: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     notes: Optional[str] = None
+    # Logistics fields
+    driver_name: Optional[str] = None
+    driver_contact: Optional[str] = None
+    vehicle_number: Optional[str] = None
     created_by: str
 
 class TransactionCreate(BaseModel):
@@ -219,6 +223,10 @@ class TransactionCreate(BaseModel):
     transaction_type: str
     quantity: float = Field(gt=0)
     notes: Optional[str] = None
+    # Logistics fields (mandatory)
+    driver_name: str
+    driver_contact: str
+    vehicle_number: str
 
 # Opening Stock Model
 class OpeningStock(BaseModel):
