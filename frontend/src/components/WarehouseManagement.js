@@ -68,6 +68,32 @@ export const WarehouseManagement = () => {
     }
   };
 
+  // Warehouse Reset Handler
+  const handleResetWarehouse = async () => {
+    if (!resetPassword) {
+      toast.error(t('admin.enterPassword'));
+      return;
+    }
+    
+    setIsResetting(true);
+    try {
+      const response = await axios.post(
+        `${API}/admin/warehouses/${encodeURIComponent(resetWarehouse.warehouse_name)}/reset?password=${encodeURIComponent(resetPassword)}`,
+        {},
+        { withCredentials: true }
+      );
+      
+      toast.success(`${t('admin.resetWarehouse')}: ${response.data.transactions_deleted} transactions deleted`);
+      setShowResetModal(false);
+      setResetWarehouse(null);
+      setResetPassword("");
+    } catch (error) {
+      toast.error(error.response?.data?.detail || "Reset failed - check password");
+    } finally {
+      setIsResetting(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <Card>
