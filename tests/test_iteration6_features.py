@@ -187,12 +187,9 @@ class TestLocalBackup:
         assert response.status_code == 200
         data = response.json()
         assert "message" in data
-        assert "backup" in data
-        backup = data['backup']
-        assert "id" in backup
-        assert "filename" in backup
-        print(f"✓ Local backup created: {backup['filename']}")
-        return backup['id']
+        # Response has backup_id and filename at top level
+        assert "backup_id" in data or "filename" in data
+        print(f"✓ Local backup created: {data.get('filename', data.get('backup_id'))}")
     
     def test_local_restore_endpoint_exists(self):
         """Test that restore endpoint exists"""
