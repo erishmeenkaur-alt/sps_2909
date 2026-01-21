@@ -162,7 +162,7 @@ export const Login = () => {
               disabled={loading || !warehouse}
               data-testid="login-submit"
             >
-              {loading ? "Signing in..." : "Sign In"}
+              {loading ? t('common.loading') : t('login.signIn')}
             </Button>
           </form>
           
