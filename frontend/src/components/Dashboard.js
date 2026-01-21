@@ -1831,12 +1831,13 @@ function Dashboard() {
                       <TableHead>{t('manufacturing.outputProduct')}</TableHead>
                       <TableHead className="text-right">{t('manufacturing.outputQuantity')}</TableHead>
                       <TableHead className="text-right">{t('manufacturing.processLoss')}</TableHead>
+                      <TableHead className="text-right">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {manufacturingBatches.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={6} className="text-center py-8 text-stone-500">
+                        <TableCell colSpan={7} className="text-center py-8 text-stone-500">
                           {t('common.noData')}. {t('manufacturing.createBatch')} to get started.
                         </TableCell>
                       </TableRow>
@@ -1849,7 +1850,12 @@ function Dashboard() {
                             </span>
                           </TableCell>
                           <TableCell>
-                            {new Date(batch.batch_date).toLocaleDateString()}
+                            <div className="text-sm">
+                              <div>{new Date(batch.batch_date).toLocaleDateString('en-IN')}</div>
+                              <div className="text-xs text-stone-400">
+                                {new Date(batch.batch_date).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}
+                              </div>
+                            </div>
                           </TableCell>
                           <TableCell>
                             <div className="space-y-1">
