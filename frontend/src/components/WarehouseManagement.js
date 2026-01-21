@@ -14,12 +14,19 @@ const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
 export const WarehouseManagement = () => {
+  const { t } = useLanguage();
   const [warehouses, setWarehouses] = useState([]);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [formData, setFormData] = useState({
     warehouse_name: "",
     location: ""
   });
+  
+  // Reset modal state
+  const [showResetModal, setShowResetModal] = useState(false);
+  const [resetWarehouse, setResetWarehouse] = useState(null);
+  const [resetPassword, setResetPassword] = useState("");
+  const [isResetting, setIsResetting] = useState(false);
 
   useEffect(() => {
     fetchWarehouses();
