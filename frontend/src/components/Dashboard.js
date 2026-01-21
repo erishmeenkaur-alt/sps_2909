@@ -526,10 +526,27 @@ function Dashboard() {
             
             {currentUser && (
               <div className="flex items-center gap-4">
+                {/* Language Selector */}
+                <div className="relative">
+                  <select
+                    value={localStorage.getItem('preferred_language') || 'en'}
+                    onChange={(e) => {
+                      localStorage.setItem('preferred_language', e.target.value);
+                      window.location.reload();
+                    }}
+                    className="appearance-none pl-8 pr-6 py-2 bg-white border border-stone-200 rounded-lg text-sm font-medium text-stone-700 cursor-pointer hover:bg-stone-50 focus:outline-none focus:ring-2 focus:ring-lime-500"
+                    data-testid="dashboard-language-selector"
+                  >
+                    <option value="en">English</option>
+                    <option value="hi">हिंदी</option>
+                    <option value="pa">ਪੰਜਾਬੀ</option>
+                  </select>
+                  <Globe className="absolute left-2 top-1/2 transform -translate-y-1/2 w-4 h-4 text-stone-500 pointer-events-none" />
+                </div>
                 <div className="flex items-center gap-2 px-4 py-2 bg-lime-50 border border-lime-200 rounded-lg">
                   <Building2 className="w-5 h-5 text-lime-700" />
                   <div>
-                    <p className="text-xs text-stone-500">Current Warehouse</p>
+                    <p className="text-xs text-stone-500">{t('dashboard.currentWarehouse')}</p>
                     <p className="text-sm font-semibold text-lime-800">{currentWarehouse}</p>
                   </div>
                 </div>
@@ -547,7 +564,7 @@ function Dashboard() {
                   data-testid="logout-btn"
                 >
                   <LogOut className="w-4 h-4 mr-2" />
-                  Logout
+                  {t('nav.logout')}
                 </Button>
               </div>
             )}
