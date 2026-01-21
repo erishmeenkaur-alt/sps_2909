@@ -77,6 +77,23 @@ export const Login = () => {
 
   return (
     <div className="min-h-screen bg-stone-50 flex items-center justify-center p-6">
+      {/* Language Selector - Top Right */}
+      <div className="absolute top-4 right-4">
+        <Select value={language} onValueChange={setLanguage}>
+          <SelectTrigger className="w-40 bg-white">
+            <Globe className="w-4 h-4 mr-2" />
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {languages.map((lang) => (
+              <SelectItem key={lang.code} value={lang.code}>
+                {lang.nativeName}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
           <div className="flex justify-center mb-4">
@@ -86,12 +103,12 @@ export const Login = () => {
             SPS GROUPS
           </CardTitle>
           <CardDescription className="text-base mt-2">Inventory Management System</CardDescription>
-          <CardDescription className="text-sm mt-1">Sign in to access your inventory</CardDescription>
+          <CardDescription className="text-sm mt-1">{t('login.subtitle')}</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleLogin} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email">{t('login.email')}</Label>
               <Input
                 id="email"
                 type="text"
@@ -103,25 +120,25 @@ export const Login = () => {
                   }
                 }}
                 onBlur={() => email && fetchUserWarehouses(email)}
-                placeholder="Enter your email"
+                placeholder={t('login.email')}
                 required
                 data-testid="login-email"
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
+              <Label htmlFor="password">{t('login.password')}</Label>
               <Input
                 id="password"
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter your password"
+                placeholder={t('login.password')}
                 required
                 data-testid="login-password"
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="warehouse">Warehouse *</Label>
+              <Label htmlFor="warehouse">{t('login.warehouse')} *</Label>
               <Select 
                 value={warehouse} 
                 onValueChange={setWarehouse}
@@ -129,7 +146,7 @@ export const Login = () => {
               >
                 <SelectTrigger data-testid="warehouse-select" className="flex items-center gap-2">
                   <Building2 className="w-4 h-4 text-stone-500" />
-                  <SelectValue placeholder={fetchingWarehouses ? "Loading warehouses..." : "Select warehouse"} />
+                  <SelectValue placeholder={fetchingWarehouses ? t('common.loading') : t('login.warehouse')} />
                 </SelectTrigger>
                 <SelectContent>
                   {warehouses.map((wh) => (
@@ -137,7 +154,7 @@ export const Login = () => {
                   ))}
                 </SelectContent>
               </Select>
-              <p className="text-xs text-stone-500">Select which warehouse you want to access</p>
+              <p className="text-xs text-stone-500">{t('login.warehouse')}</p>
             </div>
             <Button
               type="submit"
