@@ -773,6 +773,87 @@ async def delete_product(
     return {"message": "Product deleted successfully"}
 
 
+# ========== CATEGORY MASTER ROUTES ==========
+
+@api_router.get("/categories")
+async def get_categories(current_user: User = Depends(get_current_user)):
+    """Get all active categories"""
+    categories = await db.categories.find({"is_active": True}, {"_id": 0}).to_list(100)
+    for cat in categories:
+        if isinstance(cat.get('created_at'), str):
+            cat['created_at'] = datetime.fromisoformat(cat['created_at'])
+    return categories
+
+@api_router.get("/categories/all")
+async def get_all_categories(current_user: User = Depends(require_role("admin"))):
+    """Get all categories including inactive (Admin only)"""
+    categories = await db.categories.find({}, {"_id": 0}).to_list(100)
+    for cat in categories:
+        if isinstance(cat.get('created_at'), str):
+            cat['created_at'] = datetime.fromisoformat(cat['created_at'])
+    return categories
+
+@api_router.post("/categories", response_model=Category)
+async def create_category(
+    category: CategoryCreate,
+    current_user: User = Depends(require_role("admin"))
+):
+    """Create a new category (Admin only)"""
+    # Check if category already exists
+    existing = await db.categories.find_one({"name": category.name}, {"_id": 0})
+    if existing:
+        raise HTTPException(status_code=400, detail="Category with this name already exists")
+    
+    category_obj = Category(
+        name=category.name,
+        description=category.description,
+        created_by=current_user.user_id
+    )
+    doc = category_obj.model_dump()
+    doc['created_at'] = doc['created_at'].isoformat()
+    await db.categories.insert_one(doc)
+    return category_obj
+
+@api_router.put("/categories/{category_id}")
+async def update_category(
+    category_id: str,
+    category_update: CategoryUpdate,
+    current_user: User = Depends(require_role("admin"))
+):
+    """Update a category (Admin only)"""
+    existing = await db.categories.find_one({"id": category_id}, {"_id": 0})
+    if not existing:
+        raise HTTPException(status_code=404, detail="Category not found")
+    
+    update_data = {k: v for k, v in category_update.model_dump().items() if v is not None}
+    if update_data:
+        await db.categories.update_one({"id": category_id}, {"$set": update_data})
+    
+    updated = await db.categories.find_one({"id": category_id}, {"_id": 0})
+    return updated
+
+@api_router.delete("/categories/{category_id}")
+async def delete_category(
+    category_id: str,
+    current_user: User = Depends(require_role("admin"))
+):
+    """Soft delete a category (Admin only)"""
+    # Check if any products use this category
+    category = await db.categories.find_one({"id": category_id}, {"_id": 0})
+    if not category:
+        raise HTTPException(status_code=404, detail="Category not found")
+    
+    products_using = await db.products.find_one({"category": category['name']})
+    if products_using:
+        # Soft delete - just mark as inactive
+        await db.categories.update_one({"id": category_id}, {"$set": {"is_active": False}})
+        return {"message": "Category deactivated (in use by products)"}
+    
+    # Hard delete if not in use
+    await db.categories.delete_one({"id": category_id})
+    return {"message": "Category deleted successfully"}
+
+
 # ========== OPENING STOCK ROUTES ==========
 
 @api_router.get("/opening-stock")
