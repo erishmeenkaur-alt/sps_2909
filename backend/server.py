@@ -160,6 +160,26 @@ class ProductUpdate(BaseModel):
     category: Optional[str] = None
     warehouse: Optional[str] = None
 
+# Category Master Model
+class Category(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    name: str
+    description: Optional[str] = None
+    is_active: bool = True
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    created_by: str
+
+class CategoryCreate(BaseModel):
+    name: str
+    description: Optional[str] = None
+
+class CategoryUpdate(BaseModel):
+    name: Optional[str] = None
+    description: Optional[str] = None
+    is_active: Optional[bool] = None
+
 # Vendor Models (Master Data)
 class Vendor(BaseModel):
     model_config = ConfigDict(extra="ignore")
