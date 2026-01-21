@@ -1227,7 +1227,147 @@ async def get_inventory(
     return inventory
 
 
-# Continued in next bash command...
+# ========== MANUFACTURING ROUTES ==========
+
+@api_router.post("/manufacturing/batch")
+async def create_manufacturing_batch(
+    batch: ManufacturingBatchCreate,
+    current_user: User = Depends(require_role("manager")),
+    session_token: Optional[str] = Cookie(None)
+):
+    """Create a manufacturing batch - converts raw materials to finished goods"""
+    current_warehouse = await get_current_warehouse(session_token)
+    
+    # Validate output product exists
+    output_product = await db.products.find_one({"id": batch.output_product_id}, {"_id": 0})
+    if not output_product:
+        raise HTTPException(status_code=404, detail="Output product not found")
+    
+    # Validate and check stock for all input products
+    input_details = []
+    for input_item in batch.inputs:
+        product = await db.products.find_one({"id": input_item['product_id']}, {"_id": 0})
+        if not product:
+            raise HTTPException(status_code=404, detail=f"Input product {input_item['product_id']} not found")
+        
+        # Calculate current stock for this input
+        pipeline = [
+            {"$match": {"product_id": input_item['product_id']}},
+            {"$group": {"_id": "$transaction_type", "total": {"$sum": "$quantity"}}}
+        ]
+        agg_result = await db.transactions.aggregate(pipeline).to_list(10)
+        stock_totals = {r['_id']: r['total'] for r in agg_result}
+        
+        opening = await db.opening_stock.find_one({
+            "product_id": input_item['product_id'],
+            "warehouse": current_warehouse
+        }, {"_id": 0})
+        opening_qty = opening.get('quantity', 0) if opening else 0
+        
+        current_stock = opening_qty + stock_totals.get('in', 0) - stock_totals.get('out', 0)
+        
+        if current_stock < input_item['quantity']:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Insufficient stock for {product['product_name']}. Available: {current_stock} kg, Required: {input_item['quantity']} kg"
+            )
+        
+        input_details.append(ManufacturingInput(
+            product_id=input_item['product_id'],
+            product_name=product['product_name'],
+            quantity=input_item['quantity']
+        ))
+    
+    # Generate batch number
+    batch_count = await db.manufacturing_batches.count_documents({})
+    batch_number = f"MFG-{current_warehouse[:3].upper()}-{str(batch_count + 1).zfill(5)}"
+    
+    # Create manufacturing batch record
+    batch_obj = ManufacturingBatch(
+        batch_number=batch_number,
+        warehouse=current_warehouse,
+        inputs=[i.model_dump() for i in input_details],
+        output_product_id=batch.output_product_id,
+        output_product_name=output_product['product_name'],
+        output_quantity=batch.output_quantity,
+        process_loss=batch.process_loss,
+        process_loss_notes=batch.process_loss_notes,
+        created_by=current_user.user_id
+    )
+    
+    doc = batch_obj.model_dump()
+    doc['batch_date'] = doc['batch_date'].isoformat()
+    doc['created_at'] = doc['created_at'].isoformat()
+    await db.manufacturing_batches.insert_one(doc)
+    
+    # Create OUT transactions for all input materials (deduct from inventory)
+    for input_item in input_details:
+        trans_doc = {
+            "id": str(uuid.uuid4()),
+            "product_id": input_item.product_id,
+            "product_name": input_item.product_name,
+            "vendor_id": "manufacturing",
+            "vendor_name": f"Manufacturing - {batch_number}",
+            "transaction_type": "out",
+            "quantity": input_item.quantity,
+            "transaction_date": datetime.now(timezone.utc).isoformat(),
+            "notes": f"Used in manufacturing batch {batch_number}",
+            "driver_name": "N/A - Internal",
+            "driver_contact": "N/A",
+            "vehicle_number": "N/A",
+            "created_by": current_user.user_id
+        }
+        await db.transactions.insert_one(trans_doc)
+    
+    # Create IN transaction for output product (add to inventory)
+    output_trans_doc = {
+        "id": str(uuid.uuid4()),
+        "product_id": batch.output_product_id,
+        "product_name": output_product['product_name'],
+        "vendor_id": "manufacturing",
+        "vendor_name": f"Manufacturing - {batch_number}",
+        "transaction_type": "in",
+        "quantity": batch.output_quantity,
+        "transaction_date": datetime.now(timezone.utc).isoformat(),
+        "notes": f"Output from manufacturing batch {batch_number}" + (f" (Process loss: {batch.process_loss} kg)" if batch.process_loss > 0 else ""),
+        "driver_name": "N/A - Internal",
+        "driver_contact": "N/A",
+        "vehicle_number": "N/A",
+        "created_by": current_user.user_id
+    }
+    await db.transactions.insert_one(output_trans_doc)
+    
+    return {
+        "message": "Manufacturing batch created successfully",
+        "batch": doc,
+        "inputs_deducted": len(input_details),
+        "output_added": batch.output_quantity
+    }
+
+@api_router.get("/manufacturing/batches")
+async def get_manufacturing_batches(
+    current_user: User = Depends(get_current_user),
+    session_token: Optional[str] = Cookie(None)
+):
+    """Get all manufacturing batches for current warehouse"""
+    current_warehouse = await get_current_warehouse(session_token)
+    batches = await db.manufacturing_batches.find(
+        {"warehouse": current_warehouse}, 
+        {"_id": 0}
+    ).sort("created_at", -1).to_list(100)
+    return batches
+
+@api_router.get("/manufacturing/batch/{batch_id}")
+async def get_manufacturing_batch(
+    batch_id: str,
+    current_user: User = Depends(get_current_user)
+):
+    """Get details of a specific manufacturing batch"""
+    batch = await db.manufacturing_batches.find_one({"id": batch_id}, {"_id": 0})
+    if not batch:
+        raise HTTPException(status_code=404, detail="Manufacturing batch not found")
+    return batch
+
 
 # ========== GOOGLE SHEETS OAUTH ==========
 
