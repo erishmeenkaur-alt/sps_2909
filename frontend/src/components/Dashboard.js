@@ -5,13 +5,15 @@ import axios from "axios";
 import { 
   Wheat, Plus, Trash2, Edit2, Download, LayoutDashboard, Package, 
   FileText, TrendingUp, TrendingDown, AlertTriangle, CheckCircle2,
-  Users, Archive, ArrowUpCircle, ArrowDownCircle, Calendar, LogOut, Settings, UserCircle, Building2, Printer, Truck, Factory, FolderTree, Phone, User, Globe
+  Users, Archive, ArrowUpCircle, ArrowDownCircle, Calendar, LogOut, Settings, UserCircle, Building2, Printer, Truck, Factory, FolderTree, Phone, User, Globe, ClipboardList, Database
 } from "lucide-react";
 import UserManagement from "./UserManagement";
 import BackupSettings from "./BackupSettings";
 import WarehouseManagement from "./WarehouseManagement";
 import PrintStock from "./PrintStock";
 import PrintChallan from "./PrintChallan";
+import AuditLogs from "./AuditLogs";
+import LocalBackupRestore from "./LocalBackupRestore";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
