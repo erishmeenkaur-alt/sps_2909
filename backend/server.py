@@ -1445,7 +1445,38 @@ async def get_inventory(
     
     # Filter products by current warehouse
     products = await db.products.find({"warehouse": current_warehouse}, {"_id": 0}).to_list(1000)
-    transactions = await db.transactions.find({}, {"_id": 0}).to_list(10000)
+    product_ids = [p['id'] for p in products]
+    
+    # Use aggregation pipeline for efficient inventory calculation
+    pipeline = [
+        {"$match": {"product_id": {"$in": product_ids}, "warehouse": current_warehouse}},
+        {"$group": {
+            "_id": {"product_id": "$product_id", "type": "$transaction_type"},
+            "total": {"$sum": "$quantity"},
+            "latest_date": {"$max": "$transaction_date"},
+            "latest_vendor": {"$last": "$vendor_name"}
+        }}
+    ]
+    
+    transaction_aggregates = await db.transactions.aggregate(pipeline).to_list(None)
+    
+    # Build lookup maps from aggregation results
+    in_stock_map = {}
+    out_stock_map = {}
+    latest_vendor_map = {}
+    
+    for agg in transaction_aggregates:
+        product_id = agg['_id']['product_id']
+        trans_type = agg['_id']['type']
+        
+        if trans_type == 'in':
+            in_stock_map[product_id] = agg['total']
+            if product_id not in latest_vendor_map or agg.get('latest_date', '') > latest_vendor_map.get(product_id, {}).get('date', ''):
+                latest_vendor_map[product_id] = {'vendor': agg.get('latest_vendor', 'N/A'), 'date': agg.get('latest_date', '')}
+        elif trans_type == 'out':
+            out_stock_map[product_id] = agg['total']
+            if product_id not in latest_vendor_map or agg.get('latest_date', '') > latest_vendor_map.get(product_id, {}).get('date', ''):
+                latest_vendor_map[product_id] = {'vendor': agg.get('latest_vendor', 'N/A'), 'date': agg.get('latest_date', '')}
     
     # Get opening stock for current warehouse
     opening_stocks = await db.opening_stock.find({"warehouse": current_warehouse}, {"_id": 0}).to_list(1000)
@@ -1453,24 +1484,20 @@ async def get_inventory(
     
     inventory = []
     for product in products:
-        product_transactions = [t for t in transactions if t['product_id'] == product['id']]
+        product_id = product['id']
         
-        # Get opening stock for this product
-        opening_qty = opening_stock_map.get(product['id'], 0.0)
-        
-        in_stock = sum(t['quantity'] for t in product_transactions if t['transaction_type'] == 'in')
-        out_stock = sum(t['quantity'] for t in product_transactions if t['transaction_type'] == 'out')
+        # Get values from lookup maps
+        opening_qty = opening_stock_map.get(product_id, 0.0)
+        in_stock = in_stock_map.get(product_id, 0.0)
+        out_stock = out_stock_map.get(product_id, 0.0)
         
         # Current stock = Opening Stock + In Stock - Out Stock
         current_stock = opening_qty + in_stock - out_stock
         
-        latest_vendor = "N/A"
-        if product_transactions:
-            sorted_transactions = sorted(product_transactions, key=lambda x: x.get('transaction_date', ''), reverse=True)
-            latest_vendor = sorted_transactions[0].get('vendor_name', 'N/A')
+        latest_vendor = latest_vendor_map.get(product_id, {}).get('vendor', 'N/A')
         
         inventory.append({
-            "id": product['id'],
+            "id": product_id,
             "product_name": product['product_name'],
             "category": product['category'],
             "warehouse": product.get('warehouse', 'Main Warehouse'),
