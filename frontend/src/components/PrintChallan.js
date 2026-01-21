@@ -101,11 +101,33 @@ export const PrintChallan = ({ transactions = [], products = [], warehouse, onCl
             display: none !important;
           }
           .challan-content {
-            padding: 20px;
+            padding: 15px;
           }
           @page {
             size: A4;
-            margin: 10mm;
+            margin: 8mm;
+          }
+          /* Ensure table doesn't break mid-row */
+          table {
+            page-break-inside: auto;
+          }
+          tr {
+            page-break-inside: avoid;
+            page-break-after: auto;
+          }
+          thead {
+            display: table-header-group;
+          }
+          tfoot {
+            display: table-footer-group;
+          }
+          /* Header repeating on each page */
+          .challan-header {
+            position: running(header);
+          }
+          /* Force page break before signature section if needed */
+          .signature-section {
+            page-break-inside: avoid;
           }
         }
         @media screen {
