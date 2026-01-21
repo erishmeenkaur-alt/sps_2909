@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Wheat, Building2, Globe } from "lucide-react";
+import { Wheat, Building2, Globe, Mail, Lock, ArrowLeft, KeyRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -22,6 +22,15 @@ export const Login = () => {
   const [warehouses, setWarehouses] = useState([]);
   const [loading, setLoading] = useState(false);
   const [fetchingWarehouses, setFetchingWarehouses] = useState(false);
+  
+  // Forgot Password States
+  const [showForgotPassword, setShowForgotPassword] = useState(false);
+  const [forgotEmail, setForgotEmail] = useState("");
+  const [resetCode, setResetCode] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [forgotStep, setForgotStep] = useState(1); // 1: email, 2: code + password
+  const [sendingCode, setSendingCode] = useState(false);
 
   // Fetch warehouses when email is entered
   const fetchUserWarehouses = async (userEmail) => {
@@ -75,6 +84,221 @@ export const Login = () => {
     window.location.href = `https://auth.emergentagent.com/?redirect=${encodeURIComponent(redirectUrl)}`;
   };
 
+  // Forgot Password Handlers
+  const handleSendResetCode = async (e) => {
+    e.preventDefault();
+    if (!forgotEmail) {
+      toast.error("Please enter your email");
+      return;
+    }
+    
+    setSendingCode(true);
+    try {
+      await axios.post(`${API}/auth/forgot-password`, { email: forgotEmail });
+      toast.success("Reset code sent! Check your email.");
+      setForgotStep(2);
+    } catch (error) {
+      toast.error(error.response?.data?.detail || "Failed to send reset code");
+    } finally {
+      setSendingCode(false);
+    }
+  };
+
+  const handleResetPassword = async (e) => {
+    e.preventDefault();
+    if (!resetCode || !newPassword || !confirmPassword) {
+      toast.error("Please fill all fields");
+      return;
+    }
+    
+    if (newPassword !== confirmPassword) {
+      toast.error("Passwords do not match");
+      return;
+    }
+    
+    if (newPassword.length < 6) {
+      toast.error("Password must be at least 6 characters");
+      return;
+    }
+    
+    setSendingCode(true);
+    try {
+      await axios.post(`${API}/auth/verify-reset-code`, {
+        email: forgotEmail,
+        code: resetCode,
+        new_password: newPassword
+      });
+      toast.success("Password reset successfully! Please login.");
+      setShowForgotPassword(false);
+      setForgotStep(1);
+      setForgotEmail("");
+      setResetCode("");
+      setNewPassword("");
+      setConfirmPassword("");
+    } catch (error) {
+      toast.error(error.response?.data?.detail || "Failed to reset password");
+    } finally {
+      setSendingCode(false);
+    }
+  };
+
+  // Forgot Password UI
+  if (showForgotPassword) {
+    return (
+      <div className="min-h-screen bg-stone-50 flex items-center justify-center p-6">
+        {/* Language Selector - Top Right */}
+        <div className="absolute top-4 right-4">
+          <Select value={language} onValueChange={setLanguage}>
+            <SelectTrigger className="w-40 bg-white">
+              <Globe className="w-4 h-4 mr-2" />
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {languages.map((lang) => (
+                <SelectItem key={lang.code} value={lang.code}>
+                  {lang.nativeName}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        <Card className="w-full max-w-md">
+          <CardHeader className="text-center">
+            <div className="flex justify-center mb-4">
+              <div className="w-16 h-16 bg-amber-100 rounded-full flex items-center justify-center">
+                <KeyRound className="w-8 h-8 text-amber-600" />
+              </div>
+            </div>
+            <CardTitle className="text-2xl font-outfit font-bold text-stone-900">
+              {forgotStep === 1 ? t('login.forgotPassword') : "Reset Password"}
+            </CardTitle>
+            <CardDescription className="text-sm mt-1">
+              {forgotStep === 1 
+                ? "Enter your email to receive a reset code" 
+                : "Enter the code sent to your email"
+              }
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {forgotStep === 1 ? (
+              <form onSubmit={handleSendResetCode} className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="forgot-email">{t('login.email')}</Label>
+                  <div className="relative">
+                    <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-stone-400" />
+                    <Input
+                      id="forgot-email"
+                      type="email"
+                      value={forgotEmail}
+                      onChange={(e) => setForgotEmail(e.target.value)}
+                      placeholder="Enter your email"
+                      className="pl-10"
+                      required
+                      data-testid="forgot-email-input"
+                    />
+                  </div>
+                </div>
+                <Button
+                  type="submit"
+                  className="w-full bg-amber-600 text-white hover:bg-amber-700"
+                  disabled={sendingCode}
+                  data-testid="send-reset-code-btn"
+                >
+                  {sendingCode ? t('common.loading') : "Send Reset Code"}
+                </Button>
+              </form>
+            ) : (
+              <form onSubmit={handleResetPassword} className="space-y-4">
+                <div className="p-3 bg-lime-50 border border-lime-200 rounded-lg text-sm text-lime-700 mb-4">
+                  Code sent to: <strong>{forgotEmail}</strong>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="reset-code">Reset Code (6 digits)</Label>
+                  <Input
+                    id="reset-code"
+                    type="text"
+                    value={resetCode}
+                    onChange={(e) => setResetCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                    placeholder="Enter 6-digit code"
+                    maxLength={6}
+                    className="text-center text-2xl tracking-widest"
+                    required
+                    data-testid="reset-code-input"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="new-password">New Password</Label>
+                  <div className="relative">
+                    <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-stone-400" />
+                    <Input
+                      id="new-password"
+                      type="password"
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      placeholder="Enter new password"
+                      className="pl-10"
+                      required
+                      data-testid="new-password-input"
+                    />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="confirm-password">Confirm Password</Label>
+                  <div className="relative">
+                    <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-stone-400" />
+                    <Input
+                      id="confirm-password"
+                      type="password"
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      placeholder="Confirm new password"
+                      className="pl-10"
+                      required
+                      data-testid="confirm-password-input"
+                    />
+                  </div>
+                </div>
+                <Button
+                  type="submit"
+                  className="w-full bg-lime-700 text-white hover:bg-lime-800"
+                  disabled={sendingCode}
+                  data-testid="reset-password-btn"
+                >
+                  {sendingCode ? t('common.loading') : "Reset Password"}
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="w-full"
+                  onClick={() => setForgotStep(1)}
+                >
+                  Resend Code
+                </Button>
+              </form>
+            )}
+            
+            <div className="mt-6 text-center">
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => {
+                  setShowForgotPassword(false);
+                  setForgotStep(1);
+                }}
+                className="text-stone-600"
+                data-testid="back-to-login-btn"
+              >
+                <ArrowLeft className="w-4 h-4 mr-2" />
+                Back to Login
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-stone-50 flex items-center justify-center p-6">
       {/* Language Selector - Top Right */}
@@ -126,7 +350,18 @@ export const Login = () => {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="password">{t('login.password')}</Label>
+              <div className="flex justify-between items-center">
+                <Label htmlFor="password">{t('login.password')}</Label>
+                <Button
+                  type="button"
+                  variant="link"
+                  className="text-xs text-lime-700 p-0 h-auto"
+                  onClick={() => setShowForgotPassword(true)}
+                  data-testid="forgot-password-link"
+                >
+                  {t('login.forgotPassword')}
+                </Button>
+              </div>
               <Input
                 id="password"
                 type="password"
