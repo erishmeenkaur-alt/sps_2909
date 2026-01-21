@@ -56,6 +56,7 @@ const API = `${BACKEND_URL}/api`;
 function Dashboard() {
   const navigate = useNavigate();
   const location = useLocation();
+  const { t } = useLanguage();
   const [currentUser, setCurrentUser] = useState(null);
   const [currentWarehouse, setCurrentWarehouse] = useState(null);
   const [products, setProducts] = useState([]);
@@ -63,6 +64,7 @@ function Dashboard() {
   const [transactions, setTransactions] = useState([]);
   const [inventory, setInventory] = useState([]);
   const [warehouses, setWarehouses] = useState(['Main Warehouse']);
+  const [categories, setCategories] = useState([]);
   const [activeTab, setActiveTab] = useState("dashboard");
   const [masterTab, setMasterTab] = useState("products");
   const [showPrintModal, setShowPrintModal] = useState(false);
@@ -76,10 +78,13 @@ function Dashboard() {
   const [isProductSheetOpen, setIsProductSheetOpen] = useState(false);
   const [isVendorSheetOpen, setIsVendorSheetOpen] = useState(false);
   const [isTransactionSheetOpen, setIsTransactionSheetOpen] = useState(false);
+  const [isCategorySheetOpen, setIsCategorySheetOpen] = useState(false);
+  const [isManufacturingSheetOpen, setIsManufacturingSheetOpen] = useState(false);
   
   // Edit states
   const [editingProduct, setEditingProduct] = useState(null);
   const [editingVendor, setEditingVendor] = useState(null);
+  const [editingCategory, setEditingCategory] = useState(null);
   
   // Form data
   const [productForm, setProductForm] = useState({ product_name: "", category: "" });
@@ -89,8 +94,23 @@ function Dashboard() {
     vendor_id: "",
     transaction_type: "in",
     quantity: 0,
-    notes: ""
+    notes: "",
+    driver_name: "",
+    driver_contact: "",
+    vehicle_number: ""
   });
+  const [categoryForm, setCategoryForm] = useState({ name: "", description: "" });
+  
+  // Manufacturing state
+  const [manufacturingBatches, setManufacturingBatches] = useState([]);
+  const [manufacturingForm, setManufacturingForm] = useState({
+    inputs: [],
+    output_product_id: "",
+    output_quantity: 0,
+    process_loss: 0,
+    process_loss_notes: ""
+  });
+  const [inputItems, setInputItems] = useState([{ product_id: "", quantity: 0 }]);
   
   // Report filters
   const [reportFilters, setReportFilters] = useState({
