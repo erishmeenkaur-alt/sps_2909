@@ -1884,6 +1884,32 @@ function Dashboard() {
                               <span className="text-stone-400">-</span>
                             )}
                           </TableCell>
+                          <TableCell className="text-right">
+                            {hasPermission('manager') && (
+                              <Button
+                                onClick={() => {
+                                  setManufacturingForm({
+                                    inputs: batch.inputs || [],
+                                    output_product_id: batch.output_product_id,
+                                    output_quantity: batch.output_quantity,
+                                    process_loss: batch.process_loss || 0,
+                                    process_loss_notes: batch.process_loss_notes || ""
+                                  });
+                                  setInputItems(batch.inputs?.map(inp => ({
+                                    product_id: inp.product_id,
+                                    quantity: inp.quantity
+                                  })) || [{ product_id: "", quantity: 0 }]);
+                                  setIsManufacturingSheetOpen(true);
+                                }}
+                                variant="ghost"
+                                size="sm"
+                                className="text-blue-600 hover:text-blue-700"
+                                data-testid={`edit-batch-${batch.id}`}
+                              >
+                                <Edit2 className="w-4 h-4" />
+                              </Button>
+                            )}
+                          </TableCell>
                         </TableRow>
                       ))
                     )}
