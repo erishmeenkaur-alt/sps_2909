@@ -249,6 +249,41 @@ class OpeningStockUpdate(BaseModel):
     quantity: float = Field(ge=0)
 
 
+# Manufacturing/Processing Models
+class ManufacturingInput(BaseModel):
+    product_id: str
+    product_name: str
+    quantity: float  # quantity used
+
+class ManufacturingBatch(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    batch_number: str
+    warehouse: str
+    # Input materials
+    inputs: List[ManufacturingInput]
+    # Output product
+    output_product_id: str
+    output_product_name: str
+    output_quantity: float
+    # Process loss/shortage
+    process_loss: float = 0.0
+    process_loss_notes: Optional[str] = None
+    # Metadata
+    batch_date: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    status: str = "completed"  # pending, completed, cancelled
+    created_by: str
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class ManufacturingBatchCreate(BaseModel):
+    inputs: List[dict]  # [{product_id, quantity}]
+    output_product_id: str
+    output_quantity: float
+    process_loss: float = 0.0
+    process_loss_notes: Optional[str] = None
+
+
 # ========== AUTH HELPERS ==========
 
 def hash_password(password: str) -> str:
