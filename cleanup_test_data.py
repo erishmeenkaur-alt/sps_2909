@@ -1,6 +1,6 @@
 import requests
 
-BASE_URL = "https://inventory-pro-143.preview.emergentagent.com/api"
+BASE_URL = "https://supplytrack-4.preview.emergentagent.com/api"
 
 def cleanup_all_data():
     print("🧹 Cleaning up test data...")

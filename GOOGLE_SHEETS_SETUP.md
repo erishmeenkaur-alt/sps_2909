@@ -37,7 +37,7 @@
 4. Name it: `inventory-management`
 5. Add Authorized redirect URIs:
    ```
-   https://inventory-pro-143.preview.emergentagent.com/api/oauth/sheets/callback
+   https://supplytrack-4.preview.emergentagent.com/api/oauth/sheets/callback
    ```
 6. Click **Create**
 7. **IMPORTANT**: Copy the **Client ID** and **Client Secret**
@@ -90,7 +90,7 @@
 
 **Error: "Invalid redirect URI"**
 - Ensure the redirect URI in Google Cloud Console exactly matches your app URL
-- Format: `https://inventory-pro-143.preview.emergentagent.com/api/oauth/sheets/callback`
+- Format: `https://supplytrack-4.preview.emergentagent.com/api/oauth/sheets/callback`
 
 **Error: "Access denied"**
 - Make sure you've added your email to Test users in OAuth consent screen

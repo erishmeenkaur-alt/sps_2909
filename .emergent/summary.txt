@@ -1,117 +1,123 @@
-<analysis>**original_problem_statement:**
-The user wants to build an inventory management system with the following features:
-1.  **Product Entry**: A form to enter product details like name, vendor, category (millets, flours, grains, etc.), and in-stock quantity.
-2.  **Inventory View**: A tabular display of products with columns: Product Name, Category, Vendor, In Stock, Out Stock, and Current Stock (In Stock - Out Stock) with the current date.
-3.  **Excel Export**: A download button to export the current stock details as an  file named .
-4.  **Dashboard & Reports**: A dashboard to show product status, low stock alerts, and a reports tab.
-5.  **Master Lists**: Ability to add/delete products and vendors from master lists.
-6.  **Transactions**: A tab to manage 'in' and 'out' stock transactions with date and time.
-7.  **Historical Reports**: Generate reports to see transaction history, sortable by product, vendor, and date.
-8.  **Units**: All stock units should be in 'kg'.
-9.  **Stock Logic**:
-    *   Current stock cannot be negative. An error should be shown if an out-of-stock entry makes the stock negative.
-    *   Low stock alert threshold is 500 kg.
-10. **Multi-User & Auth**:
-    *   An admin user who can create multiple users with different access levels (Admin, Manager, Viewer).
-    *   Admin:  / .
-11. **Google Sheets Backup**:
-    *   Automatic backup to Google Sheets every 12 hours.
-    *   Manual backup option configurable by the admin.
-    *   Use Emergent's managed Google OAuth for integration.
-12. **Warehouse Management**:
-    *   Support for multiple warehouses.
-    *   Users log into a specific warehouse, selected on the login page.
-    *   Admin can create new warehouses and assign users to them.
-    *   Users (non-admin) can only see the warehouse option at login and cannot change it afterward.
-    *   Reports should be filterable by warehouse.
-13. **UI/UX**:
-    *   Add company logo ('Aman's Logo.jpeg') and name ('SPS GROUPS') to the login page.
-    *   Delete option should not be visible to non-admin users.
-14. **Printing**:
-    *   A print option for stock reports on a provided letterhead ().
+<analysis>original_problem_statement:
+The user wants to build an inventory management system. The initial phase is complete.
+
+**The user has requested the following five new features:**
+1.  **Admin Warehouse Reset Feature (Secure)**: An admin-only button to reset all transactions for a specific warehouse. It requires password re-entry for confirmation.
+2.  **Enhanced Logistics Tracking**: Add mandatory fields (, , ) to the 'Add Stock' and 'Out Stock' forms.
+3.  **Multilingual Support**: Add a language selector on the login page with options for English (Default), Hindi, and Punjabi. The UI text should update based on the selection.
+4.  **Master Data: Product Categories**: An admin-only 'Category Master' section to create/manage product categories. The product creation form should use these categories in a dropdown.
+5.  **Manufacturing/Processing Module**: A new Manufacturing tab to process raw materials into finished goods. This should deduct input ingredients from stock, add the finished product to stock, and track any Process Loss.
+
+**PRODUCT REQUIREMENTS:**
+- All five features mentioned above are P0.
+- The user has approved the agent's assumptions:
+    - Reset will delete all transactions for a warehouse.
+    - Logistics fields will be mandatory and visible in reports.
+    - Manual translations for Hindi/Punjabi will be used.
+    - Existing categories will be migrated to the Category Master.
+    - Finished goods will be selected from the existing product list.
 
 **User's preferred language**: English
 
 **what currently exists?**
-A full-stack inventory management application has been built using a FastAPI backend, React frontend, and MongoDB database.
+A full-stack inventory management application with a FastAPI backend, React frontend, and MongoDB. The application supports multi-user authentication (Admin, Manager, Viewer), multi-warehouse management, and includes features for inventory tracking, product/vendor masters, transaction logging, reporting, and printing (stock reports and delivery challans).
 
-The application includes:
-- **Authentication**: A complete multi-user authentication system with three roles (Admin, Manager, Viewer) using JWT. The login page is branded with the company logo and name and includes a warehouse selection dropdown.
-- **Backend**: The FastAPI backend provides APIs for managing products, vendors, transactions, users, and warehouses. It also includes a scheduler () for automatic Google Sheets backups.
-- **Frontend**: A React frontend with a tab-based interface:
-    - **Dashboard**: Displays key stats (total products, stock levels, alerts).
-    - **Inventory**: Shows current stock and allows printing.
-    - **Products/Vendors**: Master lists for managing products and vendors.
-    - **Transactions**: Logs all stock movements.
-    - **Reports**: Provides filtered and sortable transaction history.
-    - **User Management (Admin-only)**: UI for creating/editing users and assigning roles/warehouses.
-    - **Warehouse Management (Admin-only)**: UI for creating/editing warehouses.
-    - **Backup Settings (Admin-only)**: UI for managing Google Sheets backup settings.
-- **Integrations**: Google Sheets API is integrated for data backup.
+Backend models and API endpoints for all five new features (Warehouse Reset, Logistics, Category Master, Manufacturing) have been created. The frontend has been updated to include a language provider () and a language selector has been added to the login page, which is working for English and Hindi.
 
 **Last working item**:
--   **Last item agent was working**: The agent just completed the initial implementation of the frontend for multi-warehouse support and the print functionality. This involved creating  and  components, and heavily modifying , , and  to integrate warehouse selection at login, display the current warehouse, and add a new Warehouse Management tab for admins.
--   **Status**: USER VERIFICATION PENDING
--   **Agent Testing Done**: N (Agent only took a screenshot of the login page and has not logged in to test the new functionality).
--   **Which testing method agent to use?**: both. The agent should first log in as the admin () and manually verify the new features (Warehouse Management tab, user assignment, print button). Afterward, the testing agent should be used to perform comprehensive end-to-end testing of all user roles and warehouse-related functionality.
+-   **Last item agent was working**: Implementing five new major features requested by the user. The agent has completed the backend setup (models and APIs) for all features and has just started the frontend implementation by adding a language selector to the login page.
+-   **Status**: IN PROGRESS
+-   **Agent Testing Done**: Y (Only for the language selector on the login page via screenshot)
+-   **Which testing method agent to use?**: both. The agent needs to build the frontend for the new features and then test the full end-to-end flow. Manual testing of each feature followed by a comprehensive testing agent run is recommended.
 -   **User Testing Done**: N
 
 **All Pending/In progress Issue list**:
--   **Issue 1**: Full application flow with warehouse context is untested. (Priority: P0)
+-   **Issue 1**: Frontend implementation for new features is incomplete. (Priority: P0)
 
 **Issues Detail**:
 -   **Issue 1**:
-    -   **Attempted fixes**: The agent implemented the code for warehouse management and updated the UI. However, they only verified that the login page renders with a warehouse dropdown. They did not proceed to log in and test if the selected warehouse context is passed to the dashboard and if all subsequent API calls (fetching inventory, creating products, etc.) are correctly filtered by that warehouse. The new admin tabs () and print functionality are also completely untested.
+    -   **Attempted fixes**: The backend has been fully implemented for the five new features. The frontend has only been touched to add the language selector on the login page.
     -   **Next debug checklist**:
-        1.  Log in as admin user  /  and select a warehouse.
-        2.  Verify the header in the  correctly displays the selected warehouse.
-        3.  Navigate to the  tab and try to add/edit a warehouse.
-        4.  Navigate to the  tab and verify that warehouses can be assigned to users.
-        5.  Navigate to the  tab. Verify the data shown is for the selected warehouse only.
-        6.  Click the Print button and check the browser console for errors and verify the print preview appears.
-        7.  Log out and log in as a non-admin user to confirm they can only see their assigned warehouses and that admin tabs are hidden.
-    -   **Why fix this issue and what will be achieved with the fix?**: This is a critical part of the user's latest request. Fixing it will ensure the multi-warehouse functionality works end-to-end as specified.
-    -   **Status**: TESTING PENDING
+        1.  Implement the frontend for the remaining four features: Warehouse Reset, Logistics Tracking, Category Master, and the Manufacturing Module.
+        2.  Integrate the new APIs into the frontend components.
+        3.  Ensure all new UI elements are correctly wired and functional.
+        4.  Translate the rest of the application's UI into Hindi and Punjabi.
+    -   **Why fix this issue and what will be achieved with the fix?**: Completing the frontend will deliver the five critical features requested by the user.
+    -   **Status**: IN PROGRESS
     -   **Is recurring issue?**: N
     -   **Should Test frontend/backend/both after fix?**: both
     -   **Blocked on other issue**: None
 
 **In progress Task List**:
--   **Task 1**: Complete and verify warehouse management and print functionality. (Priority: P0)
+-   **Task 1**: Complete Frontend for Warehouse Reset Feature (Priority: P0)
+-   **Task 2**: Complete Frontend for Enhanced Logistics Tracking (Priority: P0)
+-   **Task 3**: Complete Frontend for Product Category Master (Priority: P0)
+-   **Task 4**: Complete Frontend for Manufacturing Module (Priority: P0)
+-   **Task 5**: Complete Multilingual Support for the entire application (Priority: P1)
 
 **Task Detail**:
--   **Task 1**:
-    -   **Where to resume**: The agent needs to log into the application and test all the new features implemented in the last session. The code is written, but its functionality is unverified.
-    -   **What will be achieved with this?**: This will complete the core requirements from the user's latest two messages, providing role-based access control tied to specific warehouses and a printing feature.
-    -   **Status**: IN PROGRESS
+-   **Task 1: Complete Frontend for Warehouse Reset Feature**
+    -   **Where to resume**: In , add a Reset Transactions button within the Warehouses Master section, visible only to admins. This button should trigger a modal requiring password confirmation before calling the  endpoint.
+    -   **What will be achieved with this?**: Fulfills the user requirement for a secure warehouse reset feature.
+    -   **Status**: NOT STARTED (Frontend only)
     -   **Should Test frontend/backend/both after fix?**: both
+    -   **Blocked on something**: None
+
+-   **Task 2: Complete Frontend for Enhanced Logistics Tracking**
+    -   **Where to resume**: In , modify the Add Stock and Out Stock transaction forms to include mandatory fields for , , and . Pass these fields to the  endpoint.
+    -   **What will be achieved with this?**: Captures critical logistics data for stock movements.
+    -   **Status**: NOT STARTED (Frontend only)
+    -   **Should Test frontend/backend/both after fix?**: both
+    -   **Blocked on something**: None
+
+-   **Task 3: Complete Frontend for Product Category Master**
+    -   **Where to resume**: In , create a new Category Master sub-tab within the Master Data tab for admins to manage categories. Update the Add Product form to use a dropdown for categories populated from the  endpoint.
+    -   **What will be achieved with this?**: Allows admins to dynamically manage product categories.
+    -   **Status**: NOT STARTED (Frontend only)
+    -   **Should Test frontend/backend/both after fix?**: both
+    -   **Blocked on something**: None
+
+-   **Task 4: Complete Frontend for Manufacturing Module**
+    -   **Where to resume**: Create a new Manufacturing tab in . This UI needs to allow selection of multiple input products, specify quantities, select a finished good, record process loss, and submit to the  endpoint.
+    -   **What will be achieved with this?**: Implements the product conversion and processing workflow.
+    -   **Status**: NOT STARTED (Frontend only)
+    -   **Should Test frontend/backend/both after fix?**: both
+    -   **Blocked on something**: None
+
+-   **Task 5: Complete Multilingual Support**
+    -   **Where to resume**: In , add translations for all UI labels, buttons, and placeholders for Hindi and Punjabi. Wrap all UI text in  and other components with the translation function from the .
+    -   **What will be achieved with this?**: Makes the application fully usable in English, Hindi, and Punjabi.
+    -   **Status**: IN PROGRESS
+    -   **Should Test frontend/backend/both after fix?**: Frontend
     -   **Blocked on something**: None
 
 **Upcoming and Future Tasks**
 -   **Future Tasks**:
-    -   **Task 1 (P1)**: Implement the print functionality to use the actual letterhead content provided by the user in the  file. The  component exists but its current implementation is a basic print of the table, not a formatted document.
+    -   Refactor  into smaller, manageable components.
 
 **Completed work in this session**
--   Initial Inventory/Product/Vendor CRUD application built.
--   Dashboard created with statistical cards and charts.
--   Excel export functionality for inventory reports.
--   Multi-user authentication system implemented with JWT (Admin, Manager, Viewer roles).
--   Role-based access control (RBAC) to hide/show UI elements (e.g., delete buttons).
--   Backend and frontend for Google Sheets backup (manual & scheduled) implemented.
--   Login page updated with SPS GROUPS branding and company logo.
--   Low stock alert threshold updated to 500 kg.
--   Backend support for multi-warehouse architecture implemented.
--   Frontend UI updated to support warehouse selection at login and role-based warehouse management.
+-   **Warehouse Management Refactor**:
+    -   Moved Warehouse Management from a separate tab into a sub-tab under Master Data.
+    -   Updated product creation to no longer require a warehouse selection (it now uses the admin's session warehouse).
+    -   Ensured all data views (inventory, products, transactions) are filtered by the warehouse selected at login.
+-   **Challan (Delivery Note) Feature**:
+    -   Created a Print Challan option for Out stock transactions.
+    -   Implemented a challan modal with a FROM dropdown of all warehouses and a blank TO section for manual entry.
+    -   Added support for creating a single challan from multiple Out stock transactions.
+-   **Opening Stock Feature**:
+    -   Added functionality to set and view Opening Stock for each product in each warehouse.
+    -   Updated inventory calculations to include opening stock.
+-   **Deployment Readiness**:
+    -   Addressed critical deployment blockers by moving hardcoded admin credentials to  variables and configuring CORS policies.
+    -   Added basic pagination to  and  endpoints to prevent performance issues.
+-   **Bug Fix**: Fixed a crash in the User Management section when creating a new user.
 
 **Earlier issues found/mentioned but not fixed**
--   **Issue 1**: The print functionality () was created, but it does not incorporate the user-provided letterhead from the  file. The agent extracted the text from the docx file but never used it.
-    -   **Debug checklist**:
-        1.  Review .
-        2.  Modify the component to include the header/footer/styling from the letterhead. This may require hardcoding the extracted text or using a library to render HTML in a specific format for printing.
-        3.  Ensure the  call targets the correctly styled component.
-    -   **Why to solve this issue and what will be achieved with this?**: To fulfill the user's explicit requirement of printing stock reports on their company letterhead.
+-   **Issue 1**: The  file is a monolith (over 1300 lines) and is very difficult to maintain.
+    -   **Debug checklist**: Break down the component by splitting each tab's content (, , , etc.) into its own separate component file.
+    -   **Why to solve this issue and what will be achieved with this?**: To improve code maintainability, reduce complexity, and make future development easier.
     -   **Should Test frontend/backend/both after fix?**: Frontend
-    -   **Is recurring issue?**: N
+    -   **Is recurring issue?**: Y
 
 **Known issue recurrence from previous fork**
 -   None.
@@ -120,79 +126,60 @@ The application includes:
 
 
 **Key Technical Concepts**
--   **Backend**: FastAPI, MongoDB (via ), JWT for authentication (, ),  for scheduled jobs (Google Sheets backup),  for Excel export.
--   **Frontend**: React,  for API calls,  for routing,  for toasts,  for icons, and Shadcn/UI components.
--   **Authentication**: Role-based access control (Admin, Manager, Viewer) with JWT.
--   **Database**: MongoDB used for storing all application data.
--   **Integrations**: Google APIs (, ) for Google Sheets integration.
+-   **Backend**: FastAPI, MongoDB, JWT, , . New endpoints for Categories, Manufacturing, and Warehouse Reset.
+-   **Frontend**: React, , , Shadcn/UI. Newly added  for managing application-wide language state.
+-   **Multilingual Support**: Using a  object and React Context to provide translations.
 
 **key DB schema**
 -   **products**: 
--   **vendors**: 
--   **transactions**: 
+-   **transactions**:  (New logistics fields)
+-   **categories**:  (New collection)
+-   **manufacturing_processes**:  (New collection)
 -   **users**: 
 -   **warehouses**: 
 
 **changes in tech stack**
--   None. Standard stack was used, but several Python libraries were added to  to support new features:
-    -   , ,  for Google Sheets.
-    -    for background tasks.
-    -    for Excel export.
-    -    for reading the letterhead file.
+-   None.
 
 **All files of reference**
--   : Modified extensively to add endpoints for warehouses, user management, updated transaction logic, and Google Sheets backup.
--   : Majorly refactored. This is a large monolithic component that now handles rendering all tabs, managing state for inventory, products, transactions, reports, users, and warehouses, and includes role-based logic.
--   : Updated to include the company logo, branding, and a warehouse selection dropdown.
--   : Updated to implement client-side routing with .
--   : Created and updated to include warehouse assignment for users.
--   : Newly created for admins to manage warehouses.
--   : Newly created to handle the print functionality.
--   : A crucial document created to guide the user through setting up Google OAuth credentials required for the backup feature.
+-   : Heavily modified to add new models and API endpoints for all five new features.
+-   : Heavily modified to add multi-select for challans, opening stock UI, and will need significant updates for the new features.
+-   : Updated to include the new language selector.
+-   : Updated to wrap the application in the new .
+-   : Newly created for multilingual text.
+-   : Newly created to manage language state.
+-   : Updated to handle warehouse dropdowns and multiple transactions.
 
 **Areas that need refactoring**
--   The  file is a monolith (over 1000 lines). It contains the logic and UI for almost all features (Inventory, Products, Vendors, Transactions, Reports, etc.). This makes it extremely difficult to maintain and debug. It should be broken down into smaller, self-contained components for each tab.
+-    is a large monolithic component that urgently needs to be broken down into smaller, feature-specific components.
 
 **key api endpoints**
--    (POST): User login.
--    (GET): Get current user details.
--    (GET, POST): Manage users.
--    (GET, POST): Manage warehouses.
--    (GET, POST): Manage products.
--    (GET, POST): Manage vendors.
--    (GET): Get current inventory status, filterable by warehouse.
--    (GET, POST): Manage stock transactions.
--    (GET): Get filtered transaction reports.
--    (POST): Trigger a manual Google Sheets backup.
+-    (GET, POST): Manage product categories.
+-    (POST): Reset all transactions for a warehouse.
+-    (GET, POST): Manage manufacturing processes.
+-    (POST): Updated to accept new logistics fields.
 
 **Critical Info for New Agent**
--   The application now has a multi-warehouse architecture. All data fetching on the frontend must consider the currently logged-in warehouse context, which is set at login.
--   The user must configure Google OAuth credentials for the Google Sheets backup to work. Instructions are in . You must not proceed with backup testing without these credentials.
--   The  component is very large and complex. Be cautious when editing it. Future work should prioritize refactoring it into smaller components.
--   User roles (Admin, Manager, Viewer) dictate what actions a user can perform. The frontend has conditional rendering based on  and  checks.
+-   You are in the middle of a large multi-feature implementation. The backend is complete, but the frontend is not. Prioritize implementing the frontend for the five new features.
+-   The application now uses a language context. All new UI text should be added to  and rendered using the translation hook to support multilingual functionality.
+-   The  component is extremely large. Be cautious when editing. The next major task after this feature set should be to refactor it.
 
 **documents and test reports created in this job**
 -   
 -   
 -   
--   
--   
--   
--   
 
 **Last 10 User Messages and any pending HUMAN messages**
-1.  **User**: Asks for warehouse selection at login, admin management of warehouses/user access, and a print option on a letterhead. (IN PROGRESS)
-2.  **Agent**: Implements backend changes for warehouse management. (DONE)
-3.  **Agent**: Implements frontend changes for warehouse selection at login. (DONE)
-4.  **Agent**: Creates a summary doc and asks to continue. (DONE)
-5.  **User**: Adds requirements: master data for warehouses for admin, assign warehouse to user, user cannot change warehouse after login, and reminds about the print option. (IN PROGRESS)
-6.  **Agent**: Implements frontend components  and  and integrates them into the dashboard. (DONE)
-7.  **Agent**: Tests the login page via screenshot and confirms the warehouse dropdown is visible. (DONE)
-8.  **Agent**: Declares success and provides a summary. (DONE - PREMATURELY)
-9.  **User**: No pending messages. The last action was the agent finishing.
+1.  **User**: Asks for five new features: Warehouse Reset, Logistics Tracking, Multilingual Support, Category Master, and a Manufacturing Module. (IN PROGRESS)
+2.  **Agent**: Asks clarifying questions about the new features. (DONE)
+3.  **User**: Confirms the agent's assumptions and says ok to proceed. (DONE)
+4.  **Agent**: Starts implementation. (DONE)
+5.  ... (Agent implements backend and partial frontend) ...
+6.  **Agent**: Shows user the working language selector on the login page in English and Hindi. (DONE)
+7.  No pending user messages.
 
 **Project Health Check:**
--   **Broken**: The functionality of the entire authenticated part of the application is unknown after the recent major changes. The print feature is incomplete as it doesn't use the user's letterhead.
+-   **Broken**: The four new features (Warehouse Reset, Logistics, Category Master, Manufacturing) are not usable as their frontend is not built. The multilingual feature is only partially implemented (login page only).
 -   **Mocked**: None.
 
 **3rd Party Integrations**
@@ -200,14 +187,18 @@ The application includes:
 -   **Emergent-managed Google Auth**: Used for Google sign-in.
 
 **Testing status**
--   **Testing agent used after significant changes**: NO (Not for the latest authentication and warehouse features).
+-   **Testing agent used after significant changes**: YES (Used before the latest batch of five features was started).
 -   **Troubleshoot agent used after agent stuck in loop**: NO.
 -   **Test files created**: None.
--   **Known regressions**: Unknown, as no testing was performed after the last set of major changes.
+-   **Known regressions**: None known, but the new features are untested.
 
 **Credentials to test flow:**
--   **Admin**:  / 
+-   **Admin**:  /  (Note: Password is now set via the  environment variable).
 
 **What agent forgot to execute**
--   The agent forgot to log in and test the application after implementing the warehouse selection on the login page. All features inside the authenticated app are untested with the new warehouse context.
--   The agent did not fully implement the print on letterhead feature. A  component was created, but it only performs a standard browser print of the table, without incorporating the user's specified letterhead design from the provided  file.</analysis>
+-   The agent has only partially implemented the user's latest request. The frontend implementation for the following is still required:
+    -   Warehouse Reset button and modal.
+    -   Logistics fields in transaction forms.
+    -   Category Master UI.
+    -   Manufacturing module tab and UI.
+    -   Translation for the entire application beyond the login page.</analysis>
