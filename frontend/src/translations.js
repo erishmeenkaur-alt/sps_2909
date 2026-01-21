@@ -119,6 +119,8 @@ export const translations = {
       resetConfirm: "Are you sure you want to reset all transactions for this warehouse? This action cannot be undone.",
       enterPassword: "Enter Admin Password",
       verify: "Verify & Reset",
+      auditLogs: "User Activity Logs",
+      localBackup: "Local Backup & Restore",
     },
     // Common
     common: {
@@ -143,6 +145,7 @@ export const translations = {
     // Login Page
     login: {
       title: "साइन इन करें",
+      forgotPassword: "पासवर्ड भूल गए?",
       subtitle: "सिस्टम तक पहुंचने के लिए अपनी साख दर्ज करें",
       email: "ईमेल / उपयोगकर्ता नाम",
       password: "पासवर्ड",
