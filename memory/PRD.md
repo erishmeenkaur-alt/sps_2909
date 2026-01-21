@@ -1,141 +1,143 @@
 # SPS GROUPS - Inventory Management System PRD
 
 ## Original Problem Statement
-Build an inventory management system for SPS GROUPS with:
-- Product entry with name, vendor, category (millets, flours, grains), in-stock quantity
-- Inventory view with columns: Product Name, Category, Vendor, In Stock, Out Stock, Current Stock
-- Excel export functionality (`stock_{current_date}.xlsx`)
-- Dashboard with product status and low stock alerts
-- Master lists for products and vendors (add/delete)
-- Transactions tab for 'in' and 'out' stock movements with date/time
-- Historical reports sortable by product, vendor, date
-- All stock units in 'kg'
-- Current stock cannot be negative (error on negative out-stock)
-- Low stock alert threshold: 500 kg
-- Multi-user auth with roles: Admin, Manager, Viewer
-- Admin credentials: `pawandeep` / `Rasleen@123`
-- Google Sheets backup (auto every 12 hours + manual)
-- Multi-warehouse support with user-warehouse assignments
-- Company branding: Logo + "SPS GROUPS" on login
-- Print stock reports on letterhead
+Build a comprehensive inventory management system for SPS Groups with multi-warehouse support, user roles, product/vendor masters, transaction logging, and reporting. Extended with five major features: Warehouse Reset, Logistics Tracking, Multilingual Support, Category Master, and Manufacturing Module.
 
-## Recent Changes (Jan 19, 2026)
+## Product Requirements
 
-### Delivery Challan Feature (NEW)
-- **Challan print option for Out-Stock items** in Transactions tab
-- "Challan" button visible for all Out-stock transactions
-- Input form for: Receiver Name, Phone, Delivery Address, Vehicle Number, Driver Name
-- Professional challan with letterhead design
-- Includes: Challan No, Date, Warehouse, Receiver/Transport details, Item table, Signatures
+### Core Features (P0 - Complete)
+1. **Multi-user Authentication** - Admin, Manager, Viewer roles with warehouse assignment
+2. **Multi-warehouse Management** - Create, manage, and switch between warehouses
+3. **Product & Vendor Masters** - CRUD operations for products and vendors
+4. **Transaction Logging** - Stock In/Out with full audit trail
+5. **Inventory Tracking** - Real-time stock levels with opening stock support
+6. **Reporting** - Filterable transaction reports with Excel export
+7. **Challan Printing** - Delivery notes for Out stock transactions
 
-### Warehouse Management Updates
-- **Removed separate Warehouses tab** - Warehouse management moved into Master Data as sub-tab
-- **Warehouse filtering by session** - Admin/User sees only data for their selected warehouse at login
-- **Product creation simplified** - No warehouse field in product form (auto-assigned to login warehouse)
-- **Role-based Warehouse access** - Only admin can see "Warehouses Master" sub-tab in Master Data
+### New Features (P0 - Complete as of Jan 21, 2026)
+1. **Admin Warehouse Reset** - Secure password-protected transaction reset
+2. **Enhanced Logistics Tracking** - Driver Name, Contact Number, Vehicle Number (mandatory fields)
+3. **Multilingual Support** - English, Hindi (हिंदी), Punjabi (ਪੰਜਾਬੀ)
+4. **Product Category Master** - Admin-only category management with Active/Inactive status
+5. **Manufacturing Module** - Raw material to finished goods conversion with process loss tracking
 
 ## Tech Stack
-- **Backend**: FastAPI (Python) + MongoDB
 - **Frontend**: React + Shadcn/UI + TailwindCSS
-- **Authentication**: JWT sessions with cookies
+- **Backend**: FastAPI (Python)
 - **Database**: MongoDB
+- **Auth**: JWT with session cookies
+- **Integrations**: Google Sheets API (backup), Google Auth
 
-## Core Features - Status
-
-### ✅ COMPLETED
-1. **Authentication System** (100%)
-   - JWT-based login with session cookies
-   - Multi-user support (Admin, Manager, Viewer roles)
-   - Role-based access control (RBAC)
-   - Warehouse selection at login
-   - Google OAuth integration via Emergent Auth
-
-2. **Dashboard** (100%)
-   - Stats cards: Total Products, Total Stock, Low Stock Alerts, Out of Stock
-   - Low stock alerts section (threshold: 500 kg)
-   - Current warehouse context display
-   - Data filtered by login warehouse
-
-3. **Master Data** (100%)
-   - Products CRUD (name, category) - warehouse auto-assigned
-   - Vendors CRUD (name, contact, phone)
-   - **Warehouses CRUD (Admin only)** - moved to sub-tab
-   - Categories: Millets, Flours, Grains, Pulses
-
-4. **Inventory Management** (100%)
-   - Real-time inventory view filtered by login warehouse
-   - In Stock, Out Stock, Current Stock calculations
-   - Status badges: Normal, Low Stock, Out of Stock
-   - Print Stock button
-   - Download Excel button
-
-5. **Transactions** (100%)
-   - Stock In/Out transactions
-   - Transaction history filtered by warehouse
-   - Negative stock prevention
-
-6. **Reports** (100%)
-   - Filterable by date range, product, vendor
-   - Transaction history filtered by warehouse
-
-7. **Multi-Warehouse** (100%)
-   - Warehouse master data management (Admin only - inside Master Data)
-   - User-warehouse assignment
-   - Warehouse-specific data filtering at login
-   - No cross-warehouse data visibility
-
-8. **User Management** (100%)
-   - Admin can create/edit/delete users
-   - Role assignment (Admin, Manager, Viewer)
-   - Warehouse access assignment
-
-9. **UI/Branding** (100%)
-   - Company logo on login page
-   - "SPS GROUPS" branding
-   - Professional design with Shadcn/UI
-
-### 📋 BACKLOG
-1. **Print on Letterhead** (P1)
-   - Current: Basic browser print
-   - Needed: Use provided `LetterHead.docx` design
-
-2. **Google Sheets Backup** (P1)
-   - Backend code complete
-   - Requires user to configure Google OAuth credentials
-   - See `/app/GOOGLE_SHEETS_SETUP.md` for setup instructions
-
-3. **Refactoring** (P2)
-   - `Dashboard.js` is 1000+ lines - should be split into smaller components
+## User Roles
+| Role | Permissions |
+|------|-------------|
+| Admin | Full access: Users, Warehouses, Categories, Reset, All CRUD |
+| Manager | Transactions, Products, Vendors, Manufacturing, Reports |
+| Viewer | Read-only: Dashboard, Inventory, Reports |
 
 ## Key API Endpoints
-- `POST /api/auth/login` - Login with warehouse
-- `GET /api/auth/me` - Get current user
-- `GET /api/auth/user-warehouses/{email}` - Get user's warehouses
-- `POST /api/admin/warehouses` - Create warehouse (Admin)
-- `GET/POST /api/users` - User management
-- `GET/POST /api/products` - Product CRUD (filtered by session warehouse)
-- `GET/POST /api/vendors` - Vendor CRUD
-- `GET/POST /api/transactions` - Transaction management (filtered by warehouse)
-- `GET /api/inventory` - Current inventory status (filtered by warehouse)
+- `/api/auth/login` - User authentication with warehouse selection
+- `/api/categories` - Category Master CRUD
+- `/api/manufacturing/batch` - Create manufacturing batch
+- `/api/manufacturing/batches` - List manufacturing history
+- `/api/admin/warehouses/{warehouse}/reset` - Reset warehouse transactions (password required)
+- `/api/transactions` - Enhanced with logistics fields
 
-## Database Collections
-- `users` - User accounts
-- `user_sessions` - Active sessions with current_warehouse
-- `user_warehouses` - User-warehouse assignments
-- `warehouses` - Warehouse master data
-- `products` - Product master data (with warehouse field)
-- `vendors` - Vendor master data
-- `transactions` - Stock movements
+## Data Models
+
+### Products
+```json
+{
+  "id": "string",
+  "product_name": "string",
+  "category": "string",
+  "opening_stock": {"warehouse_name": quantity},
+  "warehouse": "string"
+}
+```
+
+### Transactions
+```json
+{
+  "id": "string",
+  "product_id": "string",
+  "vendor_id": "string",
+  "transaction_type": "in|out",
+  "quantity": "number",
+  "driver_name": "string",
+  "driver_contact": "string",
+  "vehicle_number": "string",
+  "notes": "string"
+}
+```
+
+### Categories
+```json
+{
+  "id": "string",
+  "name": "string",
+  "description": "string",
+  "is_active": "boolean"
+}
+```
+
+### Manufacturing Batches
+```json
+{
+  "id": "string",
+  "batch_number": "string",
+  "inputs": [{"product_id": "string", "quantity": "number"}],
+  "output_product_id": "string",
+  "output_quantity": "number",
+  "process_loss": "number",
+  "process_loss_notes": "string",
+  "batch_date": "datetime"
+}
+```
+
+## What's Been Implemented
+
+### January 21, 2026
+- ✅ **Warehouse Reset Feature** - Password-protected modal, admin verification
+- ✅ **Logistics Tracking** - Mandatory Driver Name, Contact, Vehicle Number fields
+- ✅ **Multilingual Support** - EN/HI/PA translations on login and dashboard
+- ✅ **Category Master** - Admin CRUD with status management
+- ✅ **Manufacturing Module** - Batch creation, process loss tracking, inventory deductions
+- ✅ **Dashboard Language Selector** - Change language without re-login
+- ✅ **Bug Fix** - MongoDB ObjectId serialization in manufacturing endpoint
+
+### Previous Sessions
+- ✅ Multi-warehouse management refactor
+- ✅ Challan printing with multi-transaction support
+- ✅ Opening stock feature
+- ✅ Deployment readiness (CORS, env variables)
+- ✅ Pagination for performance
+- ✅ User creation bug fix
+
+## Prioritized Backlog
+
+### P1 (Nice to Have)
+- [ ] Refactor Dashboard.js monolith (~1500+ lines) into smaller components
+- [ ] Add more dashboard analytics
+- [ ] Batch import/export for products
+
+### P2 (Future)
+- [ ] Mobile responsive optimization
+- [ ] Push notifications for low stock
+- [ ] Audit log viewer for admins
 
 ## Test Credentials
-- **Admin**: `pawandeep` / `Rasleen@123`
-- **Manager**: `spsinghandsons@gmail.com` (Google login)
-- **Viewer**: `er.ishmeenkaur@gmail.com` (Google login)
+- **Admin**: pawandeep / Rasleen@123
+- **Default Warehouse**: Main Warehouse
 
 ## Warehouses
 - Main Warehouse (Amritsar, Punjab)
 - Dal Mandi (1158 Kanak Mandi)
 - Galwali Gate (21 amritsar)
+- Chowk Frid (Amritsar)
+
+## Default Categories
+- Millets, Flours, Grains, Pulses, Oil, Spices, Finished Goods
 
 ## Last Updated
-January 19, 2026
+January 21, 2026
