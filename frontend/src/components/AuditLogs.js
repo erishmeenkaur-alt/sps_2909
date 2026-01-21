@@ -179,12 +179,12 @@ export const AuditLogs = () => {
             <div className="grid grid-cols-5 gap-4">
               <div>
                 <Label className="text-xs">User</Label>
-                <Select value={filters.user_id} onValueChange={(v) => setFilters({...filters, user_id: v})}>
+                <Select value={filters.user_id} onValueChange={(v) => setFilters({...filters, user_id: v === "all" ? "" : v})}>
                   <SelectTrigger className="mt-1">
                     <SelectValue placeholder="All Users" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">All Users</SelectItem>
+                    <SelectItem value="all">All Users</SelectItem>
                     {users.map((user) => (
                       <SelectItem key={user} value={user}>{user}</SelectItem>
                     ))}
@@ -193,12 +193,12 @@ export const AuditLogs = () => {
               </div>
               <div>
                 <Label className="text-xs">Action</Label>
-                <Select value={filters.action} onValueChange={(v) => setFilters({...filters, action: v})}>
+                <Select value={filters.action} onValueChange={(v) => setFilters({...filters, action: v === "all" ? "" : v})}>
                   <SelectTrigger className="mt-1">
                     <SelectValue placeholder="All Actions" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">All Actions</SelectItem>
+                    <SelectItem value="all">All Actions</SelectItem>
                     <SelectItem value="login">Login</SelectItem>
                     <SelectItem value="logout">Logout</SelectItem>
                     <SelectItem value="create">Create</SelectItem>
@@ -210,12 +210,12 @@ export const AuditLogs = () => {
               </div>
               <div>
                 <Label className="text-xs">Resource Type</Label>
-                <Select value={filters.resource_type} onValueChange={(v) => setFilters({...filters, resource_type: v})}>
+                <Select value={filters.resource_type} onValueChange={(v) => setFilters({...filters, resource_type: v === "all" ? "" : v})}>
                   <SelectTrigger className="mt-1">
                     <SelectValue placeholder="All Types" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">All Types</SelectItem>
+                    <SelectItem value="all">All Types</SelectItem>
                     <SelectItem value="session">Session</SelectItem>
                     <SelectItem value="product">Product</SelectItem>
                     <SelectItem value="transaction">Transaction</SelectItem>
