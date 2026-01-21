@@ -466,7 +466,7 @@ export const PrintChallan = ({ transactions = [], products = [], warehouse, onCl
         </div>
 
         {/* Signature Section */}
-        <div className="mt-8 pt-6 border-t-2 border-stone-300">
+        <div className="mt-8 pt-6 border-t-2 border-stone-300 signature-section">
           <div className="grid grid-cols-3 gap-8 text-sm text-stone-600">
             <div className="text-center">
               <p className="mb-12"><strong>Receiver's Signature</strong></p>
