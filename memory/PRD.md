@@ -1,7 +1,7 @@
 # SPS GROUPS - Inventory Management System PRD
 
 ## Original Problem Statement
-Build a comprehensive inventory management system for SPS Groups with multi-warehouse support, user roles, product/vendor masters, transaction logging, and reporting. Extended with five major features: Warehouse Reset, Logistics Tracking, Multilingual Support, Category Master, and Manufacturing Module.
+Build a comprehensive inventory management system for SPS Groups with multi-warehouse support, user roles, product/vendor masters, transaction logging, and reporting.
 
 ## Product Requirements
 
@@ -12,119 +12,157 @@ Build a comprehensive inventory management system for SPS Groups with multi-ware
 4. **Transaction Logging** - Stock In/Out with full audit trail
 5. **Inventory Tracking** - Real-time stock levels with opening stock support
 6. **Reporting** - Filterable transaction reports with Excel export
-7. **Challan Printing** - Delivery notes for Out stock transactions
+7. **Challan Printing** - Delivery notes for Out stock transactions (pagination fixed)
 
-### New Features (P0 - Complete as of Jan 21, 2026)
+### Phase 2 Features (P0 - Complete Jan 21, 2026)
 1. **Admin Warehouse Reset** - Secure password-protected transaction reset
-2. **Enhanced Logistics Tracking** - Driver Name, Contact Number, Vehicle Number (mandatory fields)
+2. **Enhanced Logistics Tracking** - Driver Name, Contact Number, Vehicle Number (mandatory)
 3. **Multilingual Support** - English, Hindi (हिंदी), Punjabi (ਪੰਜਾਬੀ)
-4. **Product Category Master** - Admin-only category management with Active/Inactive status
-5. **Manufacturing Module** - Raw material to finished goods conversion with process loss tracking
+4. **Product Category Master** - Admin-only category management
+5. **Manufacturing Module** - Raw material to finished goods conversion with process loss
+
+### Phase 3 Features (P0 - Complete Jan 21, 2026)
+1. **Forgot Password via Email** - Password reset with 6-digit code (15 min expiry)
+2. **User Activity Logs (Audit Trail)** - Login/logout, edits, all actions with 30-day retention
+3. **Local Backup & Restore** - MongoDB backup to local server storage
+4. **Manufacturing Edit** - Edit any batch with automatic inventory recalculation
+5. **Challan Printing Fix** - Proper pagination with header/footer repeat
+6. **Manufacturing DateTime** - Both date AND time tracked for batches
 
 ## Tech Stack
 - **Frontend**: React + Shadcn/UI + TailwindCSS
 - **Backend**: FastAPI (Python)
 - **Database**: MongoDB
 - **Auth**: JWT with session cookies
-- **Integrations**: Google Sheets API (backup), Google Auth
+- **Email**: Resend API (for password reset)
+- **Integrations**: Google Sheets API (cloud backup), Google Auth
 
 ## User Roles
 | Role | Permissions |
 |------|-------------|
-| Admin | Full access: Users, Warehouses, Categories, Reset, All CRUD |
-| Manager | Transactions, Products, Vendors, Manufacturing, Reports |
+| Admin | Full access: Users, Warehouses, Categories, Reset, Audit Logs, Backup/Restore |
+| Manager | Transactions, Products, Vendors, Manufacturing (create + edit), Reports |
 | Viewer | Read-only: Dashboard, Inventory, Reports |
 
+## Admin-Only Tabs
+- Users Management
+- Audit Logs (User Activity)
+- Backup (Local + Google Sheets)
+
 ## Key API Endpoints
-- `/api/auth/login` - User authentication with warehouse selection
-- `/api/categories` - Category Master CRUD
-- `/api/manufacturing/batch` - Create manufacturing batch
-- `/api/manufacturing/batches` - List manufacturing history
-- `/api/admin/warehouses/{warehouse}/reset` - Reset warehouse transactions (password required)
-- `/api/transactions` - Enhanced with logistics fields
+
+### Password Reset
+- `POST /api/auth/forgot-password` - Send reset code to email
+- `POST /api/auth/verify-reset-code` - Verify code and update password
+
+### Audit Logs
+- `GET /api/admin/audit-logs` - List logs with filters (user, action, resource_type, dates)
+- `GET /api/admin/audit-logs/users` - Get unique users for filtering
+- `DELETE /api/admin/audit-logs/cleanup` - Delete logs older than 30 days
+
+### Local Backup
+- `POST /api/admin/local-backup` - Create backup (optional notes)
+- `GET /api/admin/local-backups` - List all backups
+- `POST /api/admin/local-restore/{backup_id}?confirm=true` - Restore backup
+- `DELETE /api/admin/local-backup/{backup_id}` - Delete backup
+
+### Manufacturing
+- `PUT /api/manufacturing/batch/{batch_id}` - Edit batch with inventory recalculation
 
 ## Data Models
 
-### Products
+### Audit Logs
 ```json
 {
   "id": "string",
-  "product_name": "string",
-  "category": "string",
-  "opening_stock": {"warehouse_name": quantity},
-  "warehouse": "string"
+  "user_id": "string",
+  "user_name": "string",
+  "user_role": "string",
+  "action": "login|logout|create|update|delete|restore",
+  "resource_type": "session|product|transaction|manufacturing_batch|warehouse|backup|user",
+  "resource_id": "string",
+  "resource_name": "string",
+  "details": "JSON string",
+  "warehouse": "string",
+  "timestamp": "datetime"
 }
 ```
 
-### Transactions
+### Password Reset Tokens
 ```json
 {
   "id": "string",
-  "product_id": "string",
-  "vendor_id": "string",
-  "transaction_type": "in|out",
-  "quantity": "number",
-  "driver_name": "string",
-  "driver_contact": "string",
-  "vehicle_number": "string",
-  "notes": "string"
+  "email": "string",
+  "code": "6-digit string",
+  "expires_at": "datetime (15 min)",
+  "used": "boolean",
+  "created_at": "datetime"
 }
 ```
 
-### Categories
+### Local Backups
 ```json
 {
   "id": "string",
-  "name": "string",
-  "description": "string",
-  "is_active": "boolean"
-}
-```
-
-### Manufacturing Batches
-```json
-{
-  "id": "string",
-  "batch_number": "string",
-  "inputs": [{"product_id": "string", "quantity": "number"}],
-  "output_product_id": "string",
-  "output_quantity": "number",
-  "process_loss": "number",
-  "process_loss_notes": "string",
-  "batch_date": "datetime"
+  "filename": "backup_YYYYMMDD_HHMMSS.json",
+  "file_path": "string",
+  "file_size": "integer (bytes)",
+  "backup_type": "manual|scheduled",
+  "collections_backed_up": ["users", "products", "transactions", ...],
+  "record_counts": {"users": 10, "products": 50, ...},
+  "created_by": "string",
+  "created_at": "datetime",
+  "notes": "string (optional)"
 }
 ```
 
 ## What's Been Implemented
 
-### January 21, 2026
-- ✅ **Warehouse Reset Feature** - Password-protected modal, admin verification
-- ✅ **Logistics Tracking** - Mandatory Driver Name, Contact, Vehicle Number fields
-- ✅ **Multilingual Support** - EN/HI/PA translations on login and dashboard
-- ✅ **Category Master** - Admin CRUD with status management
-- ✅ **Manufacturing Module** - Batch creation, process loss tracking, inventory deductions
-- ✅ **Dashboard Language Selector** - Change language without re-login
-- ✅ **Bug Fix** - MongoDB ObjectId serialization in manufacturing endpoint
+### January 21, 2026 (Session 2)
+- ✅ **Forgot Password** - Email-based reset with 6-digit code (Resend API)
+- ✅ **Audit Logs** - Full audit trail with filters and 30-day retention
+- ✅ **Local Backup & Restore** - Create, list, restore backups to local server
+- ✅ **Manufacturing Edit** - Edit any batch with automatic inventory recalculation
+- ✅ **Challan Pagination** - Fixed header/footer repeat for multi-page printing
+- ✅ **Manufacturing DateTime** - Shows both date AND time for batches
+
+### January 21, 2026 (Session 1)
+- ✅ Warehouse Reset Feature
+- ✅ Logistics Tracking fields
+- ✅ Multilingual Support (EN/HI/PA)
+- ✅ Category Master
+- ✅ Manufacturing Module
+- ✅ Dashboard Language Selector
 
 ### Previous Sessions
 - ✅ Multi-warehouse management refactor
 - ✅ Challan printing with multi-transaction support
 - ✅ Opening stock feature
-- ✅ Deployment readiness (CORS, env variables)
+- ✅ Deployment readiness
 - ✅ Pagination for performance
-- ✅ User creation bug fix
+
+## Environment Variables Required
+
+### Backend (.env)
+- `MONGO_URL` - MongoDB connection string
+- `DB_NAME` - Database name
+- `DEFAULT_ADMIN_USERNAME` - Admin username
+- `DEFAULT_ADMIN_PASSWORD` - Admin password
+- `RESEND_API_KEY` - (Optional) For password reset emails
+- `SENDER_EMAIL` - (Optional) Email sender address
 
 ## Prioritized Backlog
 
 ### P1 (Nice to Have)
-- [ ] Refactor Dashboard.js monolith (~1500+ lines) into smaller components
-- [ ] Add more dashboard analytics
+- [ ] Refactor Dashboard.js monolith (~1700+ lines) into smaller components
+- [ ] Add more dashboard analytics/charts
 - [ ] Batch import/export for products
+- [ ] Manufacturing reports filter
 
 ### P2 (Future)
 - [ ] Mobile responsive optimization
 - [ ] Push notifications for low stock
-- [ ] Audit log viewer for admins
+- [ ] Role-based access control refinement
 
 ## Test Credentials
 - **Admin**: pawandeep / Rasleen@123
@@ -136,8 +174,8 @@ Build a comprehensive inventory management system for SPS Groups with multi-ware
 - Galwali Gate (21 amritsar)
 - Chowk Frid (Amritsar)
 
-## Default Categories
-- Millets, Flours, Grains, Pulses, Oil, Spices, Finished Goods
+## MOCKED Features
+- **Email sending** - Resend API key not configured, forgot password flow works but emails not actually sent
 
 ## Last Updated
 January 21, 2026
