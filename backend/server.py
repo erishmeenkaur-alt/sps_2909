@@ -1881,6 +1881,359 @@ async def perform_auto_backup(user_id: str):
         logging.error(f"Auto backup failed for user {user_id}: {str(e)}")
 
 
+# ========== AUDIT LOG ROUTES (Admin Only) ==========
+
+@api_router.get("/admin/audit-logs")
+async def get_audit_logs(
+    current_user: User = Depends(require_role("admin")),
+    user_id: Optional[str] = None,
+    action: Optional[str] = None,
+    resource_type: Optional[str] = None,
+    start_date: Optional[str] = None,
+    end_date: Optional[str] = None,
+    page: int = 1,
+    limit: int = 50
+):
+    """Get audit logs with optional filters"""
+    query = {}
+    
+    if user_id:
+        query["user_id"] = user_id
+    if action:
+        query["action"] = action
+    if resource_type:
+        query["resource_type"] = resource_type
+    
+    if start_date:
+        query["timestamp"] = query.get("timestamp", {})
+        query["timestamp"]["$gte"] = start_date
+    if end_date:
+        query["timestamp"] = query.get("timestamp", {})
+        query["timestamp"]["$lte"] = end_date
+    
+    skip = (page - 1) * limit
+    
+    # Get total count
+    total = await db.audit_logs.count_documents(query)
+    
+    # Get logs sorted by timestamp (newest first)
+    logs = await db.audit_logs.find(query, {"_id": 0}).sort("timestamp", -1).skip(skip).limit(limit).to_list(limit)
+    
+    return {
+        "logs": logs,
+        "total": total,
+        "page": page,
+        "limit": limit,
+        "total_pages": (total + limit - 1) // limit
+    }
+
+@api_router.get("/admin/audit-logs/users")
+async def get_audit_log_users(current_user: User = Depends(require_role("admin"))):
+    """Get unique users from audit logs for filtering"""
+    users = await db.audit_logs.distinct("user_name")
+    return users
+
+@api_router.delete("/admin/audit-logs/cleanup")
+async def cleanup_audit_logs(current_user: User = Depends(require_role("admin"))):
+    """Delete audit logs older than 30 days"""
+    cutoff_date = (datetime.now(timezone.utc) - timedelta(days=30)).isoformat()
+    result = await db.audit_logs.delete_many({"timestamp": {"$lt": cutoff_date}})
+    
+    await log_audit(
+        user=current_user,
+        action="delete",
+        resource_type="audit_logs",
+        details={"deleted_count": result.deleted_count, "cutoff_date": cutoff_date}
+    )
+    
+    return {"message": f"Deleted {result.deleted_count} audit logs older than 30 days"}
+
+
+# ========== LOCAL BACKUP & RESTORE ROUTES (Admin Only) ==========
+
+@api_router.post("/admin/local-backup")
+async def create_local_backup(current_user: User = Depends(require_role("admin")), notes: Optional[str] = None):
+    """Create a local MongoDB backup (JSON export)"""
+    try:
+        timestamp = datetime.now(timezone.utc)
+        filename = f"backup_{timestamp.strftime('%Y%m%d_%H%M%S')}.json"
+        file_path = BACKUPS_DIR / filename
+        
+        # Collections to backup
+        collections = ["users", "products", "vendors", "transactions", "warehouses", 
+                      "categories", "manufacturing_batches", "opening_stocks", "user_warehouses"]
+        
+        backup_data = {
+            "metadata": {
+                "created_at": timestamp.isoformat(),
+                "created_by": current_user.user_id,
+                "created_by_name": current_user.name,
+                "version": "1.0"
+            },
+            "collections": {}
+        }
+        
+        record_counts = {}
+        
+        for coll_name in collections:
+            docs = await db[coll_name].find({}, {"_id": 0}).to_list(None)
+            backup_data["collections"][coll_name] = docs
+            record_counts[coll_name] = len(docs)
+        
+        # Write to file
+        with open(file_path, 'w', encoding='utf-8') as f:
+            json.dump(backup_data, f, indent=2, default=str)
+        
+        file_size = file_path.stat().st_size
+        
+        # Store backup record in DB
+        backup_record = {
+            "id": str(uuid.uuid4()),
+            "filename": filename,
+            "file_path": str(file_path),
+            "file_size": file_size,
+            "backup_type": "manual",
+            "collections_backed_up": collections,
+            "record_counts": record_counts,
+            "created_by": current_user.user_id,
+            "created_at": timestamp.isoformat(),
+            "notes": notes
+        }
+        await db.local_backups.insert_one(backup_record)
+        
+        # Log audit
+        await log_audit(
+            user=current_user,
+            action="create",
+            resource_type="backup",
+            resource_id=backup_record["id"],
+            resource_name=filename,
+            details={"file_size": file_size, "record_counts": record_counts}
+        )
+        
+        return {
+            "message": "Backup created successfully",
+            "backup_id": backup_record["id"],
+            "filename": filename,
+            "file_size": file_size,
+            "record_counts": record_counts
+        }
+    except Exception as e:
+        logging.error(f"Backup failed: {e}")
+        raise HTTPException(status_code=500, detail=f"Backup failed: {str(e)}")
+
+@api_router.get("/admin/local-backups")
+async def list_local_backups(current_user: User = Depends(require_role("admin"))):
+    """List all local backups"""
+    backups = await db.local_backups.find({}, {"_id": 0}).sort("created_at", -1).to_list(100)
+    
+    # Check if files still exist
+    for backup in backups:
+        backup["file_exists"] = Path(backup.get("file_path", "")).exists()
+    
+    return backups
+
+@api_router.post("/admin/local-restore/{backup_id}")
+async def restore_local_backup(
+    backup_id: str,
+    current_user: User = Depends(require_role("admin")),
+    confirm: bool = False
+):
+    """Restore from a local backup"""
+    if not confirm:
+        raise HTTPException(status_code=400, detail="Please confirm restore by setting confirm=true")
+    
+    # Find backup record
+    backup = await db.local_backups.find_one({"id": backup_id}, {"_id": 0})
+    if not backup:
+        raise HTTPException(status_code=404, detail="Backup not found")
+    
+    file_path = Path(backup["file_path"])
+    if not file_path.exists():
+        raise HTTPException(status_code=404, detail="Backup file not found on disk")
+    
+    try:
+        # Read backup file
+        with open(file_path, 'r', encoding='utf-8') as f:
+            backup_data = json.load(f)
+        
+        restored_counts = {}
+        
+        # Restore each collection
+        for coll_name, docs in backup_data.get("collections", {}).items():
+            if docs:
+                # Clear existing data
+                await db[coll_name].delete_many({})
+                # Insert backup data
+                await db[coll_name].insert_many(docs)
+                restored_counts[coll_name] = len(docs)
+        
+        # Log audit
+        await log_audit(
+            user=current_user,
+            action="restore",
+            resource_type="backup",
+            resource_id=backup_id,
+            resource_name=backup["filename"],
+            details={"restored_counts": restored_counts, "backup_date": backup.get("created_at")}
+        )
+        
+        return {
+            "message": "Restore completed successfully",
+            "backup_id": backup_id,
+            "backup_date": backup.get("created_at"),
+            "restored_counts": restored_counts
+        }
+    except Exception as e:
+        logging.error(f"Restore failed: {e}")
+        raise HTTPException(status_code=500, detail=f"Restore failed: {str(e)}")
+
+@api_router.delete("/admin/local-backup/{backup_id}")
+async def delete_local_backup(backup_id: str, current_user: User = Depends(require_role("admin"))):
+    """Delete a local backup"""
+    backup = await db.local_backups.find_one({"id": backup_id}, {"_id": 0})
+    if not backup:
+        raise HTTPException(status_code=404, detail="Backup not found")
+    
+    # Delete file if exists
+    file_path = Path(backup.get("file_path", ""))
+    if file_path.exists():
+        file_path.unlink()
+    
+    # Delete record
+    await db.local_backups.delete_one({"id": backup_id})
+    
+    await log_audit(
+        user=current_user,
+        action="delete",
+        resource_type="backup",
+        resource_id=backup_id,
+        resource_name=backup.get("filename")
+    )
+    
+    return {"message": "Backup deleted successfully"}
+
+
+# ========== MANUFACTURING EDIT ENDPOINT ==========
+
+@api_router.put("/manufacturing/batch/{batch_id}")
+async def update_manufacturing_batch(
+    batch_id: str,
+    update_data: ManufacturingBatchUpdate,
+    current_user: User = Depends(require_role("manager")),
+    current_warehouse: str = Depends(get_current_warehouse)
+):
+    """Edit a manufacturing batch and recalculate inventory"""
+    # Find existing batch
+    existing = await db.manufacturing_batches.find_one({"id": batch_id}, {"_id": 0})
+    if not existing:
+        raise HTTPException(status_code=404, detail="Manufacturing batch not found")
+    
+    # 1. Reverse the old transactions
+    # Restore input materials (add back to stock)
+    for old_input in existing.get("inputs", []):
+        await db.transactions.delete_many({
+            "notes": f"Manufacturing batch {existing['batch_number']} - Input",
+            "product_id": old_input["product_id"]
+        })
+    
+    # Remove old output transaction
+    await db.transactions.delete_many({
+        "notes": f"Manufacturing batch {existing['batch_number']} - Output"
+    })
+    
+    # 2. Apply updates
+    update_dict = {k: v for k, v in update_data.model_dump().items() if v is not None}
+    
+    # Process new inputs if provided
+    if update_data.inputs:
+        input_details = []
+        for inp in update_data.inputs:
+            product = await db.products.find_one({"id": inp["product_id"]}, {"_id": 0})
+            if not product:
+                raise HTTPException(status_code=404, detail=f"Input product {inp['product_id']} not found")
+            input_details.append({
+                "product_id": inp["product_id"],
+                "product_name": product["product_name"],
+                "quantity": inp["quantity"]
+            })
+        update_dict["inputs"] = input_details
+    
+    # Get output product name if output changed
+    if update_data.output_product_id:
+        output_product = await db.products.find_one({"id": update_data.output_product_id}, {"_id": 0})
+        if not output_product:
+            raise HTTPException(status_code=404, detail="Output product not found")
+        update_dict["output_product_name"] = output_product["product_name"]
+    
+    # Update batch date to current
+    update_dict["batch_date"] = datetime.now(timezone.utc).isoformat()
+    update_dict["updated_at"] = datetime.now(timezone.utc).isoformat()
+    update_dict["updated_by"] = current_user.user_id
+    
+    # Update in DB
+    await db.manufacturing_batches.update_one({"id": batch_id}, {"$set": update_dict})
+    
+    # 3. Create new transactions for updated batch
+    updated = await db.manufacturing_batches.find_one({"id": batch_id}, {"_id": 0})
+    
+    # Create OUT transactions for inputs
+    for inp in updated.get("inputs", []):
+        trans_doc = {
+            "id": str(uuid.uuid4()),
+            "product_id": inp["product_id"],
+            "product_name": inp["product_name"],
+            "vendor_id": "manufacturing",
+            "vendor_name": "Manufacturing",
+            "transaction_type": "out",
+            "quantity": inp["quantity"],
+            "transaction_date": datetime.now(timezone.utc).isoformat(),
+            "notes": f"Manufacturing batch {updated['batch_number']} - Input",
+            "driver_name": "Internal",
+            "driver_contact": "N/A",
+            "vehicle_number": "N/A",
+            "created_by": current_user.user_id,
+            "warehouse": current_warehouse
+        }
+        await db.transactions.insert_one(trans_doc)
+    
+    # Create IN transaction for output
+    output_trans = {
+        "id": str(uuid.uuid4()),
+        "product_id": updated["output_product_id"],
+        "product_name": updated["output_product_name"],
+        "vendor_id": "manufacturing",
+        "vendor_name": "Manufacturing",
+        "transaction_type": "in",
+        "quantity": updated["output_quantity"],
+        "transaction_date": datetime.now(timezone.utc).isoformat(),
+        "notes": f"Manufacturing batch {updated['batch_number']} - Output",
+        "driver_name": "Internal",
+        "driver_contact": "N/A",
+        "vehicle_number": "N/A",
+        "created_by": current_user.user_id,
+        "warehouse": current_warehouse
+    }
+    await db.transactions.insert_one(output_trans)
+    
+    # Log audit
+    await log_audit(
+        user=current_user,
+        action="update",
+        resource_type="manufacturing_batch",
+        resource_id=batch_id,
+        resource_name=updated["batch_number"],
+        details=update_data.model_dump(),
+        warehouse=current_warehouse
+    )
+    
+    return {
+        "message": "Manufacturing batch updated successfully",
+        "batch_id": batch_id,
+        "batch_number": updated["batch_number"]
+    }
+
+
 # Include the router in the main app
 app.include_router(api_router)
 
