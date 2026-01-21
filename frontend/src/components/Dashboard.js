@@ -1100,17 +1100,20 @@ function Dashboard() {
                           vendor_id: "",
                           transaction_type: "in",
                           quantity: 0,
-                          notes: ""
+                          notes: "",
+                          driver_name: "",
+                          driver_contact: "",
+                          vehicle_number: ""
                         })}
                         className="bg-lime-700 text-white hover:bg-lime-800"
                       >
-                        <Plus className="w-4 h-4 mr-2" />Record Transaction
+                        <Plus className="w-4 h-4 mr-2" />{t('transactions.recordTransaction')}
                       </Button>
                     </SheetTrigger>
                   <SheetContent className="overflow-y-auto">
                     <SheetHeader>
-                      <SheetTitle>Record Stock Transaction</SheetTitle>
-                      <SheetDescription>Add stock in or out movement</SheetDescription>
+                      <SheetTitle>{t('transactions.recordTransaction')}</SheetTitle>
+                      <SheetDescription>{t('transactions.subtitle')}</SheetDescription>
                     </SheetHeader>
                     <form onSubmit={handleTransactionSubmit} className="space-y-6 mt-6">
                       <div className="space-y-2">
@@ -1140,19 +1143,19 @@ function Dashboard() {
                         </Select>
                       </div>
                       <div className="space-y-2">
-                        <Label htmlFor="trans_type">Transaction Type *</Label>
+                        <Label htmlFor="trans_type">{t('transactions.type')} *</Label>
                       <Select value={transactionForm.transaction_type} onValueChange={(value) => setTransactionForm({ ...transactionForm, transaction_type: value })}>
                         <SelectTrigger>
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="in">Stock In</SelectItem>
-                          <SelectItem value="out">Stock Out</SelectItem>
+                          <SelectItem value="in">{t('transactions.stockIn')}</SelectItem>
+                          <SelectItem value="out">{t('transactions.stockOut')}</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="trans_quantity">Quantity (kg) *</Label>
+                      <Label htmlFor="trans_quantity">{t('transactions.quantity')} ({t('common.kg')}) *</Label>
                       <Input
                         id="trans_quantity"
                         type="number"
@@ -1161,20 +1164,71 @@ function Dashboard() {
                         value={transactionForm.quantity}
                         onChange={(e) => setTransactionForm({ ...transactionForm, quantity: parseFloat(e.target.value) || 0 })}
                         required
+                        data-testid="trans-quantity-input"
                       />
                     </div>
+                    
+                    {/* Logistics Fields Section */}
+                    <div className="border-t border-stone-200 pt-4 mt-4">
+                      <h4 className="text-sm font-semibold text-stone-700 mb-3 flex items-center gap-2">
+                        <Truck className="w-4 h-4" /> Logistics Details *
+                      </h4>
+                      <div className="space-y-4">
+                        <div className="space-y-2">
+                          <Label htmlFor="driver_name" className="flex items-center gap-2">
+                            <User className="w-3 h-3" /> {t('transactions.driverName')} *
+                          </Label>
+                          <Input
+                            id="driver_name"
+                            value={transactionForm.driver_name}
+                            onChange={(e) => setTransactionForm({ ...transactionForm, driver_name: e.target.value })}
+                            placeholder="Enter driver's name"
+                            required
+                            data-testid="driver-name-input"
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="driver_contact" className="flex items-center gap-2">
+                            <Phone className="w-3 h-3" /> {t('transactions.driverContact')} *
+                          </Label>
+                          <Input
+                            id="driver_contact"
+                            value={transactionForm.driver_contact}
+                            onChange={(e) => setTransactionForm({ ...transactionForm, driver_contact: e.target.value })}
+                            placeholder="Enter contact number"
+                            required
+                            data-testid="driver-contact-input"
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="vehicle_number" className="flex items-center gap-2">
+                            <Truck className="w-3 h-3" /> {t('transactions.vehicleNumber')} *
+                          </Label>
+                          <Input
+                            id="vehicle_number"
+                            value={transactionForm.vehicle_number}
+                            onChange={(e) => setTransactionForm({ ...transactionForm, vehicle_number: e.target.value })}
+                            placeholder="e.g., PB 02 AB 1234"
+                            required
+                            data-testid="vehicle-number-input"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                    
                     <div className="space-y-2">
-                      <Label htmlFor="trans_notes">Notes</Label>
+                      <Label htmlFor="trans_notes">{t('transactions.notes')}</Label>
                       <Input
                         id="trans_notes"
                         value={transactionForm.notes}
                         onChange={(e) => setTransactionForm({ ...transactionForm, notes: e.target.value })}
                         placeholder="Optional notes"
+                        data-testid="trans-notes-input"
                       />
                     </div>
                     <SheetFooter>
-                      <Button type="submit" className="bg-lime-700 text-white hover:bg-lime-800">
-                        Record Transaction
+                      <Button type="submit" className="bg-lime-700 text-white hover:bg-lime-800" data-testid="submit-transaction-btn">
+                        {t('transactions.recordTransaction')}
                       </Button>
                     </SheetFooter>
                   </form>
