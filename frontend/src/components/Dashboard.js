@@ -733,7 +733,7 @@ function Dashboard() {
                       </SheetHeader>
                       <form onSubmit={handleProductSubmit} className="space-y-6 mt-6">
                         <div className="space-y-2">
-                          <Label htmlFor="product_name">Product Name *</Label>
+                          <Label htmlFor="product_name">{t('masterData.productName')} *</Label>
                           <Input
                             id="product_name"
                             value={productForm.product_name}
@@ -742,21 +742,21 @@ function Dashboard() {
                           />
                         </div>
                         <div className="space-y-2">
-                          <Label htmlFor="category">Category *</Label>
+                          <Label htmlFor="category">{t('masterData.category')} *</Label>
                           <Select value={productForm.category} onValueChange={(value) => setProductForm({ ...productForm, category: value })}>
                             <SelectTrigger>
                               <SelectValue placeholder="Select category" />
                             </SelectTrigger>
                             <SelectContent>
-                              {CATEGORIES.map((cat) => (
-                                <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+                              {categories.map((cat) => (
+                                <SelectItem key={cat.id} value={cat.name}>{cat.name}</SelectItem>
                               ))}
                             </SelectContent>
                           </Select>
                         </div>
                         <SheetFooter>
                           <Button type="submit" className="bg-lime-700 text-white hover:bg-lime-800">
-                            {editingProduct ? "Update" : "Add"} Product
+                            {editingProduct ? t('common.update') : t('common.add')} Product
                           </Button>
                         </SheetFooter>
                       </form>
