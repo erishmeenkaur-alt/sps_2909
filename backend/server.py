@@ -296,6 +296,70 @@ class ManufacturingBatchCreate(BaseModel):
     process_loss: float = 0.0
     process_loss_notes: Optional[str] = None
 
+class ManufacturingBatchUpdate(BaseModel):
+    inputs: Optional[List[dict]] = None  # [{product_id, quantity}]
+    output_product_id: Optional[str] = None
+    output_quantity: Optional[float] = None
+    process_loss: Optional[float] = None
+    process_loss_notes: Optional[str] = None
+
+
+# ========== AUDIT LOG MODELS ==========
+
+class AuditLog(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    user_id: str
+    user_name: str
+    user_role: str
+    action: str  # login, logout, create, update, delete, view
+    resource_type: str  # user, product, transaction, manufacturing, warehouse, etc.
+    resource_id: Optional[str] = None
+    resource_name: Optional[str] = None
+    details: Optional[str] = None  # JSON string of changes or additional info
+    ip_address: Optional[str] = None
+    warehouse: Optional[str] = None
+    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+
+# ========== PASSWORD RESET MODELS ==========
+
+class PasswordResetRequest(BaseModel):
+    email: str
+
+class PasswordResetVerify(BaseModel):
+    email: str
+    code: str
+    new_password: str
+
+class PasswordResetToken(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    email: str
+    code: str  # 6-digit code
+    expires_at: datetime
+    used: bool = False
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+
+# ========== LOCAL BACKUP MODELS ==========
+
+class LocalBackup(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    filename: str
+    file_path: str
+    file_size: int  # in bytes
+    backup_type: str = "manual"  # manual, scheduled
+    collections_backed_up: List[str]
+    record_counts: dict  # {collection_name: count}
+    created_by: str
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    notes: Optional[str] = None
+
 
 # ========== AUTH HELPERS ==========
 
