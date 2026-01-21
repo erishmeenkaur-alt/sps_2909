@@ -1,4 +1,5 @@
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
+import { LanguageProvider } from "./LanguageContext";
 import Login from "./components/Login";
 import AuthCallback from "./components/AuthCallback";
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -29,9 +30,11 @@ function AppRouter() {
 
 function App() {
   return (
-    <BrowserRouter>
-      <AppRouter />
-    </BrowserRouter>
+    <LanguageProvider>
+      <BrowserRouter>
+        <AppRouter />
+      </BrowserRouter>
+    </LanguageProvider>
   );
 }
 
