@@ -195,6 +195,19 @@ export const WarehouseManagement = () => {
                     </TableCell>
                     <TableCell className="text-right">
                       <Button
+                        onClick={() => {
+                          setResetWarehouse(warehouse);
+                          setShowResetModal(true);
+                        }}
+                        variant="ghost"
+                        size="sm"
+                        className="text-amber-600 hover:text-amber-700 mr-2"
+                        data-testid={`reset-warehouse-${warehouse.id}`}
+                        title={t('admin.resetWarehouse')}
+                      >
+                        <RotateCcw className="w-4 h-4" />
+                      </Button>
+                      <Button
                         onClick={() => handleDelete(warehouse.id)}
                         variant="ghost"
                         size="sm"
