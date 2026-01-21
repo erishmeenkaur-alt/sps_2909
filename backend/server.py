@@ -677,10 +677,128 @@ async def get_user_warehouses(email: str):
 
 @api_router.post("/auth/logout")
 async def logout(response: Response, current_user: User = Depends(get_current_user), session_token: Optional[str] = Cookie(None)):
+    # Log audit for logout
+    await log_audit(
+        user=current_user,
+        action="logout",
+        resource_type="session"
+    )
+    
     if session_token:
         await db.user_sessions.delete_many({"session_token": session_token})
     response.delete_cookie("session_token", path="/")
     return {"message": "Logged out successfully"}
+
+
+# ========== PASSWORD RESET ROUTES ==========
+
+@api_router.post("/auth/forgot-password")
+async def forgot_password(request: PasswordResetRequest):
+    """Send password reset code to user's email"""
+    # Find user by email
+    user = await db.users.find_one({"email": request.email}, {"_id": 0})
+    if not user:
+        # Don't reveal if user exists or not for security
+        return {"message": "If the email exists, a reset code has been sent"}
+    
+    # Generate 6-digit code
+    code = ''.join(random.choices(string.digits, k=6))
+    
+    # Store reset token
+    reset_token = {
+        "id": str(uuid.uuid4()),
+        "email": request.email,
+        "code": code,
+        "expires_at": (datetime.now(timezone.utc) + timedelta(minutes=15)).isoformat(),
+        "used": False,
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    
+    # Delete any existing tokens for this email
+    await db.password_reset_tokens.delete_many({"email": request.email})
+    await db.password_reset_tokens.insert_one(reset_token)
+    
+    # Send email with code
+    if RESEND_API_KEY:
+        try:
+            email_html = f"""
+            <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+                <div style="background: linear-gradient(135deg, #4d7c0f 0%, #65a30d 100%); padding: 30px; text-align: center; border-radius: 8px 8px 0 0;">
+                    <h1 style="color: white; margin: 0; font-size: 24px;">SPS GROUPS</h1>
+                    <p style="color: #d1fae5; margin: 10px 0 0 0;">Inventory Management System</p>
+                </div>
+                <div style="background: #ffffff; padding: 30px; border: 1px solid #e5e7eb; border-top: none; border-radius: 0 0 8px 8px;">
+                    <h2 style="color: #1f2937; margin-top: 0;">Password Reset Request</h2>
+                    <p style="color: #4b5563;">Hello {user.get('name', 'User')},</p>
+                    <p style="color: #4b5563;">You have requested to reset your password. Use the following code to proceed:</p>
+                    <div style="background: #f3f4f6; padding: 20px; text-align: center; border-radius: 8px; margin: 20px 0;">
+                        <span style="font-size: 32px; font-weight: bold; letter-spacing: 8px; color: #4d7c0f;">{code}</span>
+                    </div>
+                    <p style="color: #6b7280; font-size: 14px;">This code will expire in 15 minutes.</p>
+                    <p style="color: #6b7280; font-size: 14px;">If you didn't request this, please ignore this email.</p>
+                    <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 20px 0;">
+                    <p style="color: #9ca3af; font-size: 12px; text-align: center;">
+                        © {datetime.now().year} S.P Singh and Sons. All rights reserved.
+                    </p>
+                </div>
+            </div>
+            """
+            
+            params = {
+                "from": SENDER_EMAIL,
+                "to": [request.email],
+                "subject": "Password Reset Code - SPS Groups",
+                "html": email_html
+            }
+            
+            await asyncio.to_thread(resend.Emails.send, params)
+            logging.info(f"Password reset email sent to {request.email}")
+        except Exception as e:
+            logging.error(f"Failed to send reset email: {e}")
+            # Still return success to not reveal email existence
+    else:
+        logging.warning("RESEND_API_KEY not configured - email not sent")
+    
+    return {"message": "If the email exists, a reset code has been sent"}
+
+@api_router.post("/auth/verify-reset-code")
+async def verify_reset_code(request: PasswordResetVerify):
+    """Verify reset code and update password"""
+    # Find valid token
+    token = await db.password_reset_tokens.find_one({
+        "email": request.email,
+        "code": request.code,
+        "used": False
+    }, {"_id": 0})
+    
+    if not token:
+        raise HTTPException(status_code=400, detail="Invalid or expired reset code")
+    
+    # Check expiration
+    expires_at = datetime.fromisoformat(token["expires_at"])
+    if expires_at.tzinfo is None:
+        expires_at = expires_at.replace(tzinfo=timezone.utc)
+    
+    if datetime.now(timezone.utc) > expires_at:
+        raise HTTPException(status_code=400, detail="Reset code has expired")
+    
+    # Update password
+    new_hash = hash_password(request.new_password)
+    result = await db.users.update_one(
+        {"email": request.email},
+        {"$set": {"password_hash": new_hash}}
+    )
+    
+    if result.modified_count == 0:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    # Mark token as used
+    await db.password_reset_tokens.update_one(
+        {"id": token["id"]},
+        {"$set": {"used": True}}
+    )
+    
+    return {"message": "Password updated successfully"}
 
 
 # Continued in next part...
