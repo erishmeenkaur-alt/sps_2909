@@ -1621,6 +1621,250 @@ function Dashboard() {
             </div>
           </TabsContent>
 
+          {/* Manufacturing Tab */}
+          <TabsContent value="manufacturing" className="space-y-6">
+            <div className="flex justify-between items-center">
+              <div>
+                <h3 className="text-lg font-outfit font-semibold text-stone-900">{t('manufacturing.title')}</h3>
+                <p className="text-sm text-stone-500">{t('manufacturing.subtitle')}</p>
+              </div>
+              {hasPermission('manager') && (
+                <Sheet open={isManufacturingSheetOpen} onOpenChange={setIsManufacturingSheetOpen}>
+                  <SheetTrigger asChild>
+                    <Button
+                      data-testid="create-batch-btn"
+                      onClick={() => {
+                        setManufacturingForm({
+                          inputs: [],
+                          output_product_id: "",
+                          output_quantity: 0,
+                          process_loss: 0,
+                          process_loss_notes: ""
+                        });
+                        setInputItems([{ product_id: "", quantity: 0 }]);
+                      }}
+                      className="bg-lime-700 text-white hover:bg-lime-800"
+                    >
+                      <Plus className="w-4 h-4 mr-2" />{t('manufacturing.createBatch')}
+                    </Button>
+                  </SheetTrigger>
+                  <SheetContent className="overflow-y-auto w-[500px] sm:max-w-lg">
+                    <SheetHeader>
+                      <SheetTitle>{t('manufacturing.createBatch')}</SheetTitle>
+                      <SheetDescription>{t('manufacturing.subtitle')}</SheetDescription>
+                    </SheetHeader>
+                    <form onSubmit={handleManufacturingSubmit} className="space-y-6 mt-6">
+                      {/* Input Materials */}
+                      <div className="space-y-3">
+                        <div className="flex justify-between items-center">
+                          <Label className="text-base font-semibold">{t('manufacturing.inputMaterials')}</Label>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={addInputItem}
+                            data-testid="add-input-item-btn"
+                          >
+                            <Plus className="w-3 h-3 mr-1" /> Add Input
+                          </Button>
+                        </div>
+                        {inputItems.map((item, index) => (
+                          <div key={index} className="flex gap-2 items-end p-3 bg-stone-50 rounded-lg">
+                            <div className="flex-1">
+                              <Label className="text-xs">Product</Label>
+                              <Select 
+                                value={item.product_id} 
+                                onValueChange={(value) => updateInputItem(index, 'product_id', value)}
+                              >
+                                <SelectTrigger className="mt-1" data-testid={`input-product-${index}`}>
+                                  <SelectValue placeholder="Select product" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {products.map((p) => (
+                                    <SelectItem key={p.id} value={p.id}>{p.product_name}</SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            </div>
+                            <div className="w-28">
+                              <Label className="text-xs">{t('transactions.quantity')} ({t('common.kg')})</Label>
+                              <Input
+                                type="number"
+                                step="0.01"
+                                min="0.01"
+                                value={item.quantity}
+                                onChange={(e) => updateInputItem(index, 'quantity', e.target.value)}
+                                className="mt-1"
+                                data-testid={`input-qty-${index}`}
+                              />
+                            </div>
+                            {inputItems.length > 1 && (
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => removeInputItem(index)}
+                                className="text-rose-600 hover:text-rose-700 mb-0.5"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </Button>
+                            )}
+                          </div>
+                        ))}
+                        <div className="text-sm text-stone-600 p-2 bg-blue-50 rounded">
+                          {t('manufacturing.totalInputQty')}: <span className="font-semibold">{inputItems.reduce((sum, item) => sum + (item.quantity || 0), 0).toFixed(2)} {t('common.kg')}</span>
+                        </div>
+                      </div>
+                      
+                      {/* Output Product */}
+                      <div className="border-t border-stone-200 pt-4">
+                        <Label className="text-base font-semibold">{t('manufacturing.outputProduct')}</Label>
+                        <div className="mt-3 space-y-3">
+                          <div className="space-y-2">
+                            <Label>{t('manufacturing.selectOutput')}</Label>
+                            <Select 
+                              value={manufacturingForm.output_product_id} 
+                              onValueChange={(value) => setManufacturingForm({ ...manufacturingForm, output_product_id: value })}
+                            >
+                              <SelectTrigger data-testid="output-product-select">
+                                <SelectValue placeholder="Select finished product" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {products.map((p) => (
+                                  <SelectItem key={p.id} value={p.id}>{p.product_name}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </div>
+                          <div className="space-y-2">
+                            <Label>{t('manufacturing.outputQuantity')} ({t('common.kg')})</Label>
+                            <Input
+                              type="number"
+                              step="0.01"
+                              min="0.01"
+                              value={manufacturingForm.output_quantity}
+                              onChange={(e) => setManufacturingForm({ ...manufacturingForm, output_quantity: parseFloat(e.target.value) || 0 })}
+                              data-testid="output-quantity-input"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                      
+                      {/* Process Loss */}
+                      <div className="border-t border-stone-200 pt-4">
+                        <Label className="text-base font-semibold text-amber-700">{t('manufacturing.processLoss')}</Label>
+                        <div className="mt-3 space-y-3">
+                          <div className="space-y-2">
+                            <Label>{t('manufacturing.processLoss')} ({t('common.kg')})</Label>
+                            <Input
+                              type="number"
+                              step="0.01"
+                              min="0"
+                              value={manufacturingForm.process_loss}
+                              onChange={(e) => setManufacturingForm({ ...manufacturingForm, process_loss: parseFloat(e.target.value) || 0 })}
+                              data-testid="process-loss-input"
+                            />
+                          </div>
+                          <div className="space-y-2">
+                            <Label>{t('manufacturing.processLossNotes')}</Label>
+                            <Input
+                              value={manufacturingForm.process_loss_notes}
+                              onChange={(e) => setManufacturingForm({ ...manufacturingForm, process_loss_notes: e.target.value })}
+                              placeholder="e.g., Moisture loss, spillage"
+                              data-testid="process-loss-notes-input"
+                            />
+                          </div>
+                        </div>
+                        <div className="text-sm text-stone-600 p-2 bg-amber-50 rounded mt-3">
+                          {t('manufacturing.netOutput')}: <span className="font-semibold">
+                            {(manufacturingForm.output_quantity - manufacturingForm.process_loss).toFixed(2)} {t('common.kg')}
+                          </span>
+                        </div>
+                      </div>
+                      
+                      <SheetFooter>
+                        <Button type="submit" className="bg-lime-700 text-white hover:bg-lime-800" data-testid="submit-batch-btn">
+                          {t('manufacturing.createBatch')}
+                        </Button>
+                      </SheetFooter>
+                    </form>
+                  </SheetContent>
+                </Sheet>
+              )}
+            </div>
+
+            {/* Manufacturing Batches Table */}
+            <Card>
+              <CardHeader>
+                <CardTitle>{t('manufacturing.title')} History</CardTitle>
+                <CardDescription>{manufacturingBatches.length} batches recorded</CardDescription>
+              </CardHeader>
+              <CardContent className="p-0">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>{t('manufacturing.batchNumber')}</TableHead>
+                      <TableHead>{t('transactions.date')}</TableHead>
+                      <TableHead>{t('manufacturing.inputMaterials')}</TableHead>
+                      <TableHead>{t('manufacturing.outputProduct')}</TableHead>
+                      <TableHead className="text-right">{t('manufacturing.outputQuantity')}</TableHead>
+                      <TableHead className="text-right">{t('manufacturing.processLoss')}</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {manufacturingBatches.length === 0 ? (
+                      <TableRow>
+                        <TableCell colSpan={6} className="text-center py-8 text-stone-500">
+                          {t('common.noData')}. {t('manufacturing.createBatch')} to get started.
+                        </TableCell>
+                      </TableRow>
+                    ) : (
+                      manufacturingBatches.map((batch) => (
+                        <TableRow key={batch.id} data-testid={`batch-row-${batch.id}`}>
+                          <TableCell className="font-medium">
+                            <span className="inline-flex items-center px-2 py-1 bg-blue-100 text-blue-800 rounded text-xs font-mono">
+                              {batch.batch_number}
+                            </span>
+                          </TableCell>
+                          <TableCell>
+                            {new Date(batch.batch_date).toLocaleDateString()}
+                          </TableCell>
+                          <TableCell>
+                            <div className="space-y-1">
+                              {batch.inputs?.map((input, idx) => (
+                                <div key={idx} className="text-sm">
+                                  <span className="text-stone-600">{input.product_name}</span>
+                                  <span className="text-stone-400 ml-2">({input.quantity} kg)</span>
+                                </div>
+                              ))}
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-lime-100 text-lime-800 border border-lime-200">
+                              {batch.output_product_name}
+                            </span>
+                          </TableCell>
+                          <TableCell className="text-right font-medium text-lime-700">
+                            +{batch.output_quantity.toFixed(2)} {t('common.kg')}
+                          </TableCell>
+                          <TableCell className="text-right">
+                            {batch.process_loss > 0 ? (
+                              <span className="text-amber-600" title={batch.process_loss_notes || ''}>
+                                -{batch.process_loss.toFixed(2)} {t('common.kg')}
+                              </span>
+                            ) : (
+                              <span className="text-stone-400">-</span>
+                            )}
+                          </TableCell>
+                        </TableRow>
+                      ))
+                    )}
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
           {/* User Management Tab (Admin Only) */}
           {currentUser?.role === 'admin' && (
             <TabsContent value="users">
