@@ -5,7 +5,7 @@ import axios from "axios";
 import { 
   Wheat, Plus, Trash2, Edit2, Download, LayoutDashboard, Package, 
   FileText, TrendingUp, TrendingDown, AlertTriangle, CheckCircle2,
-  Users, Archive, ArrowUpCircle, ArrowDownCircle, Calendar, LogOut, Settings, UserCircle, Building2, Printer, Truck
+  Users, Archive, ArrowUpCircle, ArrowDownCircle, Calendar, LogOut, Settings, UserCircle, Building2, Printer, Truck, Factory, FolderTree, Phone, User
 } from "lucide-react";
 import UserManagement from "./UserManagement";
 import BackupSettings from "./BackupSettings";
@@ -48,11 +48,10 @@ import {
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { toast } from "sonner";
 import * as XLSX from "xlsx";
+import { useLanguage } from "../LanguageContext";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
-
-const CATEGORIES = ["Millets", "Flours", "Grains", "Pulses", "Spices", "Oils"];
 
 function Dashboard() {
   const navigate = useNavigate();
