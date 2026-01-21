@@ -188,6 +188,24 @@ function Dashboard() {
     }
   };
 
+  const fetchCategories = async () => {
+    try {
+      const response = await axios.get(`${API}/categories`, { withCredentials: true });
+      setCategories(response.data);
+    } catch (error) {
+      console.error("Error fetching categories:", error);
+    }
+  };
+
+  const fetchManufacturingBatches = async () => {
+    try {
+      const response = await axios.get(`${API}/manufacturing/batches`, { withCredentials: true });
+      setManufacturingBatches(response.data);
+    } catch (error) {
+      console.error("Error fetching manufacturing batches:", error);
+    }
+  };
+
   const handleLogout = async () => {
     try {
       await axios.post(`${API}/auth/logout`, {}, { withCredentials: true });
@@ -210,6 +228,8 @@ function Dashboard() {
     fetchTransactions();
     fetchInventory();
     fetchWarehouses();
+    fetchCategories();
+    fetchManufacturingBatches();
   }, []);
 
   useEffect(() => {
