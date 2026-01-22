@@ -1599,11 +1599,12 @@ async def create_manufacturing_batch(
             "transaction_type": "out",
             "quantity": input_item.quantity,
             "transaction_date": datetime.now(timezone.utc).isoformat(),
-            "notes": f"Used in manufacturing batch {batch_number}",
+            "notes": f"Manufacturing batch {batch_number} - Input",
             "driver_name": "N/A - Internal",
             "driver_contact": "N/A",
             "vehicle_number": "N/A",
-            "created_by": current_user.user_id
+            "created_by": current_user.user_id,
+            "warehouse": current_warehouse
         }
         await db.transactions.insert_one(trans_doc)
     
@@ -1617,13 +1618,25 @@ async def create_manufacturing_batch(
         "transaction_type": "in",
         "quantity": batch.output_quantity,
         "transaction_date": datetime.now(timezone.utc).isoformat(),
-        "notes": f"Output from manufacturing batch {batch_number}" + (f" (Process loss: {batch.process_loss} kg)" if batch.process_loss > 0 else ""),
+        "notes": f"Manufacturing batch {batch_number} - Output" + (f" (Process loss: {batch.process_loss} kg)" if batch.process_loss > 0 else ""),
         "driver_name": "N/A - Internal",
         "driver_contact": "N/A",
         "vehicle_number": "N/A",
-        "created_by": current_user.user_id
+        "created_by": current_user.user_id,
+        "warehouse": current_warehouse
     }
     await db.transactions.insert_one(output_trans_doc)
+    
+    # Log audit
+    await log_audit(
+        user=current_user,
+        action="create",
+        resource_type="manufacturing_batch",
+        resource_id=batch_obj.id,
+        resource_name=batch_number,
+        details={"inputs": len(input_details), "output": batch.output_quantity, "process_loss": batch.process_loss},
+        warehouse=current_warehouse
+    )
     
     return {
         "message": "Manufacturing batch created successfully",
