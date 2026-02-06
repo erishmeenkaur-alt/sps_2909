@@ -289,13 +289,16 @@ class TestNegativeInventoryPrevention:
             "transaction_type": "out",
             "quantity": 999999999,  # Very large quantity
             "rate": 100,
-            "notes": "TEST_negative_inventory_test"
+            "notes": "TEST_negative_inventory_test",
+            "driver_name": "Test Driver",
+            "driver_contact": "1234567890",
+            "vehicle_number": "PB-01-TEST"
         }
         
         response = session.post(f"{BASE_URL}/api/transactions", json=transaction_data)
         
         # Should fail with 400 - insufficient stock
-        assert response.status_code == 400
+        assert response.status_code == 400, f"Expected 400, got {response.status_code}: {response.text}"
         error_data = response.json()
         assert "Insufficient stock" in error_data.get("detail", "") or "stock" in error_data.get("detail", "").lower()
         print(f"Negative inventory blocked: {error_data.get('detail')}")
