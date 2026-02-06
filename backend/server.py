@@ -1523,23 +1523,36 @@ async def get_transactions(
     # Get current warehouse from session
     current_warehouse = await get_current_warehouse(session_token)
     
-    # Get warehouse product IDs first
+    # Get warehouse product IDs
     warehouse_products = await db.products.find({"warehouse": current_warehouse}, {"_id": 0, "id": 1}).to_list(1000)
     warehouse_product_ids = [p['id'] for p in warehouse_products]
     
-    # Build query with warehouse filter
-    query = {"product_id": {"$in": warehouse_product_ids}}
+    # Build query - include BOTH:
+    # 1. Transactions for products in this warehouse (by product_id)
+    # 2. Transactions directly linked to this warehouse (by warehouse field)
+    base_query = {
+        "$or": [
+            {"product_id": {"$in": warehouse_product_ids}},
+            {"warehouse": current_warehouse}
+        ]
+    }
+    
+    # Add filters
+    additional_filters = []
     if product_id:
-        query["product_id"] = product_id
+        additional_filters.append({"product_id": product_id})
     if vendor_id:
-        query["vendor_id"] = vendor_id
+        additional_filters.append({"vendor_id": vendor_id})
     if start_date:
-        query["transaction_date"] = {"$gte": start_date}
+        additional_filters.append({"transaction_date": {"$gte": start_date}})
     if end_date:
-        if "transaction_date" in query:
-            query["transaction_date"]["$lte"] = end_date
-        else:
-            query["transaction_date"] = {"$lte": end_date}
+        additional_filters.append({"transaction_date": {"$lte": end_date}})
+    
+    # Combine queries
+    if additional_filters:
+        query = {"$and": [base_query] + additional_filters}
+    else:
+        query = base_query
     
     # Determine sort order
     sort_field = "transaction_date"
@@ -1557,6 +1570,9 @@ async def get_transactions(
     for transaction in transactions:
         if isinstance(transaction.get('transaction_date'), str):
             transaction['transaction_date'] = datetime.fromisoformat(transaction['transaction_date'])
+        # Ensure warehouse field is set
+        if not transaction.get('warehouse'):
+            transaction['warehouse'] = current_warehouse
     
     return transactions
 
