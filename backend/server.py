@@ -1040,13 +1040,67 @@ async def update_user(
     if 'password' in update_data:
         update_data['password_hash'] = hash_password(update_data.pop('password'))
     
+    # Track if status changed for logging
+    status_changed = 'is_active' in update_data and update_data['is_active'] != existing.get('is_active', True)
+    
     if update_data:
         await db.users.update_one({"user_id": user_id}, {"$set": update_data})
+    
+    # Log audit for status change
+    if status_changed:
+        await log_audit(
+            user=current_user,
+            action="update",
+            resource_type="user",
+            resource_id=user_id,
+            resource_name=existing.get('name'),
+            details={"is_active": update_data['is_active'], "action": "enabled" if update_data['is_active'] else "disabled"}
+        )
+        
+        # Invalidate all sessions if user is disabled
+        if not update_data['is_active']:
+            await db.user_sessions.delete_many({"user_id": user_id})
     
     updated_user = await db.users.find_one({"user_id": user_id}, {"_id": 0})
     if isinstance(updated_user.get('created_at'), str):
         updated_user['created_at'] = datetime.fromisoformat(updated_user['created_at'])
     return updated_user
+
+@api_router.patch("/users/{user_id}/status")
+async def toggle_user_status(
+    user_id: str,
+    is_active: bool,
+    current_user: User = Depends(require_role("admin"))
+):
+    """Enable or disable a user"""
+    if user_id == current_user.user_id:
+        raise HTTPException(status_code=400, detail="Cannot disable your own account")
+    
+    user = await db.users.find_one({"user_id": user_id}, {"_id": 0})
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    await db.users.update_one(
+        {"user_id": user_id},
+        {"$set": {"is_active": is_active}}
+    )
+    
+    # Log audit
+    await log_audit(
+        user=current_user,
+        action="update",
+        resource_type="user",
+        resource_id=user_id,
+        resource_name=user.get('name'),
+        details={"is_active": is_active, "action": "enabled" if is_active else "disabled"}
+    )
+    
+    # Invalidate all sessions if user is disabled
+    if not is_active:
+        await db.user_sessions.delete_many({"user_id": user_id})
+    
+    status = "enabled" if is_active else "disabled"
+    return {"message": f"User '{user.get('name')}' has been {status}"}
 
 @api_router.delete("/users/{user_id}")
 async def delete_user(
