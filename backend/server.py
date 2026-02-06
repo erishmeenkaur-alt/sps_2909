@@ -2599,6 +2599,99 @@ async def update_manufacturing_batch(
     }
 
 
+# ========== DATA MIGRATION ENDPOINT (Admin Only) ==========
+
+@api_router.post("/admin/migrate-transaction-warehouses")
+async def migrate_transaction_warehouses(
+    current_user: User = Depends(require_role("admin"))
+):
+    """
+    One-time migration to fix historical transactions missing the warehouse field.
+    This endpoint:
+    1. Finds all transactions missing the 'warehouse' field
+    2. Looks up the associated product to get its warehouse
+    3. Updates the transaction with the correct warehouse
+    """
+    try:
+        # Find transactions missing warehouse field
+        missing_warehouse_query = {
+            "$or": [
+                {"warehouse": None},
+                {"warehouse": {"$exists": False}}
+            ]
+        }
+        
+        transactions_to_fix = await db.transactions.find(
+            missing_warehouse_query,
+            {"_id": 0, "id": 1, "product_id": 1}
+        ).to_list(10000)
+        
+        if not transactions_to_fix:
+            return {
+                "message": "No transactions need migration",
+                "fixed_count": 0,
+                "failed_count": 0
+            }
+        
+        fixed_count = 0
+        failed_count = 0
+        failed_ids = []
+        
+        for trans in transactions_to_fix:
+            try:
+                # Get the product to find its warehouse
+                product = await db.products.find_one(
+                    {"id": trans['product_id']},
+                    {"_id": 0, "warehouse": 1}
+                )
+                
+                if product and product.get('warehouse'):
+                    warehouse = product['warehouse']
+                else:
+                    # Default to Main Warehouse if product not found
+                    warehouse = "Main Warehouse"
+                
+                # Update the transaction with the warehouse
+                result = await db.transactions.update_one(
+                    {"id": trans['id']},
+                    {"$set": {"warehouse": warehouse}}
+                )
+                
+                if result.modified_count > 0:
+                    fixed_count += 1
+                else:
+                    failed_count += 1
+                    failed_ids.append(trans['id'])
+                    
+            except Exception as e:
+                failed_count += 1
+                failed_ids.append(trans['id'])
+                logging.error(f"Failed to migrate transaction {trans['id']}: {e}")
+        
+        # Log the migration action
+        await log_audit(
+            user=current_user,
+            action="migrate",
+            resource_type="transaction",
+            details={
+                "action": "warehouse_field_migration",
+                "fixed_count": fixed_count,
+                "failed_count": failed_count
+            }
+        )
+        
+        return {
+            "message": f"Migration completed. Fixed {fixed_count} transactions.",
+            "fixed_count": fixed_count,
+            "failed_count": failed_count,
+            "failed_ids": failed_ids[:10] if failed_ids else []  # Only return first 10 failed IDs
+        }
+        
+    except Exception as e:
+        logging.error(f"Migration failed: {e}")
+        raise HTTPException(status_code=500, detail=f"Migration failed: {str(e)}")
+
+
 # Include the router in the main app
 app.include_router(api_router)
 
