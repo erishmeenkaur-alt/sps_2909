@@ -12,7 +12,7 @@ Build a comprehensive inventory management system for SPS Groups with multi-ware
 4. **Transaction Logging** - Stock In/Out with full audit trail
 5. **Inventory Tracking** - Real-time stock levels with opening stock support
 6. **Reporting** - Filterable transaction reports with Excel export
-7. **Challan Printing** - Delivery notes for Out stock transactions (pagination fixed)
+7. **Challan Printing** - Delivery notes with page size options (A4, A3, POS)
 
 ### Phase 2 Features (P0 - Complete Jan 21, 2026)
 1. **Admin Warehouse Reset** - Secure password-protected transaction reset
@@ -29,6 +29,15 @@ Build a comprehensive inventory management system for SPS Groups with multi-ware
 5. **Challan Printing Fix** - Proper pagination with header/footer repeat
 6. **Manufacturing DateTime** - Both date AND time tracked for batches
 
+### Phase 4 Features (P0 - Complete Feb 6, 2026)
+1. **Data Migration** - Fixed historical transactions missing warehouse field (37 transactions migrated)
+2. **Print Challan Enhancements** - Page size selector (A4, A3, POS) with single-page restriction
+3. **User Enable/Disable** - Admin can enable/disable users with session invalidation
+4. **Warehouse Enable/Disable** - Admin can enable/disable warehouses
+5. **Category Deletion Constraint** - Cannot delete category if products are mapped
+6. **Warehouse Deletion Constraint** - Cannot delete warehouse with transactions/batches/products
+7. **Negative Inventory Prevention** - Blocks OUT transactions exceeding available stock
+
 ## Tech Stack
 - **Frontend**: React + Shadcn/UI + TailwindCSS
 - **Backend**: FastAPI (Python)
@@ -40,16 +49,19 @@ Build a comprehensive inventory management system for SPS Groups with multi-ware
 ## User Roles
 | Role | Permissions |
 |------|-------------|
-| Admin | Full access: Users, Warehouses, Categories, Reset, Audit Logs, Backup/Restore |
+| Admin | Full access: Users, Warehouses, Categories, Reset, Audit Logs, Backup/Restore, Enable/Disable |
 | Manager | Transactions, Products, Vendors, Manufacturing (create + edit), Reports |
 | Viewer | Read-only: Dashboard, Inventory, Reports |
 
 ## Admin-Only Tabs
-- Users Management
+- Users Management (with enable/disable)
 - Audit Logs (User Activity)
 - Backup (Local + Google Sheets)
 
 ## Key API Endpoints
+
+### Data Migration (New)
+- `POST /api/admin/migrate-transaction-warehouses` - Fix historical transactions missing warehouse field
 
 ### Password Reset
 - `POST /api/auth/forgot-password` - Send reset code to email
@@ -66,6 +78,12 @@ Build a comprehensive inventory management system for SPS Groups with multi-ware
 - `POST /api/admin/local-restore/{backup_id}?confirm=true` - Restore backup
 - `DELETE /api/admin/local-backup/{backup_id}` - Delete backup
 
+### User Management (New)
+- `PATCH /api/users/{user_id}/status?is_active=true/false` - Enable/disable user
+
+### Warehouse Management (New)
+- `PATCH /api/admin/warehouses/{warehouse_id}/status?is_active=true/false` - Enable/disable warehouse
+
 ### Manufacturing
 - `PUT /api/manufacturing/batch/{batch_id}` - Edit batch with inventory recalculation
 
@@ -78,7 +96,7 @@ Build a comprehensive inventory management system for SPS Groups with multi-ware
   "user_id": "string",
   "user_name": "string",
   "user_role": "string",
-  "action": "login|logout|create|update|delete|restore",
+  "action": "login|logout|create|update|delete|restore|migrate",
   "resource_type": "session|product|transaction|manufacturing_batch|warehouse|backup|user",
   "resource_id": "string",
   "resource_name": "string",
@@ -117,6 +135,15 @@ Build a comprehensive inventory management system for SPS Groups with multi-ware
 ```
 
 ## What's Been Implemented
+
+### February 6, 2026 (Session 4 - Iteration 7)
+- ✅ **Data Migration** - Fixed 37 historical transactions missing warehouse field
+- ✅ **Print Challan Page Sizes** - A4 (max 15), A3 (max 25), POS (max 8) with single-page restriction
+- ✅ **User Enable/Disable** - Toggle with Power/PowerOff icons, session invalidation
+- ✅ **Warehouse Enable/Disable** - Toggle in Warehouse Master
+- ✅ **Category Deletion Constraint** - Blocks deletion if products mapped
+- ✅ **Warehouse Deletion Constraint** - Blocks deletion if transactions/batches/products exist
+- ✅ **Negative Inventory Prevention** - Already implemented, verified working
 
 ### January 21, 2026 (Session 2)
 - ✅ **Forgot Password** - Email-based reset with 6-digit code (Resend API)
@@ -158,6 +185,7 @@ Build a comprehensive inventory management system for SPS Groups with multi-ware
 - [ ] Add more dashboard analytics/charts
 - [ ] Batch import/export for products
 - [ ] Manufacturing reports filter
+- [ ] Automated pytest tests for business rules
 
 ### P2 (Future)
 - [ ] Mobile responsive optimization
@@ -177,5 +205,8 @@ Build a comprehensive inventory management system for SPS Groups with multi-ware
 ## MOCKED Features
 - **Email sending** - Resend API key not configured, forgot password flow works but emails not actually sent
 
+## Test Reports
+- `/app/test_reports/iteration_7.json` - Latest comprehensive test (100% pass rate)
+
 ## Last Updated
-January 21, 2026
+February 6, 2026
