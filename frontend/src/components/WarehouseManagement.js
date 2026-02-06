@@ -187,11 +187,14 @@ export const WarehouseManagement = () => {
                 </TableRow>
               ) : (
                 warehouses.map((warehouse) => (
-                  <TableRow key={warehouse.id} data-testid={`warehouse-row-${warehouse.id}`}>
+                  <TableRow key={warehouse.id} data-testid={`warehouse-row-${warehouse.id}`} className={warehouse.is_active === false ? 'opacity-60 bg-stone-50' : ''}>
                     <TableCell className="font-medium">
                       <div className="flex items-center gap-2">
-                        <Building2 className="w-4 h-4 text-stone-500" />
+                        <Building2 className={`w-4 h-4 ${warehouse.is_active === false ? 'text-stone-400' : 'text-stone-500'}`} />
                         {warehouse.warehouse_name}
+                        {warehouse.is_active === false && (
+                          <span className="text-xs px-2 py-0.5 bg-stone-200 text-stone-600 rounded">Disabled</span>
+                        )}
                       </div>
                     </TableCell>
                     <TableCell>
@@ -211,13 +214,23 @@ export const WarehouseManagement = () => {
                     </TableCell>
                     <TableCell className="text-right">
                       <Button
+                        onClick={() => handleToggleStatus(warehouse)}
+                        variant="ghost"
+                        size="sm"
+                        className={warehouse.is_active === false ? "text-lime-600 hover:text-lime-700 mr-1" : "text-stone-500 hover:text-stone-700 mr-1"}
+                        data-testid={`toggle-warehouse-${warehouse.id}`}
+                        title={warehouse.is_active === false ? "Enable Warehouse" : "Disable Warehouse"}
+                      >
+                        {warehouse.is_active === false ? <Power className="w-4 h-4" /> : <PowerOff className="w-4 h-4" />}
+                      </Button>
+                      <Button
                         onClick={() => {
                           setResetWarehouse(warehouse);
                           setShowResetModal(true);
                         }}
                         variant="ghost"
                         size="sm"
-                        className="text-amber-600 hover:text-amber-700 mr-2"
+                        className="text-amber-600 hover:text-amber-700 mr-1"
                         data-testid={`reset-warehouse-${warehouse.id}`}
                         title={t('admin.resetWarehouse')}
                       >
@@ -229,6 +242,7 @@ export const WarehouseManagement = () => {
                         size="sm"
                         className="text-rose-600 hover:text-rose-700"
                         data-testid={`delete-warehouse-${warehouse.id}`}
+                        title="Delete Warehouse"
                       >
                         <Trash2 className="w-4 h-4" />
                       </Button>
