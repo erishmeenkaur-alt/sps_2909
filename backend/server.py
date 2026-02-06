@@ -860,10 +860,77 @@ async def delete_warehouse(
     warehouse_id: str,
     current_user: User = Depends(require_role("admin"))
 ):
-    result = await db.warehouses.delete_one({"id": warehouse_id})
-    if result.deleted_count == 0:
+    """Delete a warehouse - BLOCKED if any transactions exist"""
+    warehouse = await db.warehouses.find_one({"id": warehouse_id}, {"_id": 0})
+    if not warehouse:
         raise HTTPException(status_code=404, detail="Warehouse not found")
+    
+    warehouse_name = warehouse['warehouse_name']
+    
+    # Check for transactions in this warehouse
+    trans_count = await db.transactions.count_documents({"warehouse": warehouse_name})
+    if trans_count > 0:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Cannot delete warehouse '{warehouse_name}'. {trans_count} transaction(s) exist. Use 'Disable' instead to prevent new transactions while preserving history."
+        )
+    
+    # Check for manufacturing batches
+    mfg_count = await db.manufacturing_batches.count_documents({"warehouse": warehouse_name})
+    if mfg_count > 0:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Cannot delete warehouse '{warehouse_name}'. {mfg_count} manufacturing batch(es) exist. Use 'Disable' instead."
+        )
+    
+    # Check for products assigned to this warehouse
+    product_count = await db.products.count_documents({"warehouse": warehouse_name})
+    if product_count > 0:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Cannot delete warehouse '{warehouse_name}'. {product_count} product(s) are assigned. Reassign or delete products first."
+        )
+    
+    # Log audit
+    await log_audit(
+        user=current_user,
+        action="delete",
+        resource_type="warehouse",
+        resource_id=warehouse_id,
+        resource_name=warehouse_name
+    )
+    
+    result = await db.warehouses.delete_one({"id": warehouse_id})
     return {"message": "Warehouse deleted successfully"}
+
+@api_router.patch("/admin/warehouses/{warehouse_id}/status")
+async def toggle_warehouse_status(
+    warehouse_id: str,
+    is_active: bool,
+    current_user: User = Depends(require_role("admin"))
+):
+    """Enable or disable a warehouse"""
+    warehouse = await db.warehouses.find_one({"id": warehouse_id}, {"_id": 0})
+    if not warehouse:
+        raise HTTPException(status_code=404, detail="Warehouse not found")
+    
+    await db.warehouses.update_one(
+        {"id": warehouse_id},
+        {"$set": {"is_active": is_active}}
+    )
+    
+    # Log audit
+    await log_audit(
+        user=current_user,
+        action="update",
+        resource_type="warehouse",
+        resource_id=warehouse_id,
+        resource_name=warehouse['warehouse_name'],
+        details={"is_active": is_active, "action": "enabled" if is_active else "disabled"}
+    )
+    
+    status = "enabled" if is_active else "disabled"
+    return {"message": f"Warehouse '{warehouse['warehouse_name']}' has been {status}"}
 
 @api_router.post("/admin/warehouses/{warehouse_name}/reset")
 async def reset_warehouse_transactions(
