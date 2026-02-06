@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Building2, Phone, Mail, Globe, FileText, Truck, MapPin } from 'lucide-react';
+import { Building2, Phone, Mail, Globe, FileText, Truck, MapPin, FileCheck } from 'lucide-react';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { Button } from './ui/button';
@@ -8,9 +8,17 @@ import axios from 'axios';
 
 const API = process.env.REACT_APP_BACKEND_URL;
 
+// Page size configurations
+const PAGE_SIZES = {
+  'A4': { name: 'A4 (210mm × 297mm)', size: 'A4', width: '210mm', height: '297mm', maxItems: 15 },
+  'A3': { name: 'A3 (297mm × 420mm)', size: 'A3', width: '297mm', height: '420mm', maxItems: 25 },
+  'POS': { name: 'POS (80mm × 200mm)', size: 'custom', width: '80mm', height: '200mm', maxItems: 8 }
+};
+
 export const PrintChallan = ({ transactions = [], products = [], warehouse, onClose }) => {
   const [warehouses, setWarehouses] = useState([]);
   const [selectedFromWarehouse, setSelectedFromWarehouse] = useState(null);
+  const [pageSize, setPageSize] = useState('A4');
   const [toDetails, setToDetails] = useState({
     name: '',
     address: '',
@@ -30,10 +38,8 @@ export const PrintChallan = ({ transactions = [], products = [], warehouse, onCl
       setLoading(true);
       try {
         const response = await axios.get(`${API}/api/admin/warehouses/list`, { withCredentials: true });
-        console.log("Warehouses fetched:", response.data);
         if (response.data && response.data.length > 0) {
           setWarehouses(response.data);
-          // Auto-select current warehouse
           const currentWh = response.data.find(w => w.warehouse_name === warehouse);
           if (currentWh) {
             setSelectedFromWarehouse(currentWh);
@@ -43,7 +49,6 @@ export const PrintChallan = ({ transactions = [], products = [], warehouse, onCl
         }
       } catch (error) {
         console.error("Error fetching warehouses:", error);
-        // Fallback to default warehouse
         const defaultWh = {
           id: 'default',
           warehouse_name: warehouse || 'Main Warehouse',
@@ -58,6 +63,18 @@ export const PrintChallan = ({ transactions = [], products = [], warehouse, onCl
     };
     fetchWarehouses();
   }, [warehouse]);
+
+  // Auto-fill transport details from first transaction if available
+  useEffect(() => {
+    if (transactions.length > 0 && transactions[0]) {
+      const firstTrans = transactions[0];
+      setTransportDetails({
+        vehicleNo: firstTrans.vehicle_number || '',
+        driverName: firstTrans.driver_name || '',
+        driverPhone: firstTrans.driver_contact || ''
+      });
+    }
+  }, [transactions]);
 
   const handlePrint = () => {
     window.print();
@@ -77,6 +94,30 @@ export const PrintChallan = ({ transactions = [], products = [], warehouse, onCl
   // Get product details for each transaction
   const getProductForTransaction = (trans) => {
     return products.find(p => p.id === trans.product_id) || {};
+  };
+
+  // Limit items based on page size for single-page printing
+  const selectedPageConfig = PAGE_SIZES[pageSize];
+  const limitedTransactions = transactions.slice(0, selectedPageConfig.maxItems);
+  const hasMoreItems = transactions.length > selectedPageConfig.maxItems;
+
+  // Get CSS for page size
+  const getPageSizeCSS = () => {
+    const config = selectedPageConfig;
+    if (pageSize === 'POS') {
+      return `
+        @page {
+          size: ${config.width} auto;
+          margin: 3mm;
+        }
+      `;
+    }
+    return `
+      @page {
+        size: ${config.size};
+        margin: 8mm;
+      }
+    `;
   };
 
   return (
@@ -101,45 +142,104 @@ export const PrintChallan = ({ transactions = [], products = [], warehouse, onCl
             display: none !important;
           }
           .challan-content {
-            padding: 15px;
+            padding: ${pageSize === 'POS' ? '8px' : '15px'};
           }
-          @page {
-            size: A4;
-            margin: 8mm;
+          ${getPageSizeCSS()}
+          /* Single page - no page breaks */
+          .challan-content {
+            page-break-after: avoid;
+            page-break-before: avoid;
+            page-break-inside: avoid;
           }
-          /* Ensure table doesn't break mid-row */
+          /* Ensure everything fits on one page */
           table {
-            page-break-inside: auto;
+            page-break-inside: avoid;
           }
           tr {
             page-break-inside: avoid;
-            page-break-after: auto;
           }
-          thead {
-            display: table-header-group;
-          }
-          tfoot {
-            display: table-footer-group;
-          }
-          /* Header repeating on each page */
-          .challan-header {
-            position: running(header);
-          }
-          /* Force page break before signature section if needed */
           .signature-section {
             page-break-inside: avoid;
           }
+          /* POS specific styles */
+          ${pageSize === 'POS' ? `
+            .challan-content {
+              font-size: 10px;
+              padding: 5px;
+            }
+            .challan-content h1 {
+              font-size: 14px !important;
+            }
+            .challan-content h2 {
+              font-size: 12px !important;
+            }
+            .challan-content table {
+              font-size: 9px;
+            }
+            .challan-content .signature-section {
+              display: none;
+            }
+            .challan-content .terms-section {
+              display: none;
+            }
+            .letterhead-header {
+              display: none;
+            }
+            .pos-header {
+              display: block !important;
+            }
+          ` : `
+            .pos-header {
+              display: none !important;
+            }
+          `}
         }
         @media screen {
           .challan-content {
             max-width: 800px;
             margin: 0 auto;
           }
+          .pos-header {
+            display: none;
+          }
         }
       `}</style>
 
       {/* Input Form - Only shown on screen */}
       <div className="no-print mb-6 space-y-4">
+        {/* Page Size Selection */}
+        <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
+          <h4 className="font-bold text-blue-800 mb-4 flex items-center gap-2">
+            <FileCheck className="w-5 h-5" />
+            Print Settings
+          </h4>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <Label>Paper Size *</Label>
+              <Select value={pageSize} onValueChange={setPageSize}>
+                <SelectTrigger data-testid="page-size-select">
+                  <SelectValue placeholder="Select paper size" />
+                </SelectTrigger>
+                <SelectContent>
+                  {Object.entries(PAGE_SIZES).map(([key, config]) => (
+                    <SelectItem key={key} value={key}>{config.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex items-end">
+              <p className="text-sm text-blue-600">
+                Max items for {pageSize}: {selectedPageConfig.maxItems}
+                {hasMoreItems && (
+                  <span className="text-amber-600 ml-2">
+                    ({transactions.length - selectedPageConfig.maxItems} items will be excluded)
+                  </span>
+                )}
+              </p>
+            </div>
+          </div>
+        </div>
+
         {/* FROM Warehouse Selection */}
         <div className="p-4 bg-lime-50 border border-lime-200 rounded-lg">
           <h4 className="font-bold text-lime-800 mb-4 flex items-center gap-2">
@@ -160,7 +260,7 @@ export const PrintChallan = ({ transactions = [], products = [], warehouse, onCl
                   setSelectedFromWarehouse(wh);
                 }}
               >
-                <SelectTrigger>
+                <SelectTrigger data-testid="from-warehouse-select">
                   <SelectValue placeholder="Select dispatch warehouse">
                     {selectedFromWarehouse ? `${selectedFromWarehouse.warehouse_name} - ${selectedFromWarehouse.location}` : "Select dispatch warehouse"}
                   </SelectValue>
@@ -196,6 +296,7 @@ export const PrintChallan = ({ transactions = [], products = [], warehouse, onCl
                 value={toDetails.name}
                 onChange={(e) => setToDetails({...toDetails, name: e.target.value})}
                 placeholder="Enter receiver name"
+                data-testid="to-name-input"
               />
             </div>
             <div>
@@ -204,6 +305,7 @@ export const PrintChallan = ({ transactions = [], products = [], warehouse, onCl
                 value={toDetails.phone}
                 onChange={(e) => setToDetails({...toDetails, phone: e.target.value})}
                 placeholder="Enter phone number"
+                data-testid="to-phone-input"
               />
             </div>
             <div className="col-span-2">
@@ -212,6 +314,7 @@ export const PrintChallan = ({ transactions = [], products = [], warehouse, onCl
                 value={toDetails.address}
                 onChange={(e) => setToDetails({...toDetails, address: e.target.value})}
                 placeholder="Enter complete delivery address"
+                data-testid="to-address-input"
               />
             </div>
             <div>
@@ -220,6 +323,7 @@ export const PrintChallan = ({ transactions = [], products = [], warehouse, onCl
                 value={toDetails.gst}
                 onChange={(e) => setToDetails({...toDetails, gst: e.target.value})}
                 placeholder="Enter GST number"
+                data-testid="to-gst-input"
               />
             </div>
           </div>
@@ -229,7 +333,7 @@ export const PrintChallan = ({ transactions = [], products = [], warehouse, onCl
         <div className="p-4 bg-stone-50 border border-stone-200 rounded-lg">
           <h4 className="font-bold text-stone-700 mb-4 flex items-center gap-2">
             <Truck className="w-5 h-5" />
-            Transport Details (Optional)
+            Transport Details
           </h4>
           <div className="grid grid-cols-3 gap-4">
             <div>
@@ -238,6 +342,7 @@ export const PrintChallan = ({ transactions = [], products = [], warehouse, onCl
                 value={transportDetails.vehicleNo}
                 onChange={(e) => setTransportDetails({...transportDetails, vehicleNo: e.target.value})}
                 placeholder="e.g., PB-02-AB-1234"
+                data-testid="vehicle-no-input"
               />
             </div>
             <div>
@@ -246,6 +351,7 @@ export const PrintChallan = ({ transactions = [], products = [], warehouse, onCl
                 value={transportDetails.driverName}
                 onChange={(e) => setTransportDetails({...transportDetails, driverName: e.target.value})}
                 placeholder="Enter driver name"
+                data-testid="driver-name-challan-input"
               />
             </div>
             <div>
@@ -254,6 +360,7 @@ export const PrintChallan = ({ transactions = [], products = [], warehouse, onCl
                 value={transportDetails.driverPhone}
                 onChange={(e) => setTransportDetails({...transportDetails, driverPhone: e.target.value})}
                 placeholder="Driver contact"
+                data-testid="driver-phone-input"
               />
             </div>
           </div>
@@ -264,22 +371,41 @@ export const PrintChallan = ({ transactions = [], products = [], warehouse, onCl
             onClick={handlePrint}
             className="bg-lime-700 text-white hover:bg-lime-800 flex items-center gap-2"
             disabled={!selectedFromWarehouse}
+            data-testid="print-challan-btn"
           >
             <FileText className="w-4 h-4" />
-            Print Challan
+            Print Challan ({pageSize})
           </Button>
           {onClose && (
-            <Button variant="outline" onClick={onClose}>
+            <Button variant="outline" onClick={onClose} data-testid="cancel-challan-btn">
               Cancel
             </Button>
           )}
         </div>
+        
+        {hasMoreItems && (
+          <p className="text-sm text-amber-600 bg-amber-50 p-2 rounded border border-amber-200">
+            ⚠️ Note: Only the first {selectedPageConfig.maxItems} items will be printed on a single {pageSize} page. 
+            {transactions.length - selectedPageConfig.maxItems} item(s) excluded.
+          </p>
+        )}
       </div>
 
       {/* Printable Challan */}
       <div className="challan-content bg-white p-8 border border-stone-200 rounded-lg" style={{ fontFamily: 'Arial, sans-serif' }}>
-        {/* Letterhead Header */}
-        <div className="border-b-4 border-double border-lime-700 pb-4 mb-6">
+        {/* POS Header - Compact for thermal printing */}
+        <div className="pos-header text-center mb-4" style={{ display: 'none' }}>
+          <h1 className="text-base font-bold">S.P SINGH AND SONS</h1>
+          <p className="text-xs">1158, Kanak Mandi, Amritsar</p>
+          <p className="text-xs">Ph: 9815269088 | GSTIN: 03AOIPS7062J1ZN</p>
+          <hr className="my-2 border-dashed" />
+          <p className="text-sm font-bold">DELIVERY CHALLAN</p>
+          <p className="text-xs">{challanNo} | {currentDate}</p>
+          <hr className="my-2 border-dashed" />
+        </div>
+
+        {/* Letterhead Header - Standard for A4/A3 */}
+        <div className="letterhead-header border-b-4 border-double border-lime-700 pb-4 mb-6">
           <div className="flex items-start justify-between">
             <div>
               <h1 className="text-3xl font-bold" style={{ color: '#4d7c0f', fontFamily: 'Georgia, serif', letterSpacing: '1px' }}>
@@ -417,7 +543,7 @@ export const PrintChallan = ({ transactions = [], products = [], warehouse, onCl
               </tr>
             </thead>
             <tbody>
-              {transactions.map((trans, index) => {
+              {limitedTransactions.map((trans, index) => {
                 const product = getProductForTransaction(trans);
                 return (
                   <tr key={trans.id || index}>
@@ -429,10 +555,10 @@ export const PrintChallan = ({ transactions = [], products = [], warehouse, onCl
                   </tr>
                 );
               })}
-              {/* Add empty rows if less than 3 items */}
-              {transactions.length < 3 && Array.from({ length: 3 - transactions.length }).map((_, i) => (
+              {/* Add empty rows if less than 3 items (only for A4/A3) */}
+              {pageSize !== 'POS' && limitedTransactions.length < 3 && Array.from({ length: 3 - limitedTransactions.length }).map((_, i) => (
                 <tr key={`empty-${i}`}>
-                  <td className="p-3 border border-stone-300 text-center">{transactions.length + i + 1}</td>
+                  <td className="p-3 border border-stone-300 text-center">{limitedTransactions.length + i + 1}</td>
                   <td className="p-3 border border-stone-300"></td>
                   <td className="p-3 border border-stone-300"></td>
                   <td className="p-3 border border-stone-300"></td>
@@ -446,7 +572,7 @@ export const PrintChallan = ({ transactions = [], products = [], warehouse, onCl
                   TOTAL QUANTITY:
                 </td>
                 <td className="p-3 border border-stone-400 text-center font-bold text-lg">
-                  {totalQuantity.toFixed(2)} kg
+                  {limitedTransactions.reduce((sum, t) => sum + (t.quantity || 0), 0).toFixed(2)} kg
                 </td>
                 <td className="p-3 border border-stone-400"></td>
               </tr>
@@ -455,7 +581,7 @@ export const PrintChallan = ({ transactions = [], products = [], warehouse, onCl
         </div>
 
         {/* Terms & Conditions */}
-        <div className="mb-6 p-3 bg-stone-50 rounded border border-stone-200 text-xs text-stone-600">
+        <div className="mb-6 p-3 bg-stone-50 rounded border border-stone-200 text-xs text-stone-600 terms-section">
           <p className="font-bold mb-1">Terms & Conditions:</p>
           <ol className="list-decimal list-inside space-y-1">
             <li>Goods once sold will not be taken back.</li>
