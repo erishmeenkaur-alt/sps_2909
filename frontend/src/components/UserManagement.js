@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import axios from "axios";
-import { Users, Plus, Edit2, Trash2, Shield, Eye, Briefcase } from "lucide-react";
+import { Users, Plus, Edit2, Trash2, Shield, Eye, Briefcase, Power, PowerOff, UserX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
