@@ -232,6 +232,7 @@ class Transaction(BaseModel):
     driver_name: Optional[str] = None
     driver_contact: Optional[str] = None
     vehicle_number: Optional[str] = None
+    warehouse: Optional[str] = None  # Warehouse field for filtering
     created_by: str
 
 class TransactionCreate(BaseModel):
