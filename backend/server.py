@@ -2313,6 +2313,148 @@ async def delete_local_backup(backup_id: str, current_user: User = Depends(requi
     
     return {"message": "Backup deleted successfully"}
 
+@api_router.get("/admin/local-backup/{backup_id}/download")
+async def download_local_backup(
+    backup_id: str,
+    current_user: User = Depends(require_role("admin"))
+):
+    """Download a backup file"""
+    from fastapi.responses import FileResponse
+    
+    backup = await db.local_backups.find_one({"id": backup_id}, {"_id": 0})
+    if not backup:
+        raise HTTPException(status_code=404, detail="Backup not found")
+    
+    file_path = Path(backup.get("file_path", ""))
+    if not file_path.exists():
+        raise HTTPException(status_code=404, detail="Backup file not found on disk")
+    
+    # Log audit
+    await log_audit(
+        user=current_user,
+        action="download",
+        resource_type="backup",
+        resource_id=backup_id,
+        resource_name=backup.get("filename")
+    )
+    
+    return FileResponse(
+        path=str(file_path),
+        filename=backup.get("filename"),
+        media_type="application/json"
+    )
+
+# ========== SCHEDULED BACKUP JOB ==========
+
+async def scheduled_local_backup():
+    """Automated daily backup at 7:00 AM server time"""
+    try:
+        logging.info("Starting scheduled daily backup...")
+        timestamp = datetime.now(timezone.utc)
+        filename = f"backup_auto_{timestamp.strftime('%Y%m%d_%H%M%S')}.json"
+        file_path = BACKUPS_DIR / filename
+        
+        # Collections to backup
+        collections = ["users", "products", "vendors", "transactions", "warehouses", 
+                      "categories", "manufacturing_batches", "opening_stocks", "user_warehouses",
+                      "audit_logs"]
+        
+        backup_data = {
+            "metadata": {
+                "created_at": timestamp.isoformat(),
+                "created_by": "SYSTEM",
+                "created_by_name": "Automated Backup",
+                "version": "1.0",
+                "backup_type": "scheduled"
+            },
+            "collections": {}
+        }
+        
+        record_counts = {}
+        total_records = 0
+        
+        for coll_name in collections:
+            docs = await db[coll_name].find({}, {"_id": 0}).to_list(None)
+            backup_data["collections"][coll_name] = docs
+            record_counts[coll_name] = len(docs)
+            total_records += len(docs)
+        
+        # Write to file
+        with open(file_path, 'w', encoding='utf-8') as f:
+            json.dump(backup_data, f, indent=2, default=str)
+        
+        file_size = file_path.stat().st_size
+        
+        # Store backup record
+        backup_record = {
+            "id": str(uuid.uuid4()),
+            "filename": filename,
+            "file_path": str(file_path),
+            "file_size": file_size,
+            "backup_type": "scheduled",
+            "status": "successful",
+            "collections_backed_up": collections,
+            "record_counts": record_counts,
+            "created_by": "SYSTEM",
+            "created_at": timestamp.isoformat(),
+            "notes": f"Automated daily backup - {total_records} total records"
+        }
+        await db.local_backups.insert_one(backup_record)
+        
+        logging.info(f"Scheduled backup completed: {filename} ({file_size} bytes, {total_records} records)")
+        
+        # Run retention cleanup - delete backups older than 30 days
+        await cleanup_old_backups()
+        
+    except Exception as e:
+        logging.error(f"Scheduled backup failed: {e}")
+        # Record failed backup
+        await db.local_backups.insert_one({
+            "id": str(uuid.uuid4()),
+            "filename": f"backup_auto_FAILED_{datetime.now(timezone.utc).strftime('%Y%m%d_%H%M%S')}",
+            "backup_type": "scheduled",
+            "status": "failed",
+            "error_message": str(e),
+            "created_by": "SYSTEM",
+            "created_at": datetime.now(timezone.utc).isoformat()
+        })
+
+async def cleanup_old_backups():
+    """Delete backups older than 30 days"""
+    try:
+        cutoff_date = datetime.now(timezone.utc) - timedelta(days=30)
+        cutoff_str = cutoff_date.isoformat()
+        
+        # Find old backups
+        old_backups = await db.local_backups.find({
+            "created_at": {"$lt": cutoff_str},
+            "backup_type": "scheduled"  # Only auto-delete scheduled backups
+        }, {"_id": 0}).to_list(100)
+        
+        deleted_count = 0
+        for backup in old_backups:
+            # Delete file
+            file_path = Path(backup.get("file_path", ""))
+            if file_path.exists():
+                file_path.unlink()
+            # Delete record
+            await db.local_backups.delete_one({"id": backup["id"]})
+            deleted_count += 1
+        
+        if deleted_count > 0:
+            logging.info(f"Retention cleanup: Deleted {deleted_count} backups older than 30 days")
+    except Exception as e:
+        logging.error(f"Backup retention cleanup failed: {e}")
+
+# Schedule daily backup at 7:00 AM
+scheduler.add_job(
+    scheduled_local_backup,
+    'cron',
+    hour=7,
+    minute=0,
+    id='daily_local_backup'
+)
+
 
 # ========== MANUFACTURING EDIT ENDPOINT ==========
 
