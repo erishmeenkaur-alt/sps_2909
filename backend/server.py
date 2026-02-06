@@ -76,6 +76,7 @@ class User(BaseModel):
     picture: Optional[str] = None
     role: str = "viewer"  # admin, manager, viewer
     password_hash: Optional[str] = None  # For local admin account
+    is_active: bool = True  # Enable/disable user
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 class UserCreate(BaseModel):
@@ -88,6 +89,7 @@ class UserUpdate(BaseModel):
     name: Optional[str] = None
     role: Optional[str] = None
     password: Optional[str] = None
+    is_active: Optional[bool] = None
 
 # Warehouse Models
 class Warehouse(BaseModel):
@@ -96,6 +98,7 @@ class Warehouse(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     warehouse_name: str
     location: Optional[str] = None
+    is_active: bool = True  # Enable/disable warehouse
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     created_by: str
 
@@ -106,6 +109,7 @@ class WarehouseCreate(BaseModel):
 class WarehouseUpdate(BaseModel):
     warehouse_name: Optional[str] = None
     location: Optional[str] = None
+    is_active: Optional[bool] = None
 
 # User-Warehouse Assignment
 class UserWarehouseAssignment(BaseModel):
