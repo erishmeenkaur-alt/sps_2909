@@ -296,6 +296,7 @@ export const UserManagement = ({ currentUser }) => {
                 <TableHead>Name</TableHead>
                 <TableHead>Email</TableHead>
                 <TableHead>Role</TableHead>
+                <TableHead>Status</TableHead>
                 <TableHead>Created</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
               </TableRow>
@@ -303,14 +304,19 @@ export const UserManagement = ({ currentUser }) => {
             <TableBody>
               {users.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={5} className="text-center py-8 text-stone-500">
+                  <TableCell colSpan={6} className="text-center py-8 text-stone-500">
                     No users found
                   </TableCell>
                 </TableRow>
               ) : (
                 users.map((user) => (
-                  <TableRow key={user.user_id} data-testid={`user-row-${user.user_id}`}>
-                    <TableCell className="font-medium">{user.name}</TableCell>
+                  <TableRow key={user.user_id} data-testid={`user-row-${user.user_id}`} className={user.is_active === false ? 'opacity-60 bg-stone-50' : ''}>
+                    <TableCell className="font-medium">
+                      <div className="flex items-center gap-2">
+                        {user.name}
+                        {user.is_active === false && <UserX className="w-4 h-4 text-stone-400" />}
+                      </div>
+                    </TableCell>
                     <TableCell>{user.email}</TableCell>
                     <TableCell>
                       <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium border ${getRoleBadgeClass(user.role)}`}>
@@ -318,29 +324,54 @@ export const UserManagement = ({ currentUser }) => {
                         {user.role.charAt(0).toUpperCase() + user.role.slice(1)}
                       </span>
                     </TableCell>
+                    <TableCell>
+                      {user.is_active === false ? (
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-stone-200 text-stone-600">
+                          Disabled
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-lime-100 text-lime-700">
+                          Active
+                        </span>
+                      )}
+                    </TableCell>
                     <TableCell className="text-sm text-stone-500">
                       {new Date(user.created_at).toLocaleDateString()}
                     </TableCell>
                     <TableCell className="text-right">
-                      <div className="flex items-center justify-end gap-2">
+                      <div className="flex items-center justify-end gap-1">
                         <Button
                           onClick={() => handleEdit(user)}
                           variant="ghost"
                           size="sm"
                           data-testid={`edit-user-${user.user_id}`}
+                          title="Edit User"
                         >
                           <Edit2 className="w-4 h-4" />
                         </Button>
                         {user.user_id !== currentUser?.user_id && (
-                          <Button
-                            onClick={() => handleDelete(user.user_id)}
-                            variant="ghost"
-                            size="sm"
-                            className="text-rose-600 hover:text-rose-700"
-                            data-testid={`delete-user-${user.user_id}`}
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </Button>
+                          <>
+                            <Button
+                              onClick={() => handleToggleStatus(user)}
+                              variant="ghost"
+                              size="sm"
+                              className={user.is_active === false ? "text-lime-600 hover:text-lime-700" : "text-amber-600 hover:text-amber-700"}
+                              data-testid={`toggle-user-${user.user_id}`}
+                              title={user.is_active === false ? "Enable User" : "Disable User"}
+                            >
+                              {user.is_active === false ? <Power className="w-4 h-4" /> : <PowerOff className="w-4 h-4" />}
+                            </Button>
+                            <Button
+                              onClick={() => handleDelete(user.user_id)}
+                              variant="ghost"
+                              size="sm"
+                              className="text-rose-600 hover:text-rose-700"
+                              data-testid={`delete-user-${user.user_id}`}
+                              title="Delete User"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </Button>
+                          </>
                         )}
                       </div>
                     </TableCell>
