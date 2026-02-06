@@ -1,119 +1,1073 @@
 <analysis>original_problem_statement:
-The user wants to build an inventory management system. The initial phase is complete.
+The user wants to build a robust, production-ready inventory management system. After several iterations of feature additions, the user, acting as a Senior Software Architect, has provided a comprehensive list of critical fixes and enhancements.
 
-**The user has requested the following five new features:**
-1.  **Admin Warehouse Reset Feature (Secure)**: An admin-only button to reset all transactions for a specific warehouse. It requires password re-entry for confirmation.
-2.  **Enhanced Logistics Tracking**: Add mandatory fields (, , ) to the 'Add Stock' and 'Out Stock' forms.
-3.  **Multilingual Support**: Add a language selector on the login page with options for English (Default), Hindi, and Punjabi. The UI text should update based on the selection.
-4.  **Master Data: Product Categories**: An admin-only 'Category Master' section to create/manage product categories. The product creation form should use these categories in a dropdown.
-5.  **Manufacturing/Processing Module**: A new Manufacturing tab to process raw materials into finished goods. This should deduct input ingredients from stock, add the finished product to stock, and track any Process Loss.
+**The user's latest and highest-priority requirements are:**
+1.  **CRITICAL FIX - Manufacturing & Inventory Consistency**: Ensure all manufacturing processes correctly update the main stock ledger (deducting raw materials, adding finished goods).
+2.  **CRITICAL FIX - Backup System**: Implement a reliable, automated daily backup system with a 30-day retention policy, status tracking, and a secure download option for admins.
+3.  **Business Rule - Category Deletion**: Prevent the deletion of a product category if any products are still assigned to it.
+4.  **Business Rule - Warehouse Management**: Allow admins to enable/disable warehouses. A warehouse cannot be deleted if it has associated transactions. Disabled warehouses cannot be used for new transactions.
+5.  **Business Rule - User Management**: Allow admins to enable/disable users. Disabled users cannot log in.
+6.  **Enhancement - Print Challan**: Restrict challan printing to a single page with options for A3, A4, and POS paper sizes.
+7.  **Enhancement - Logging & Audit Trails**: Ensure comprehensive logging for all critical user and system actions.
+8.  **Fix - Language Selection**: Ensure the selected language persists across sessions and applies globally.
 
-**PRODUCT REQUIREMENTS:**
-- All five features mentioned above are P0.
-- The user has approved the agent's assumptions:
-    - Reset will delete all transactions for a warehouse.
-    - Logistics fields will be mandatory and visible in reports.
-    - Manual translations for Hindi/Punjabi will be used.
-    - Existing categories will be migrated to the Category Master.
-    - Finished goods will be selected from the existing product list.
+The user has also mandated a strict implementation order: Database/Schema -> Backend Rules -> Scheduled Jobs -> API Validation -> Frontend UI -> Logging -> Automated Tests.
 
 **User's preferred language**: English
 
 **what currently exists?**
-A full-stack inventory management application with a FastAPI backend, React frontend, and MongoDB. The application supports multi-user authentication (Admin, Manager, Viewer), multi-warehouse management, and includes features for inventory tracking, product/vendor masters, transaction logging, reporting, and printing (stock reports and delivery challans).
+A full-stack inventory management application (FastAPI, React, MongoDB) with features for multi-user/warehouse management, product/vendor/category masters, transaction logging, manufacturing, and reporting.
 
-Backend models and API endpoints for all five new features (Warehouse Reset, Logistics, Category Master, Manufacturing) have been created. The frontend has been updated to include a language provider () and a language selector has been added to the login page, which is working for English and Hindi.
+The backend has been significantly updated to address most of the user's latest requirements. This includes adding  flags for users and warehouses, implementing deletion constraints for categories and warehouses, and overhauling the backup system with scheduled jobs (), a 30-day retention policy, and a download endpoint.
+
+Crucially, the primary bug where manufacturing transactions were not appearing in the main ledger has been identified and fixed in the backend by correcting the database query to filter by .
+
+The frontend has been updated to support these new backend capabilities, including adding enable/disable toggles in the User and Warehouse management screens and updating the Backup/Restore UI to show correct statuses and a download button.
 
 **Last working item**:
--   **Last item agent was working**: Implementing five new major features requested by the user. The agent has completed the backend setup (models and APIs) for all features and has just started the frontend implementation by adding a language selector to the login page.
+-   **Last item agent was working**: Implementing the large set of critical fixes and enhancements from the Senior Architect prompt. The agent prioritized backend logic, database constraints, and API validation first. It successfully identified and fixed the root cause of the main bug (manufacturing transactions not appearing in the ledger) by adding the  field to transaction queries. Backend and frontend changes for user/warehouse status management and the new backup system have also been implemented.
 -   **Status**: IN PROGRESS
--   **Agent Testing Done**: Y (Only for the language selector on the login page via screenshot)
--   **Which testing method agent to use?**: both. The agent needs to build the frontend for the new features and then test the full end-to-end flow. Manual testing of each feature followed by a comprehensive testing agent run is recommended.
+-   **Agent Testing Done**: Y (Backend logic was tested with scripts after implementation to confirm data integrity).
+-   **Which testing method agent to use?**: both. A full end-to-end test is required. Start with frontend verification via screenshots, then run the  for a comprehensive regression test of all business rules and features.
 -   **User Testing Done**: N
 
 **All Pending/In progress Issue list**:
--   **Issue 1**: Frontend implementation for new features is incomplete. (Priority: P0)
+-   **Issue 1**: Data inconsistency in historical records. (Priority: P1)
 
 **Issues Detail**:
 -   **Issue 1**:
-    -   **Attempted fixes**: The backend has been fully implemented for the five new features. The frontend has only been touched to add the language selector on the login page.
+    -   **Attempted fixes**: The agent fixed the code to ensure all *new* transactions (including those from manufacturing) correctly include a  field. However, it was noted that existing transactions in the database are missing this field.
     -   **Next debug checklist**:
-        1.  Implement the frontend for the remaining four features: Warehouse Reset, Logistics Tracking, Category Master, and the Manufacturing Module.
-        2.  Integrate the new APIs into the frontend components.
-        3.  Ensure all new UI elements are correctly wired and functional.
-        4.  Translate the rest of the application's UI into Hindi and Punjabi.
-    -   **Why fix this issue and what will be achieved with the fix?**: Completing the frontend will deliver the five critical features requested by the user.
-    -   **Status**: IN PROGRESS
+        1.  Create a one-time migration script or a secure admin API endpoint.
+        2.  This script should iterate through all documents in the  collection where the  field is missing or null.
+        3.  For each such transaction, find the associated product from the  collection using .
+        4.  Update the transaction document to set its  field to the value from the product document.
+    -   **Why fix this issue and what will be achieved with the fix?**: This will ensure all historical data is consistent with the new schema, making all past manufacturing and stock transactions visible in the UI and reports.
+    -   **Status**: NOT STARTED
     -   **Is recurring issue?**: N
-    -   **Should Test frontend/backend/both after fix?**: both
+    -   **Should Test frontend/backend/both after fix?**: Backend
     -   **Blocked on other issue**: None
 
 **In progress Task List**:
--   **Task 1**: Complete Frontend for Warehouse Reset Feature (Priority: P0)
--   **Task 2**: Complete Frontend for Enhanced Logistics Tracking (Priority: P0)
--   **Task 3**: Complete Frontend for Product Category Master (Priority: P0)
--   **Task 4**: Complete Frontend for Manufacturing Module (Priority: P0)
--   **Task 5**: Complete Multilingual Support for the entire application (Priority: P1)
+-   **Task 1**: Final Verification of Implemented Business Rules (Priority: P0)
 
 **Task Detail**:
--   **Task 1: Complete Frontend for Warehouse Reset Feature**
-    -   **Where to resume**: In , add a Reset Transactions button within the Warehouses Master section, visible only to admins. This button should trigger a modal requiring password confirmation before calling the  endpoint.
-    -   **What will be achieved with this?**: Fulfills the user requirement for a secure warehouse reset feature.
-    -   **Status**: NOT STARTED (Frontend only)
+-   **Task 1**:
+    -   **Where to resume**: The backend logic and frontend UI for most new rules are in place. The next step is to perform comprehensive end-to-end testing to verify their functionality.
+    -   **What will be achieved with this?**: Confirms that the critical business logic (deletion constraints, status toggles, backup system, and the primary bug fix) is working as expected before moving on to new features.
+    -   **Status**: TESTING PENDING
     -   **Should Test frontend/backend/both after fix?**: both
-    -   **Blocked on something**: None
-
--   **Task 2: Complete Frontend for Enhanced Logistics Tracking**
-    -   **Where to resume**: In , modify the Add Stock and Out Stock transaction forms to include mandatory fields for , , and . Pass these fields to the  endpoint.
-    -   **What will be achieved with this?**: Captures critical logistics data for stock movements.
-    -   **Status**: NOT STARTED (Frontend only)
-    -   **Should Test frontend/backend/both after fix?**: both
-    -   **Blocked on something**: None
-
--   **Task 3: Complete Frontend for Product Category Master**
-    -   **Where to resume**: In , create a new Category Master sub-tab within the Master Data tab for admins to manage categories. Update the Add Product form to use a dropdown for categories populated from the  endpoint.
-    -   **What will be achieved with this?**: Allows admins to dynamically manage product categories.
-    -   **Status**: NOT STARTED (Frontend only)
-    -   **Should Test frontend/backend/both after fix?**: both
-    -   **Blocked on something**: None
-
--   **Task 4: Complete Frontend for Manufacturing Module**
-    -   **Where to resume**: Create a new Manufacturing tab in . This UI needs to allow selection of multiple input products, specify quantities, select a finished good, record process loss, and submit to the  endpoint.
-    -   **What will be achieved with this?**: Implements the product conversion and processing workflow.
-    -   **Status**: NOT STARTED (Frontend only)
-    -   **Should Test frontend/backend/both after fix?**: both
-    -   **Blocked on something**: None
-
--   **Task 5: Complete Multilingual Support**
-    -   **Where to resume**: In , add translations for all UI labels, buttons, and placeholders for Hindi and Punjabi. Wrap all UI text in  and other components with the translation function from the .
-    -   **What will be achieved with this?**: Makes the application fully usable in English, Hindi, and Punjabi.
-    -   **Status**: IN PROGRESS
-    -   **Should Test frontend/backend/both after fix?**: Frontend
     -   **Blocked on something**: None
 
 **Upcoming and Future Tasks**
+-   **Upcoming Tasks**:
+    -   **P0: Implement Print Challan Enhancements**: Modify  to restrict printing to a single page and add UI controls for selecting page size (A3, A4, POS). This may require CSS  rules and state management for the user's selection.
+    -   **P1: Implement Negative Inventory Prevention**: In , update the  and manufacturing endpoints to add a check that verifies sufficient stock exists before allowing a Stock Out or raw material consumption transaction.
 -   **Future Tasks**:
-    -   Refactor  into smaller, manageable components.
+    -   **P1: Create Automated Tests**: As requested by the user, create ============================= test session starts ==============================
+platform linux -- Python 3.11.14, pytest-9.0.2, pluggy-1.6.0
+rootdir: /app
+plugins: anyio-4.12.0
+collected 55 items
+
+tests/test_inventory_api.py ..................F......                    [ 45%]
+tests/test_iteration6_features.py ................                       [ 74%]
+tests/test_new_features.py EEEEEEEEEEEEEE                                [100%]
+
+==================================== ERRORS ====================================
+___________ ERROR at setup of TestCategoryMaster.test_get_categories ___________
+
+    @pytest.fixture(scope="module")
+    def auth_session():
+        """Login and return authenticated session"""
+        session = TestSession.get_session()
+    
+        # Login
+        login_url = f"{BASE_URL}/api/auth/login?email={ADMIN_USERNAME}&password={ADMIN_PASSWORD}&warehouse={WAREHOUSE}"
+>       response = session.post(login_url)
+                   ^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_new_features.py:41: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/root/.venv/lib/python3.11/site-packages/requests/sessions.py:637: in post
+    return self.request("POST", url, data=data, json=json, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/requests/sessions.py:575: in request
+    prep = self.prepare_request(req)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/requests/sessions.py:484: in prepare_request
+    p.prepare(
+/root/.venv/lib/python3.11/site-packages/requests/models.py:367: in prepare
+    self.prepare_url(url, params)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <PreparedRequest [POST]>
+url = '/api/auth/login?email=pawandeep&password=Rasleen@123&warehouse=Main Warehouse'
+params = OrderedDict()
+
+    def prepare_url(self, url, params):
+        """Prepares the given HTTP URL."""
+        #: Accept objects that have string representations.
+        #: We're unable to blindly call unicode/str functions
+        #: as this will include the bytestring indicator (b'')
+        #: on python 3.x.
+        #: https://github.com/psf/requests/pull/2238
+        if isinstance(url, bytes):
+            url = url.decode("utf8")
+        else:
+            url = str(url)
+    
+        # Remove leading whitespaces from url
+        url = url.lstrip()
+    
+        # Don't do any URL preparation for non-HTTP schemes like `mailto`,
+        # `data` etc to work around exceptions from `url_parse`, which
+        # handles RFC 3986 only.
+        if ":" in url and not url.lower().startswith("http"):
+            self.url = url
+            return
+    
+        # Support for unicode domain names and paths.
+        try:
+            scheme, auth, host, port, path, query, fragment = parse_url(url)
+        except LocationParseError as e:
+            raise InvalidURL(*e.args)
+    
+        if not scheme:
+>           raise MissingSchema(
+                f"Invalid URL {url!r}: No scheme supplied. "
+                f"Perhaps you meant https://{url}?"
+            )
+E           requests.exceptions.MissingSchema: Invalid URL '/api/auth/login?email=pawandeep&password=Rasleen@123&warehouse=Main Warehouse': No scheme supplied. Perhaps you meant https:///api/auth/login?email=pawandeep&password=Rasleen@123&warehouse=Main Warehouse?
+
+/root/.venv/lib/python3.11/site-packages/requests/models.py:438: MissingSchema
+__________ ERROR at setup of TestCategoryMaster.test_create_category ___________
+
+    @pytest.fixture(scope="module")
+    def auth_session():
+        """Login and return authenticated session"""
+        session = TestSession.get_session()
+    
+        # Login
+        login_url = f"{BASE_URL}/api/auth/login?email={ADMIN_USERNAME}&password={ADMIN_PASSWORD}&warehouse={WAREHOUSE}"
+>       response = session.post(login_url)
+                   ^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_new_features.py:41: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/root/.venv/lib/python3.11/site-packages/requests/sessions.py:637: in post
+    return self.request("POST", url, data=data, json=json, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/requests/sessions.py:575: in request
+    prep = self.prepare_request(req)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/requests/sessions.py:484: in prepare_request
+    p.prepare(
+/root/.venv/lib/python3.11/site-packages/requests/models.py:367: in prepare
+    self.prepare_url(url, params)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <PreparedRequest [POST]>
+url = '/api/auth/login?email=pawandeep&password=Rasleen@123&warehouse=Main Warehouse'
+params = OrderedDict()
+
+    def prepare_url(self, url, params):
+        """Prepares the given HTTP URL."""
+        #: Accept objects that have string representations.
+        #: We're unable to blindly call unicode/str functions
+        #: as this will include the bytestring indicator (b'')
+        #: on python 3.x.
+        #: https://github.com/psf/requests/pull/2238
+        if isinstance(url, bytes):
+            url = url.decode("utf8")
+        else:
+            url = str(url)
+    
+        # Remove leading whitespaces from url
+        url = url.lstrip()
+    
+        # Don't do any URL preparation for non-HTTP schemes like `mailto`,
+        # `data` etc to work around exceptions from `url_parse`, which
+        # handles RFC 3986 only.
+        if ":" in url and not url.lower().startswith("http"):
+            self.url = url
+            return
+    
+        # Support for unicode domain names and paths.
+        try:
+            scheme, auth, host, port, path, query, fragment = parse_url(url)
+        except LocationParseError as e:
+            raise InvalidURL(*e.args)
+    
+        if not scheme:
+>           raise MissingSchema(
+                f"Invalid URL {url!r}: No scheme supplied. "
+                f"Perhaps you meant https://{url}?"
+            )
+E           requests.exceptions.MissingSchema: Invalid URL '/api/auth/login?email=pawandeep&password=Rasleen@123&warehouse=Main Warehouse': No scheme supplied. Perhaps you meant https:///api/auth/login?email=pawandeep&password=Rasleen@123&warehouse=Main Warehouse?
+
+/root/.venv/lib/python3.11/site-packages/requests/models.py:438: MissingSchema
+__________ ERROR at setup of TestCategoryMaster.test_update_category ___________
+
+    @pytest.fixture(scope="module")
+    def auth_session():
+        """Login and return authenticated session"""
+        session = TestSession.get_session()
+    
+        # Login
+        login_url = f"{BASE_URL}/api/auth/login?email={ADMIN_USERNAME}&password={ADMIN_PASSWORD}&warehouse={WAREHOUSE}"
+>       response = session.post(login_url)
+                   ^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_new_features.py:41: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/root/.venv/lib/python3.11/site-packages/requests/sessions.py:637: in post
+    return self.request("POST", url, data=data, json=json, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/requests/sessions.py:575: in request
+    prep = self.prepare_request(req)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/requests/sessions.py:484: in prepare_request
+    p.prepare(
+/root/.venv/lib/python3.11/site-packages/requests/models.py:367: in prepare
+    self.prepare_url(url, params)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <PreparedRequest [POST]>
+url = '/api/auth/login?email=pawandeep&password=Rasleen@123&warehouse=Main Warehouse'
+params = OrderedDict()
+
+    def prepare_url(self, url, params):
+        """Prepares the given HTTP URL."""
+        #: Accept objects that have string representations.
+        #: We're unable to blindly call unicode/str functions
+        #: as this will include the bytestring indicator (b'')
+        #: on python 3.x.
+        #: https://github.com/psf/requests/pull/2238
+        if isinstance(url, bytes):
+            url = url.decode("utf8")
+        else:
+            url = str(url)
+    
+        # Remove leading whitespaces from url
+        url = url.lstrip()
+    
+        # Don't do any URL preparation for non-HTTP schemes like `mailto`,
+        # `data` etc to work around exceptions from `url_parse`, which
+        # handles RFC 3986 only.
+        if ":" in url and not url.lower().startswith("http"):
+            self.url = url
+            return
+    
+        # Support for unicode domain names and paths.
+        try:
+            scheme, auth, host, port, path, query, fragment = parse_url(url)
+        except LocationParseError as e:
+            raise InvalidURL(*e.args)
+    
+        if not scheme:
+>           raise MissingSchema(
+                f"Invalid URL {url!r}: No scheme supplied. "
+                f"Perhaps you meant https://{url}?"
+            )
+E           requests.exceptions.MissingSchema: Invalid URL '/api/auth/login?email=pawandeep&password=Rasleen@123&warehouse=Main Warehouse': No scheme supplied. Perhaps you meant https:///api/auth/login?email=pawandeep&password=Rasleen@123&warehouse=Main Warehouse?
+
+/root/.venv/lib/python3.11/site-packages/requests/models.py:438: MissingSchema
+__________ ERROR at setup of TestCategoryMaster.test_delete_category ___________
+
+    @pytest.fixture(scope="module")
+    def auth_session():
+        """Login and return authenticated session"""
+        session = TestSession.get_session()
+    
+        # Login
+        login_url = f"{BASE_URL}/api/auth/login?email={ADMIN_USERNAME}&password={ADMIN_PASSWORD}&warehouse={WAREHOUSE}"
+>       response = session.post(login_url)
+                   ^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_new_features.py:41: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/root/.venv/lib/python3.11/site-packages/requests/sessions.py:637: in post
+    return self.request("POST", url, data=data, json=json, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/requests/sessions.py:575: in request
+    prep = self.prepare_request(req)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/requests/sessions.py:484: in prepare_request
+    p.prepare(
+/root/.venv/lib/python3.11/site-packages/requests/models.py:367: in prepare
+    self.prepare_url(url, params)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <PreparedRequest [POST]>
+url = '/api/auth/login?email=pawandeep&password=Rasleen@123&warehouse=Main Warehouse'
+params = OrderedDict()
+
+    def prepare_url(self, url, params):
+        """Prepares the given HTTP URL."""
+        #: Accept objects that have string representations.
+        #: We're unable to blindly call unicode/str functions
+        #: as this will include the bytestring indicator (b'')
+        #: on python 3.x.
+        #: https://github.com/psf/requests/pull/2238
+        if isinstance(url, bytes):
+            url = url.decode("utf8")
+        else:
+            url = str(url)
+    
+        # Remove leading whitespaces from url
+        url = url.lstrip()
+    
+        # Don't do any URL preparation for non-HTTP schemes like `mailto`,
+        # `data` etc to work around exceptions from `url_parse`, which
+        # handles RFC 3986 only.
+        if ":" in url and not url.lower().startswith("http"):
+            self.url = url
+            return
+    
+        # Support for unicode domain names and paths.
+        try:
+            scheme, auth, host, port, path, query, fragment = parse_url(url)
+        except LocationParseError as e:
+            raise InvalidURL(*e.args)
+    
+        if not scheme:
+>           raise MissingSchema(
+                f"Invalid URL {url!r}: No scheme supplied. "
+                f"Perhaps you meant https://{url}?"
+            )
+E           requests.exceptions.MissingSchema: Invalid URL '/api/auth/login?email=pawandeep&password=Rasleen@123&warehouse=Main Warehouse': No scheme supplied. Perhaps you meant https:///api/auth/login?email=pawandeep&password=Rasleen@123&warehouse=Main Warehouse?
+
+/root/.venv/lib/python3.11/site-packages/requests/models.py:438: MissingSchema
+______ ERROR at setup of TestManufacturing.test_get_manufacturing_batches ______
+
+    @pytest.fixture(scope="module")
+    def auth_session():
+        """Login and return authenticated session"""
+        session = TestSession.get_session()
+    
+        # Login
+        login_url = f"{BASE_URL}/api/auth/login?email={ADMIN_USERNAME}&password={ADMIN_PASSWORD}&warehouse={WAREHOUSE}"
+>       response = session.post(login_url)
+                   ^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_new_features.py:41: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/root/.venv/lib/python3.11/site-packages/requests/sessions.py:637: in post
+    return self.request("POST", url, data=data, json=json, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/requests/sessions.py:575: in request
+    prep = self.prepare_request(req)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/requests/sessions.py:484: in prepare_request
+    p.prepare(
+/root/.venv/lib/python3.11/site-packages/requests/models.py:367: in prepare
+    self.prepare_url(url, params)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <PreparedRequest [POST]>
+url = '/api/auth/login?email=pawandeep&password=Rasleen@123&warehouse=Main Warehouse'
+params = OrderedDict()
+
+    def prepare_url(self, url, params):
+        """Prepares the given HTTP URL."""
+        #: Accept objects that have string representations.
+        #: We're unable to blindly call unicode/str functions
+        #: as this will include the bytestring indicator (b'')
+        #: on python 3.x.
+        #: https://github.com/psf/requests/pull/2238
+        if isinstance(url, bytes):
+            url = url.decode("utf8")
+        else:
+            url = str(url)
+    
+        # Remove leading whitespaces from url
+        url = url.lstrip()
+    
+        # Don't do any URL preparation for non-HTTP schemes like `mailto`,
+        # `data` etc to work around exceptions from `url_parse`, which
+        # handles RFC 3986 only.
+        if ":" in url and not url.lower().startswith("http"):
+            self.url = url
+            return
+    
+        # Support for unicode domain names and paths.
+        try:
+            scheme, auth, host, port, path, query, fragment = parse_url(url)
+        except LocationParseError as e:
+            raise InvalidURL(*e.args)
+    
+        if not scheme:
+>           raise MissingSchema(
+                f"Invalid URL {url!r}: No scheme supplied. "
+                f"Perhaps you meant https://{url}?"
+            )
+E           requests.exceptions.MissingSchema: Invalid URL '/api/auth/login?email=pawandeep&password=Rasleen@123&warehouse=Main Warehouse': No scheme supplied. Perhaps you meant https:///api/auth/login?email=pawandeep&password=Rasleen@123&warehouse=Main Warehouse?
+
+/root/.venv/lib/python3.11/site-packages/requests/models.py:438: MissingSchema
+___ ERROR at setup of TestManufacturing.test_get_products_for_manufacturing ____
+
+    @pytest.fixture(scope="module")
+    def auth_session():
+        """Login and return authenticated session"""
+        session = TestSession.get_session()
+    
+        # Login
+        login_url = f"{BASE_URL}/api/auth/login?email={ADMIN_USERNAME}&password={ADMIN_PASSWORD}&warehouse={WAREHOUSE}"
+>       response = session.post(login_url)
+                   ^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_new_features.py:41: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/root/.venv/lib/python3.11/site-packages/requests/sessions.py:637: in post
+    return self.request("POST", url, data=data, json=json, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/requests/sessions.py:575: in request
+    prep = self.prepare_request(req)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/requests/sessions.py:484: in prepare_request
+    p.prepare(
+/root/.venv/lib/python3.11/site-packages/requests/models.py:367: in prepare
+    self.prepare_url(url, params)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <PreparedRequest [POST]>
+url = '/api/auth/login?email=pawandeep&password=Rasleen@123&warehouse=Main Warehouse'
+params = OrderedDict()
+
+    def prepare_url(self, url, params):
+        """Prepares the given HTTP URL."""
+        #: Accept objects that have string representations.
+        #: We're unable to blindly call unicode/str functions
+        #: as this will include the bytestring indicator (b'')
+        #: on python 3.x.
+        #: https://github.com/psf/requests/pull/2238
+        if isinstance(url, bytes):
+            url = url.decode("utf8")
+        else:
+            url = str(url)
+    
+        # Remove leading whitespaces from url
+        url = url.lstrip()
+    
+        # Don't do any URL preparation for non-HTTP schemes like `mailto`,
+        # `data` etc to work around exceptions from `url_parse`, which
+        # handles RFC 3986 only.
+        if ":" in url and not url.lower().startswith("http"):
+            self.url = url
+            return
+    
+        # Support for unicode domain names and paths.
+        try:
+            scheme, auth, host, port, path, query, fragment = parse_url(url)
+        except LocationParseError as e:
+            raise InvalidURL(*e.args)
+    
+        if not scheme:
+>           raise MissingSchema(
+                f"Invalid URL {url!r}: No scheme supplied. "
+                f"Perhaps you meant https://{url}?"
+            )
+E           requests.exceptions.MissingSchema: Invalid URL '/api/auth/login?email=pawandeep&password=Rasleen@123&warehouse=Main Warehouse': No scheme supplied. Perhaps you meant https:///api/auth/login?email=pawandeep&password=Rasleen@123&warehouse=Main Warehouse?
+
+/root/.venv/lib/python3.11/site-packages/requests/models.py:438: MissingSchema
+_____ ERROR at setup of TestManufacturing.test_create_manufacturing_batch ______
+
+    @pytest.fixture(scope="module")
+    def auth_session():
+        """Login and return authenticated session"""
+        session = TestSession.get_session()
+    
+        # Login
+        login_url = f"{BASE_URL}/api/auth/login?email={ADMIN_USERNAME}&password={ADMIN_PASSWORD}&warehouse={WAREHOUSE}"
+>       response = session.post(login_url)
+                   ^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_new_features.py:41: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/root/.venv/lib/python3.11/site-packages/requests/sessions.py:637: in post
+    return self.request("POST", url, data=data, json=json, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/requests/sessions.py:575: in request
+    prep = self.prepare_request(req)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/requests/sessions.py:484: in prepare_request
+    p.prepare(
+/root/.venv/lib/python3.11/site-packages/requests/models.py:367: in prepare
+    self.prepare_url(url, params)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <PreparedRequest [POST]>
+url = '/api/auth/login?email=pawandeep&password=Rasleen@123&warehouse=Main Warehouse'
+params = OrderedDict()
+
+    def prepare_url(self, url, params):
+        """Prepares the given HTTP URL."""
+        #: Accept objects that have string representations.
+        #: We're unable to blindly call unicode/str functions
+        #: as this will include the bytestring indicator (b'')
+        #: on python 3.x.
+        #: https://github.com/psf/requests/pull/2238
+        if isinstance(url, bytes):
+            url = url.decode("utf8")
+        else:
+            url = str(url)
+    
+        # Remove leading whitespaces from url
+        url = url.lstrip()
+    
+        # Don't do any URL preparation for non-HTTP schemes like `mailto`,
+        # `data` etc to work around exceptions from `url_parse`, which
+        # handles RFC 3986 only.
+        if ":" in url and not url.lower().startswith("http"):
+            self.url = url
+            return
+    
+        # Support for unicode domain names and paths.
+        try:
+            scheme, auth, host, port, path, query, fragment = parse_url(url)
+        except LocationParseError as e:
+            raise InvalidURL(*e.args)
+    
+        if not scheme:
+>           raise MissingSchema(
+                f"Invalid URL {url!r}: No scheme supplied. "
+                f"Perhaps you meant https://{url}?"
+            )
+E           requests.exceptions.MissingSchema: Invalid URL '/api/auth/login?email=pawandeep&password=Rasleen@123&warehouse=Main Warehouse': No scheme supplied. Perhaps you meant https:///api/auth/login?email=pawandeep&password=Rasleen@123&warehouse=Main Warehouse?
+
+/root/.venv/lib/python3.11/site-packages/requests/models.py:438: MissingSchema
+___ ERROR at setup of TestWarehouseReset.test_reset_warehouse_wrong_password ___
+
+    @pytest.fixture(scope="module")
+    def auth_session():
+        """Login and return authenticated session"""
+        session = TestSession.get_session()
+    
+        # Login
+        login_url = f"{BASE_URL}/api/auth/login?email={ADMIN_USERNAME}&password={ADMIN_PASSWORD}&warehouse={WAREHOUSE}"
+>       response = session.post(login_url)
+                   ^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_new_features.py:41: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/root/.venv/lib/python3.11/site-packages/requests/sessions.py:637: in post
+    return self.request("POST", url, data=data, json=json, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/requests/sessions.py:575: in request
+    prep = self.prepare_request(req)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/requests/sessions.py:484: in prepare_request
+    p.prepare(
+/root/.venv/lib/python3.11/site-packages/requests/models.py:367: in prepare
+    self.prepare_url(url, params)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <PreparedRequest [POST]>
+url = '/api/auth/login?email=pawandeep&password=Rasleen@123&warehouse=Main Warehouse'
+params = OrderedDict()
+
+    def prepare_url(self, url, params):
+        """Prepares the given HTTP URL."""
+        #: Accept objects that have string representations.
+        #: We're unable to blindly call unicode/str functions
+        #: as this will include the bytestring indicator (b'')
+        #: on python 3.x.
+        #: https://github.com/psf/requests/pull/2238
+        if isinstance(url, bytes):
+            url = url.decode("utf8")
+        else:
+            url = str(url)
+    
+        # Remove leading whitespaces from url
+        url = url.lstrip()
+    
+        # Don't do any URL preparation for non-HTTP schemes like `mailto`,
+        # `data` etc to work around exceptions from `url_parse`, which
+        # handles RFC 3986 only.
+        if ":" in url and not url.lower().startswith("http"):
+            self.url = url
+            return
+    
+        # Support for unicode domain names and paths.
+        try:
+            scheme, auth, host, port, path, query, fragment = parse_url(url)
+        except LocationParseError as e:
+            raise InvalidURL(*e.args)
+    
+        if not scheme:
+>           raise MissingSchema(
+                f"Invalid URL {url!r}: No scheme supplied. "
+                f"Perhaps you meant https://{url}?"
+            )
+E           requests.exceptions.MissingSchema: Invalid URL '/api/auth/login?email=pawandeep&password=Rasleen@123&warehouse=Main Warehouse': No scheme supplied. Perhaps you meant https:///api/auth/login?email=pawandeep&password=Rasleen@123&warehouse=Main Warehouse?
+
+/root/.venv/lib/python3.11/site-packages/requests/models.py:438: MissingSchema
+____ ERROR at setup of TestWarehouseReset.test_reset_warehouse_no_password _____
+
+    @pytest.fixture(scope="module")
+    def auth_session():
+        """Login and return authenticated session"""
+        session = TestSession.get_session()
+    
+        # Login
+        login_url = f"{BASE_URL}/api/auth/login?email={ADMIN_USERNAME}&password={ADMIN_PASSWORD}&warehouse={WAREHOUSE}"
+>       response = session.post(login_url)
+                   ^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_new_features.py:41: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/root/.venv/lib/python3.11/site-packages/requests/sessions.py:637: in post
+    return self.request("POST", url, data=data, json=json, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/requests/sessions.py:575: in request
+    prep = self.prepare_request(req)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/requests/sessions.py:484: in prepare_request
+    p.prepare(
+/root/.venv/lib/python3.11/site-packages/requests/models.py:367: in prepare
+    self.prepare_url(url, params)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <PreparedRequest [POST]>
+url = '/api/auth/login?email=pawandeep&password=Rasleen@123&warehouse=Main Warehouse'
+params = OrderedDict()
+
+    def prepare_url(self, url, params):
+        """Prepares the given HTTP URL."""
+        #: Accept objects that have string representations.
+        #: We're unable to blindly call unicode/str functions
+        #: as this will include the bytestring indicator (b'')
+        #: on python 3.x.
+        #: https://github.com/psf/requests/pull/2238
+        if isinstance(url, bytes):
+            url = url.decode("utf8")
+        else:
+            url = str(url)
+    
+        # Remove leading whitespaces from url
+        url = url.lstrip()
+    
+        # Don't do any URL preparation for non-HTTP schemes like `mailto`,
+        # `data` etc to work around exceptions from `url_parse`, which
+        # handles RFC 3986 only.
+        if ":" in url and not url.lower().startswith("http"):
+            self.url = url
+            return
+    
+        # Support for unicode domain names and paths.
+        try:
+            scheme, auth, host, port, path, query, fragment = parse_url(url)
+        except LocationParseError as e:
+            raise InvalidURL(*e.args)
+    
+        if not scheme:
+>           raise MissingSchema(
+                f"Invalid URL {url!r}: No scheme supplied. "
+                f"Perhaps you meant https://{url}?"
+            )
+E           requests.exceptions.MissingSchema: Invalid URL '/api/auth/login?email=pawandeep&password=Rasleen@123&warehouse=Main Warehouse': No scheme supplied. Perhaps you meant https:///api/auth/login?email=pawandeep&password=Rasleen@123&warehouse=Main Warehouse?
+
+/root/.venv/lib/python3.11/site-packages/requests/models.py:438: MissingSchema
+____ ERROR at setup of TestLogisticsTracking.test_get_products_and_vendors _____
+
+    @pytest.fixture(scope="module")
+    def auth_session():
+        """Login and return authenticated session"""
+        session = TestSession.get_session()
+    
+        # Login
+        login_url = f"{BASE_URL}/api/auth/login?email={ADMIN_USERNAME}&password={ADMIN_PASSWORD}&warehouse={WAREHOUSE}"
+>       response = session.post(login_url)
+                   ^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_new_features.py:41: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/root/.venv/lib/python3.11/site-packages/requests/sessions.py:637: in post
+    return self.request("POST", url, data=data, json=json, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/requests/sessions.py:575: in request
+    prep = self.prepare_request(req)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/requests/sessions.py:484: in prepare_request
+    p.prepare(
+/root/.venv/lib/python3.11/site-packages/requests/models.py:367: in prepare
+    self.prepare_url(url, params)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <PreparedRequest [POST]>
+url = '/api/auth/login?email=pawandeep&password=Rasleen@123&warehouse=Main Warehouse'
+params = OrderedDict()
+
+    def prepare_url(self, url, params):
+        """Prepares the given HTTP URL."""
+        #: Accept objects that have string representations.
+        #: We're unable to blindly call unicode/str functions
+        #: as this will include the bytestring indicator (b'')
+        #: on python 3.x.
+        #: https://github.com/psf/requests/pull/2238
+        if isinstance(url, bytes):
+            url = url.decode("utf8")
+        else:
+            url = str(url)
+    
+        # Remove leading whitespaces from url
+        url = url.lstrip()
+    
+        # Don't do any URL preparation for non-HTTP schemes like `mailto`,
+        # `data` etc to work around exceptions from `url_parse`, which
+        # handles RFC 3986 only.
+        if ":" in url and not url.lower().startswith("http"):
+            self.url = url
+            return
+    
+        # Support for unicode domain names and paths.
+        try:
+            scheme, auth, host, port, path, query, fragment = parse_url(url)
+        except LocationParseError as e:
+            raise InvalidURL(*e.args)
+    
+        if not scheme:
+>           raise MissingSchema(
+                f"Invalid URL {url!r}: No scheme supplied. "
+                f"Perhaps you meant https://{url}?"
+            )
+E           requests.exceptions.MissingSchema: Invalid URL '/api/auth/login?email=pawandeep&password=Rasleen@123&warehouse=Main Warehouse': No scheme supplied. Perhaps you meant https:///api/auth/login?email=pawandeep&password=Rasleen@123&warehouse=Main Warehouse?
+
+/root/.venv/lib/python3.11/site-packages/requests/models.py:438: MissingSchema
+_ ERROR at setup of TestLogisticsTracking.test_create_transaction_with_logistics _
+
+    @pytest.fixture(scope="module")
+    def auth_session():
+        """Login and return authenticated session"""
+        session = TestSession.get_session()
+    
+        # Login
+        login_url = f"{BASE_URL}/api/auth/login?email={ADMIN_USERNAME}&password={ADMIN_PASSWORD}&warehouse={WAREHOUSE}"
+>       response = session.post(login_url)
+                   ^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_new_features.py:41: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/root/.venv/lib/python3.11/site-packages/requests/sessions.py:637: in post
+    return self.request("POST", url, data=data, json=json, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/requests/sessions.py:575: in request
+    prep = self.prepare_request(req)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/requests/sessions.py:484: in prepare_request
+    p.prepare(
+/root/.venv/lib/python3.11/site-packages/requests/models.py:367: in prepare
+    self.prepare_url(url, params)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <PreparedRequest [POST]>
+url = '/api/auth/login?email=pawandeep&password=Rasleen@123&warehouse=Main Warehouse'
+params = OrderedDict()
+
+    def prepare_url(self, url, params):
+        """Prepares the given HTTP URL."""
+        #: Accept objects that have string representations.
+        #: We're unable to blindly call unicode/str functions
+        #: as this will include the bytestring indicator (b'')
+        #: on python 3.x.
+        #: https://github.com/psf/requests/pull/2238
+        if isinstance(url, bytes):
+            url = url.decode("utf8")
+        else:
+            url = str(url)
+    
+        # Remove leading whitespaces from url
+        url = url.lstrip()
+    
+        # Don't do any URL preparation for non-HTTP schemes like `mailto`,
+        # `data` etc to work around exceptions from `url_parse`, which
+        # handles RFC 3986 only.
+        if ":" in url and not url.lower().startswith("http"):
+            self.url = url
+            return
+    
+        # Support for unicode domain names and paths.
+        try:
+            scheme, auth, host, port, path, query, fragment = parse_url(url)
+        except LocationParseError as e:
+            raise InvalidURL(*e.args)
+    
+        if not scheme:
+>           raise MissingSchema(
+                f"Invalid URL {url!r}: No scheme supplied. "
+                f"Perhaps you meant https://{url}?"
+            )
+E           requests.exceptions.MissingSchema: Invalid URL '/api/auth/login?email=pawandeep&password=Rasleen@123&warehouse=Main Warehouse': No scheme supplied. Perhaps you meant https:///api/auth/login?email=pawandeep&password=Rasleen@123&warehouse=Main Warehouse?
+
+/root/.venv/lib/python3.11/site-packages/requests/models.py:438: MissingSchema
+_ ERROR at setup of TestLogisticsTracking.test_get_transactions_with_logistics _
+
+    @pytest.fixture(scope="module")
+    def auth_session():
+        """Login and return authenticated session"""
+        session = TestSession.get_session()
+    
+        # Login
+        login_url = f"{BASE_URL}/api/auth/login?email={ADMIN_USERNAME}&password={ADMIN_PASSWORD}&warehouse={WAREHOUSE}"
+>       response = session.post(login_url)
+                   ^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_new_features.py:41: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/root/.venv/lib/python3.11/site-packages/requests/sessions.py:637: in post
+    return self.request("POST", url, data=data, json=json, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/requests/sessions.py:575: in request
+    prep = self.prepare_request(req)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/requests/sessions.py:484: in prepare_request
+    p.prepare(
+/root/.venv/lib/python3.11/site-packages/requests/models.py:367: in prepare
+    self.prepare_url(url, params)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <PreparedRequest [POST]>
+url = '/api/auth/login?email=pawandeep&password=Rasleen@123&warehouse=Main Warehouse'
+params = OrderedDict()
+
+    def prepare_url(self, url, params):
+        """Prepares the given HTTP URL."""
+        #: Accept objects that have string representations.
+        #: We're unable to blindly call unicode/str functions
+        #: as this will include the bytestring indicator (b'')
+        #: on python 3.x.
+        #: https://github.com/psf/requests/pull/2238
+        if isinstance(url, bytes):
+            url = url.decode("utf8")
+        else:
+            url = str(url)
+    
+        # Remove leading whitespaces from url
+        url = url.lstrip()
+    
+        # Don't do any URL preparation for non-HTTP schemes like `mailto`,
+        # `data` etc to work around exceptions from `url_parse`, which
+        # handles RFC 3986 only.
+        if ":" in url and not url.lower().startswith("http"):
+            self.url = url
+            return
+    
+        # Support for unicode domain names and paths.
+        try:
+            scheme, auth, host, port, path, query, fragment = parse_url(url)
+        except LocationParseError as e:
+            raise InvalidURL(*e.args)
+    
+        if not scheme:
+>           raise MissingSchema(
+                f"Invalid URL {url!r}: No scheme supplied. "
+                f"Perhaps you meant https://{url}?"
+            )
+E           requests.exceptions.MissingSchema: Invalid URL '/api/auth/login?email=pawandeep&password=Rasleen@123&warehouse=Main Warehouse': No scheme supplied. Perhaps you meant https:///api/auth/login?email=pawandeep&password=Rasleen@123&warehouse=Main Warehouse?
+
+/root/.venv/lib/python3.11/site-packages/requests/models.py:438: MissingSchema
+______ ERROR at setup of TestMultilingual.test_api_returns_data_structure ______
+
+    @pytest.fixture(scope="module")
+    def auth_session():
+        """Login and return authenticated session"""
+        session = TestSession.get_session()
+    
+        # Login
+        login_url = f"{BASE_URL}/api/auth/login?email={ADMIN_USERNAME}&password={ADMIN_PASSWORD}&warehouse={WAREHOUSE}"
+>       response = session.post(login_url)
+                   ^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_new_features.py:41: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/root/.venv/lib/python3.11/site-packages/requests/sessions.py:637: in post
+    return self.request("POST", url, data=data, json=json, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/requests/sessions.py:575: in request
+    prep = self.prepare_request(req)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/requests/sessions.py:484: in prepare_request
+    p.prepare(
+/root/.venv/lib/python3.11/site-packages/requests/models.py:367: in prepare
+    self.prepare_url(url, params)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <PreparedRequest [POST]>
+url = '/api/auth/login?email=pawandeep&password=Rasleen@123&warehouse=Main Warehouse'
+params = OrderedDict()
+
+    def prepare_url(self, url, params):
+        """Prepares the given HTTP URL."""
+        #: Accept objects that have string representations.
+        #: We're unable to blindly call unicode/str functions
+        #: as this will include the bytestring indicator (b'')
+        #: on python 3.x.
+        #: https://github.com/psf/requests/pull/2238
+        if isinstance(url, bytes):
+            url = url.decode("utf8")
+        else:
+            url = str(url)
+    
+        # Remove leading whitespaces from url
+        url = url.lstrip()
+    
+        # Don't do any URL preparation for non-HTTP schemes like `mailto`,
+        # `data` etc to work around exceptions from `url_parse`, which
+        # handles RFC 3986 only.
+        if ":" in url and not url.lower().startswith("http"):
+            self.url = url
+            return
+    
+        # Support for unicode domain names and paths.
+        try:
+            scheme, auth, host, port, path, query, fragment = parse_url(url)
+        except LocationParseError as e:
+            raise InvalidURL(*e.args)
+    
+        if not scheme:
+>           raise MissingSchema(
+                f"Invalid URL {url!r}: No scheme supplied. "
+                f"Perhaps you meant https://{url}?"
+            )
+E           requests.exceptions.MissingSchema: Invalid URL '/api/auth/login?email=pawandeep&password=Rasleen@123&warehouse=Main Warehouse': No scheme supplied. Perhaps you meant https:///api/auth/login?email=pawandeep&password=Rasleen@123&warehouse=Main Warehouse?
+
+/root/.venv/lib/python3.11/site-packages/requests/models.py:438: MissingSchema
+_________ ERROR at setup of TestCleanup.test_cleanup_test_transactions _________
+
+    @pytest.fixture(scope="module")
+    def auth_session():
+        """Login and return authenticated session"""
+        session = TestSession.get_session()
+    
+        # Login
+        login_url = f"{BASE_URL}/api/auth/login?email={ADMIN_USERNAME}&password={ADMIN_PASSWORD}&warehouse={WAREHOUSE}"
+>       response = session.post(login_url)
+                   ^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_new_features.py:41: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/root/.venv/lib/python3.11/site-packages/requests/sessions.py:637: in post
+    return self.request("POST", url, data=data, json=json, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/requests/sessions.py:575: in request
+    prep = self.prepare_request(req)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+/root/.venv/lib/python3.11/site-packages/requests/sessions.py:484: in prepare_request
+    p.prepare(
+/root/.venv/lib/python3.11/site-packages/requests/models.py:367: in prepare
+    self.prepare_url(url, params)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <PreparedRequest [POST]>
+url = '/api/auth/login?email=pawandeep&password=Rasleen@123&warehouse=Main Warehouse'
+params = OrderedDict()
+
+    def prepare_url(self, url, params):
+        """Prepares the given HTTP URL."""
+        #: Accept objects that have string representations.
+        #: We're unable to blindly call unicode/str functions
+        #: as this will include the bytestring indicator (b'')
+        #: on python 3.x.
+        #: https://github.com/psf/requests/pull/2238
+        if isinstance(url, bytes):
+            url = url.decode("utf8")
+        else:
+            url = str(url)
+    
+        # Remove leading whitespaces from url
+        url = url.lstrip()
+    
+        # Don't do any URL preparation for non-HTTP schemes like `mailto`,
+        # `data` etc to work around exceptions from `url_parse`, which
+        # handles RFC 3986 only.
+        if ":" in url and not url.lower().startswith("http"):
+            self.url = url
+            return
+    
+        # Support for unicode domain names and paths.
+        try:
+            scheme, auth, host, port, path, query, fragment = parse_url(url)
+        except LocationParseError as e:
+            raise InvalidURL(*e.args)
+    
+        if not scheme:
+>           raise MissingSchema(
+                f"Invalid URL {url!r}: No scheme supplied. "
+                f"Perhaps you meant https://{url}?"
+            )
+E           requests.exceptions.MissingSchema: Invalid URL '/api/auth/login?email=pawandeep&password=Rasleen@123&warehouse=Main Warehouse': No scheme supplied. Perhaps you meant https:///api/auth/login?email=pawandeep&password=Rasleen@123&warehouse=Main Warehouse?
+
+/root/.venv/lib/python3.11/site-packages/requests/models.py:438: MissingSchema
+=================================== FAILURES ===================================
+__________ TestTransactionManagement.test_create_transaction_stock_in __________
+
+self = <tests.test_inventory_api.TestTransactionManagement object at 0xff3906b95110>
+
+    def test_create_transaction_stock_in(self):
+        """Test creating a stock IN transaction"""
+        # First get existing products and vendors
+        products = self.session.get(f"{BASE_URL}/api/products").json()
+        vendors = self.session.get(f"{BASE_URL}/api/vendors").json()
+    
+        if not products or not vendors:
+            pytest.skip("No products or vendors available for transaction test")
+    
+        transaction = {
+            "product_id": products[0]["id"],
+            "vendor_id": vendors[0]["id"],
+            "transaction_type": "in",
+            "quantity": 100.0,
+            "notes": "TEST transaction"
+        }
+    
+        response = self.session.post(f"{BASE_URL}/api/transactions", json=transaction)
+>       assert response.status_code == 200
+E       assert 422 == 200
+E        +  where 422 = <Response [422]>.status_code
+
+tests/test_inventory_api.py:441: AssertionError
+=============================== warnings summary ===============================
+tests/test_iteration6_features.py::TestManufacturingEdit::test_get_manufacturing_batches
+  /root/.venv/lib/python3.11/site-packages/_pytest/python.py:170: PytestReturnNotNoneWarning: Test functions should return None, but tests/test_iteration6_features.py::TestManufacturingEdit::test_get_manufacturing_batches returned <class 'str'>.
+  Did you mean to use `assert` instead of `return`?
+  See https://docs.pytest.org/en/stable/how-to/assert.html#return-not-none for more information.
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_inventory_api.py::TestTransactionManagement::test_create_transaction_stock_in
+ERROR tests/test_new_features.py::TestCategoryMaster::test_get_categories - r...
+ERROR tests/test_new_features.py::TestCategoryMaster::test_create_category - ...
+ERROR tests/test_new_features.py::TestCategoryMaster::test_update_category - ...
+ERROR tests/test_new_features.py::TestCategoryMaster::test_delete_category - ...
+ERROR tests/test_new_features.py::TestManufacturing::test_get_manufacturing_batches
+ERROR tests/test_new_features.py::TestManufacturing::test_get_products_for_manufacturing
+ERROR tests/test_new_features.py::TestManufacturing::test_create_manufacturing_batch
+ERROR tests/test_new_features.py::TestWarehouseReset::test_reset_warehouse_wrong_password
+ERROR tests/test_new_features.py::TestWarehouseReset::test_reset_warehouse_no_password
+ERROR tests/test_new_features.py::TestLogisticsTracking::test_get_products_and_vendors
+ERROR tests/test_new_features.py::TestLogisticsTracking::test_create_transaction_with_logistics
+ERROR tests/test_new_features.py::TestLogisticsTracking::test_get_transactions_with_logistics
+ERROR tests/test_new_features.py::TestMultilingual::test_api_returns_data_structure
+ERROR tests/test_new_features.py::TestCleanup::test_cleanup_test_transactions
+============= 1 failed, 40 passed, 1 warning, 14 errors in 19.84s ============== files in a new  directory to write automated tests, especially for inventory consistency logic.
+    -   **P2: Refactor **: The monolithic component at  should be broken down into smaller, more manageable child components for each tab.
 
 **Completed work in this session**
--   **Warehouse Management Refactor**:
-    -   Moved Warehouse Management from a separate tab into a sub-tab under Master Data.
-    -   Updated product creation to no longer require a warehouse selection (it now uses the admin's session warehouse).
-    -   Ensured all data views (inventory, products, transactions) are filtered by the warehouse selected at login.
--   **Challan (Delivery Note) Feature**:
-    -   Created a Print Challan option for Out stock transactions.
-    -   Implemented a challan modal with a FROM dropdown of all warehouses and a blank TO section for manual entry.
-    -   Added support for creating a single challan from multiple Out stock transactions.
--   **Opening Stock Feature**:
-    -   Added functionality to set and view Opening Stock for each product in each warehouse.
-    -   Updated inventory calculations to include opening stock.
--   **Deployment Readiness**:
-    -   Addressed critical deployment blockers by moving hardcoded admin credentials to  variables and configuring CORS policies.
-    -   Added basic pagination to  and  endpoints to prevent performance issues.
--   **Bug Fix**: Fixed a crash in the User Management section when creating a new user.
+-   **Frontend Implementation**: Completed the UI for five major features: Warehouse Reset, Logistics Tracking, Category Master, Manufacturing Module, and Multilingual Support.
+-   **Critical Bug Fix**: Resolved the issue of manufacturing transactions not appearing in the main ledger by correcting the database query in  to properly use the  field.
+-   **Backend Business Rules**:
+    -   Implemented deletion constraints to prevent removing categories with products or warehouses with transactions.
+    -   Added  status fields for users and warehouses.
+-   **Feature Implementation**:
+    -   Added enable/disable functionality for Users and Warehouses (both backend APIs and frontend UI).
+    -   Significantly enhanced the Backup & Restore system with scheduled daily backups, a 30-day retention policy, status tracking, and a secure download endpoint.
+-   **Auditing**: Added comprehensive audit logging for all new critical actions (user/warehouse status changes, backups, etc.).
+-   **User Request**: Removed the Forgot Password feature and its UI elements from the login page.
 
 **Earlier issues found/mentioned but not fixed**
--   **Issue 1**: The  file is a monolith (over 1300 lines) and is very difficult to maintain.
+-   **Issue 1**: The  file is a monolith (over 1300 lines) and is very difficult to maintain. This is a recurring issue noted for future refactoring.
     -   **Debug checklist**: Break down the component by splitting each tab's content (, , , etc.) into its own separate component file.
     -   **Why to solve this issue and what will be achieved with this?**: To improve code maintainability, reduce complexity, and make future development easier.
     -   **Should Test frontend/backend/both after fix?**: Frontend
@@ -126,43 +1080,45 @@ Backend models and API endpoints for all five new features (Warehouse Reset, Log
 
 
 **Key Technical Concepts**
--   **Backend**: FastAPI, MongoDB, JWT, , . New endpoints for Categories, Manufacturing, and Warehouse Reset.
--   **Frontend**: React, , , Shadcn/UI. Newly added  for managing application-wide language state.
--   **Multilingual Support**: Using a  object and React Context to provide translations.
+-   **Backend**: FastAPI, MongoDB, JWT,  for scheduled jobs (daily backups and cleanup),  for file downloads.
+-   **Frontend**: React, , , Shadcn/UI, React Context.
+-   **Business Logic**: Implemented transactional integrity checks (deletion constraints), status management ( flags), and role-based access control.
 
 **key DB schema**
--   **products**: 
--   **transactions**:  (New logistics fields)
--   **categories**:  (New collection)
--   **manufacturing_processes**:  (New collection)
--   **users**: 
--   **warehouses**: 
+-   **users**:  (New field)
+-   **warehouses**:  (New field)
+-   **transactions**:  (New field added to fix core bug)
+-   **audit_logs**:  (New collection)
+-   **backups**:  (New collection)
 
 **changes in tech stack**
--   None.
+-    was added to  to handle scheduled background jobs.
 
 **All files of reference**
--   : Heavily modified to add new models and API endpoints for all five new features.
--   : Heavily modified to add multi-select for challans, opening stock UI, and will need significant updates for the new features.
--   : Updated to include the new language selector.
--   : Updated to wrap the application in the new .
--   : Newly created for multilingual text.
--   : Newly created to manage language state.
--   : Updated to handle warehouse dropdowns and multiple transactions.
+-   : Heavily modified to add all new business rules, scheduled jobs, new endpoints, and fix the critical transaction query bug.
+-   : Updated to add user status and enable/disable toggle.
+-   : Updated to add warehouse status and enable/disable toggle.
+-   : Updated to show correct backup status and add a download button.
+-   : Newly created component for viewing audit logs.
+-   : Modified to remove the Forgot Password link.
 
 **Areas that need refactoring**
--    is a large monolithic component that urgently needs to be broken down into smaller, feature-specific components.
+-    remains a large monolithic component and is a prime candidate for refactoring.
+-   The  package is installed in  but is no longer used and can be removed.
 
 **key api endpoints**
--    (GET, POST): Manage product categories.
--    (POST): Reset all transactions for a warehouse.
--    (GET, POST): Manage manufacturing processes.
--    (POST): Updated to accept new logistics fields.
+-   : (New) Toggles a user's  status.
+-   : (New) Toggles a warehouse's  status.
+-   : (New) Streams a backup file for download.
+-   : (**FIXED**) The query logic was updated to correctly use the  field, resolving the bug where manufacturing entries were invisible.
+-   : (**UPDATED**) Now prevents deletion if the warehouse has existing transactions.
+-   : (**UPDATED**) Now prevents deletion if the category is linked to any products.
 
 **Critical Info for New Agent**
--   You are in the middle of a large multi-feature implementation. The backend is complete, but the frontend is not. Prioritize implementing the frontend for the five new features.
--   The application now uses a language context. All new UI text should be added to  and rendered using the translation hook to support multilingual functionality.
--   The  component is extremely large. Be cautious when editing. The next major task after this feature set should be to refactor it.
+-   You are working from a detailed Senior Architect specification. Follow the mandated implementation order and quality expectations.
+-   **The top priority bug was that manufacturing transactions were not visible in the ledger.** The root cause (a faulty database query) has been fixed in the backend code. However, historical data in the database is still inconsistent. A data migration is required (see All Pending/In progress Issue list).
+-   The backup system has been significantly overhauled with scheduling and retention. This needs to be tested thoroughly.
+-   Focus next on the remaining user requirements: Print Challan enhancements and Negative Inventory prevention.
 
 **documents and test reports created in this job**
 -   
@@ -170,35 +1126,34 @@ Backend models and API endpoints for all five new features (Warehouse Reset, Log
 -   
 
 **Last 10 User Messages and any pending HUMAN messages**
-1.  **User**: Asks for five new features: Warehouse Reset, Logistics Tracking, Multilingual Support, Category Master, and a Manufacturing Module. (IN PROGRESS)
-2.  **Agent**: Asks clarifying questions about the new features. (DONE)
-3.  **User**: Confirms the agent's assumptions and says ok to proceed. (DONE)
-4.  **Agent**: Starts implementation. (DONE)
-5.  ... (Agent implements backend and partial frontend) ...
-6.  **Agent**: Shows user the working language selector on the login page in English and Hindi. (DONE)
-7.  No pending user messages.
+1.  **User**: i want a review (Request to review the app).
+2.  **User**: i want to reviewfirst before deployment (Clarifies they will do the review).
+3.  **User**: if the credit expires, still our software work (Asks about service availability).
+4.  **User**: if you test will you consume more credits (Asks about credit consumption).
+5.  **User**: URGENT bug report: Manufacturing transactions not in ledger, backup failing.
+6.  **Agent**: Investigates, finds some transactions *are* created, and the reset button is visible.
+7.  **User**: MANUFACTURING IS STILL NOT ADDED IN STOCK TRANSACTION (Reiterates the critical bug).
+8.  **User**: Provides a detailed, structured list of requirements as a Senior Architect, overriding previous requests. This is the current source of truth for all tasks.
 
 **Project Health Check:**
--   **Broken**: The four new features (Warehouse Reset, Logistics, Category Master, Manufacturing) are not usable as their frontend is not built. The multilingual feature is only partially implemented (login page only).
+-   **Broken**: The application's data integrity for historical transactions is broken due to the missing  field in old records. The Print Challan feature does not meet the latest user requirements.
 -   **Mocked**: None.
 
 **3rd Party Integrations**
--   **Google Sheets API (via google-api-python-client)**: Used for data backup. Requires User API Key (OAuth credentials).
--   **Emergent-managed Google Auth**: Used for Google sign-in.
+-   **Google Sheets API**: For optional data backup.
+-   **Emergent-managed Google Auth**: For Google sign-in.
 
 **Testing status**
--   **Testing agent used after significant changes**: YES (Used before the latest batch of five features was started).
--   **Troubleshoot agent used after agent stuck in loop**: NO.
--   **Test files created**: None.
--   **Known regressions**: None known, but the new features are untested.
+-   **Testing agent used after significant changes**: YES
+-   **Troubleshoot agent used after agent stuck in loop**: NO
+-   **Test files created**: None. The user explicitly requested automated tests, which are pending.
+-   **Known regressions**: None known, but significant backend logic changes necessitate a full regression test.
 
 **Credentials to test flow:**
--   **Admin**:  /  (Note: Password is now set via the  environment variable).
+-   **Admin**:  / 
 
 **What agent forgot to execute**
--   The agent has only partially implemented the user's latest request. The frontend implementation for the following is still required:
-    -   Warehouse Reset button and modal.
-    -   Logistics fields in transaction forms.
-    -   Category Master UI.
-    -   Manufacturing module tab and UI.
-    -   Translation for the entire application beyond the login page.</analysis>
+-   **Data Migration**: The agent identified that old transactions lack the  field but did not create or run a script to fix this historical data.
+-   **Automated Tests**: The user's final prompt explicitly requested automated tests for inventory consistency, which have not been created.
+-   **Print Challan Enhancements**: The requirement to add page size options and restrict to a single page was not implemented.
+-   **Negative Inventory Prevention**: The logic to block transactions that would result in negative stock was not implemented.</analysis>
