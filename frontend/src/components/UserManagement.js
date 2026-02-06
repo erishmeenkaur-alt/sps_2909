@@ -127,6 +127,26 @@ export const UserManagement = ({ currentUser }) => {
     }
   };
 
+  // Toggle user enable/disable
+  const handleToggleStatus = async (user) => {
+    const newStatus = !(user.is_active !== false);
+    const action = newStatus ? 'enable' : 'disable';
+    
+    if (!window.confirm(`Are you sure you want to ${action} user "${user.name}"?`)) return;
+    
+    try {
+      await axios.patch(
+        `${API}/users/${user.user_id}/status?is_active=${newStatus}`,
+        {},
+        { withCredentials: true }
+      );
+      toast.success(`User ${newStatus ? 'enabled' : 'disabled'} successfully`);
+      fetchUsers();
+    } catch (error) {
+      toast.error(error.response?.data?.detail || "Failed to update user status");
+    }
+  };
+
   const handleEdit = async (user) => {
     setEditingUser(user);
     
