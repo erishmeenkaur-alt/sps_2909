@@ -527,6 +527,15 @@ async def login(email: str, password: str, warehouse: str, response: Response):
     if not verify_password(password, user['password_hash']):
         raise HTTPException(status_code=401, detail="Invalid credentials")
     
+    # Check if user is active
+    if not user.get('is_active', True):
+        raise HTTPException(status_code=403, detail="Your account has been disabled. Contact administrator.")
+    
+    # Check if warehouse is active
+    warehouse_doc = await db.warehouses.find_one({"warehouse_name": warehouse}, {"_id": 0})
+    if warehouse_doc and not warehouse_doc.get('is_active', True):
+        raise HTTPException(status_code=403, detail="This warehouse is currently disabled.")
+    
     # Check if user has access to this warehouse (admins have access to all)
     if user['role'] != 'admin':
         user_warehouses = await db.user_warehouses.find_one({"user_id": user['user_id']}, {"_id": 0})
