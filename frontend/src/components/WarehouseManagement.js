@@ -68,6 +68,22 @@ export const WarehouseManagement = () => {
     }
   };
 
+  // Toggle warehouse enable/disable
+  const handleToggleStatus = async (warehouse) => {
+    const newStatus = !warehouse.is_active;
+    try {
+      await axios.patch(
+        `${API}/admin/warehouses/${warehouse.id}/status?is_active=${newStatus}`,
+        {},
+        { withCredentials: true }
+      );
+      toast.success(`Warehouse ${newStatus ? 'enabled' : 'disabled'} successfully`);
+      fetchWarehouses();
+    } catch (error) {
+      toast.error(error.response?.data?.detail || "Failed to update warehouse status");
+    }
+  };
+
   // Warehouse Reset Handler
   const handleResetWarehouse = async () => {
     if (!resetPassword) {
