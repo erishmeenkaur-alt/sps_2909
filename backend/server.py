@@ -1449,8 +1449,12 @@ async def delete_vendor(
 @api_router.post("/transactions", response_model=Transaction)
 async def create_transaction(
     transaction: TransactionCreate,
-    current_user: User = Depends(require_role("manager"))
+    current_user: User = Depends(require_role("manager")),
+    session_token: Optional[str] = Cookie(None)
 ):
+    # Get current warehouse from session
+    current_warehouse = await get_current_warehouse(session_token)
+    
     # Validate product exists
     product = await db.products.find_one({"id": transaction.product_id}, {"_id": 0})
     if not product:
@@ -1495,17 +1499,35 @@ async def create_transaction(
                 detail=f"Insufficient stock. Current stock: {current_stock} kg, Requested: {transaction.quantity} kg"
             )
     
-    # Create transaction
+    # Create transaction with warehouse
     transaction_obj = Transaction(
         **transaction.model_dump(),
         product_name=product['product_name'],
         vendor_name=vendor['vendor_name'],
-        created_by=current_user.user_id
+        created_by=current_user.user_id,
+        warehouse=current_warehouse
     )
     
     doc = transaction_obj.model_dump()
     doc['transaction_date'] = doc['transaction_date'].isoformat()
     await db.transactions.insert_one(doc)
+    
+    # Log audit for transaction
+    await log_audit(
+        user=current_user,
+        action="create",
+        resource_type="transaction",
+        resource_id=transaction_obj.id,
+        resource_name=f"{product['product_name']} - {transaction.transaction_type.upper()} {transaction.quantity}kg",
+        details={
+            "transaction_type": transaction.transaction_type,
+            "quantity": transaction.quantity,
+            "product": product['product_name'],
+            "vendor": vendor['vendor_name']
+        },
+        warehouse=current_warehouse
+    )
+    
     return transaction_obj
 
 @api_router.get("/transactions", response_model=List[Transaction])
