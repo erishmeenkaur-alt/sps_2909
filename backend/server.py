@@ -1145,19 +1145,29 @@ async def delete_category(
     category_id: str,
     current_user: User = Depends(require_role("admin"))
 ):
-    """Soft delete a category (Admin only)"""
-    # Check if any products use this category
+    """Delete a category (Admin only) - BLOCKED if products are mapped"""
     category = await db.categories.find_one({"id": category_id}, {"_id": 0})
     if not category:
         raise HTTPException(status_code=404, detail="Category not found")
     
-    products_using = await db.products.find_one({"category": category['name']})
-    if products_using:
-        # Soft delete - just mark as inactive
-        await db.categories.update_one({"id": category_id}, {"$set": {"is_active": False}})
-        return {"message": "Category deactivated (in use by products)"}
+    # Check if any products use this category - BLOCK deletion if mapped
+    products_count = await db.products.count_documents({"category": category['name']})
+    if products_count > 0:
+        raise HTTPException(
+            status_code=400, 
+            detail=f"Cannot delete category '{category['name']}'. {products_count} product(s) are mapped to this category. Please reassign products first."
+        )
     
-    # Hard delete if not in use
+    # Log audit before deletion
+    await log_audit(
+        user=current_user,
+        action="delete",
+        resource_type="category",
+        resource_id=category_id,
+        resource_name=category['name']
+    )
+    
+    # Delete if no products are mapped
     await db.categories.delete_one({"id": category_id})
     return {"message": "Category deleted successfully"}
 
