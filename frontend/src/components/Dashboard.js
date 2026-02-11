@@ -87,6 +87,17 @@ function Dashboard() {
   const [editingProduct, setEditingProduct] = useState(null);
   const [editingVendor, setEditingVendor] = useState(null);
   const [editingCategory, setEditingCategory] = useState(null);
+  const [editingBatch, setEditingBatch] = useState(null);  // For manufacturing batch edit
+  
+  // Saved Challans state
+  const [savedChallans, setSavedChallans] = useState([]);
+  const [showSavedChallansModal, setShowSavedChallansModal] = useState(false);
+  const [challanFilters, setChallanFilters] = useState({
+    start_date: "",
+    end_date: "",
+    party_name: "",
+    challan_number: ""
+  });
   
   // Form data
   const [productForm, setProductForm] = useState({ product_name: "", category: "" });
