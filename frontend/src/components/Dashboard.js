@@ -434,15 +434,25 @@ function Dashboard() {
     }
 
     try {
-      await axios.post(`${API}/manufacturing/batch`, {
+      const batchData = {
         inputs: validInputs,
         output_product_id: manufacturingForm.output_product_id,
         output_quantity: manufacturingForm.output_quantity,
         process_loss: manufacturingForm.process_loss || 0,
         process_loss_notes: manufacturingForm.process_loss_notes
-      }, { withCredentials: true });
+      };
+
+      if (editingBatch) {
+        // UPDATE existing batch (PUT request)
+        await axios.put(`${API}/manufacturing/batch/${editingBatch.id}`, batchData, { withCredentials: true });
+        toast.success("Manufacturing batch updated successfully");
+      } else {
+        // CREATE new batch (POST request)
+        await axios.post(`${API}/manufacturing/batch`, batchData, { withCredentials: true });
+        toast.success("Manufacturing batch created successfully");
+      }
       
-      toast.success("Manufacturing batch created successfully");
+      // Reset form state
       setManufacturingForm({
         inputs: [],
         output_product_id: "",
@@ -451,11 +461,12 @@ function Dashboard() {
         process_loss_notes: ""
       });
       setInputItems([{ product_id: "", quantity: 0 }]);
+      setEditingBatch(null);  // Clear editing state
       setIsManufacturingSheetOpen(false);
       fetchManufacturingBatches();
       fetchInventory();
     } catch (error) {
-      toast.error(error.response?.data?.detail || "Failed to create manufacturing batch");
+      toast.error(error.response?.data?.detail || `Failed to ${editingBatch ? 'update' : 'create'} manufacturing batch`);
     }
   };
 
@@ -473,6 +484,22 @@ function Dashboard() {
     const updated = [...inputItems];
     updated[index][field] = field === 'quantity' ? parseFloat(value) || 0 : value;
     setInputItems(updated);
+  };
+
+  // Fetch saved challans
+  const fetchSavedChallans = async () => {
+    try {
+      const params = new URLSearchParams();
+      if (challanFilters.start_date) params.append('start_date', challanFilters.start_date);
+      if (challanFilters.end_date) params.append('end_date', challanFilters.end_date);
+      if (challanFilters.party_name) params.append('party_name', challanFilters.party_name);
+      if (challanFilters.challan_number) params.append('challan_number', challanFilters.challan_number);
+      
+      const response = await axios.get(`${API}/challans?${params.toString()}`, { withCredentials: true });
+      setSavedChallans(response.data.challans || []);
+    } catch (error) {
+      console.error("Failed to fetch saved challans:", error);
+    }
   };
 
   // Calculate dashboard stats
