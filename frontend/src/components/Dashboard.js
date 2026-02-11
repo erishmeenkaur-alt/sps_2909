@@ -1926,6 +1926,8 @@ function Dashboard() {
                             {hasPermission('manager') && (
                               <Button
                                 onClick={() => {
+                                  // Set editing batch to track this is an UPDATE, not CREATE
+                                  setEditingBatch(batch);
                                   setManufacturingForm({
                                     inputs: batch.inputs || [],
                                     output_product_id: batch.output_product_id,
