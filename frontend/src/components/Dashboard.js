@@ -1134,6 +1134,17 @@ function Dashboard() {
                 <p className="text-sm text-stone-500">Record stock in and out movements</p>
               </div>
               <div className="flex gap-3">
+                {/* View Saved Challans Button */}
+                <Button
+                  variant="outline"
+                  onClick={() => setShowSavedChallansModal(true)}
+                  className="border-blue-500 text-blue-700 hover:bg-blue-50"
+                  data-testid="view-saved-challans-btn"
+                >
+                  <FileText className="w-4 h-4 mr-2" />
+                  View Saved Challans
+                </Button>
+                
                 {selectedTransactionIds.length > 0 && (
                   <Button
                     onClick={() => {
