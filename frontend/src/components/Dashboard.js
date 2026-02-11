@@ -1847,7 +1847,7 @@ function Dashboard() {
                       
                       <SheetFooter>
                         <Button type="submit" className="bg-lime-700 text-white hover:bg-lime-800" data-testid="submit-batch-btn">
-                          {t('manufacturing.createBatch')}
+                          {editingBatch ? 'Update Batch' : t('manufacturing.createBatch')}
                         </Button>
                       </SheetFooter>
                     </form>
