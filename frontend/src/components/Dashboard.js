@@ -12,6 +12,7 @@ import BackupSettings from "./BackupSettings";
 import WarehouseManagement from "./WarehouseManagement";
 import PrintStock from "./PrintStock";
 import PrintChallan from "./PrintChallan";
+import SavedChallans from "./SavedChallans";
 import AuditLogs from "./AuditLogs";
 import LocalBackupRestore from "./LocalBackupRestore";
 import { Button } from "@/components/ui/button";
