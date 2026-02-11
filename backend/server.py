@@ -366,6 +366,59 @@ class LocalBackup(BaseModel):
     notes: Optional[str] = None
 
 
+# ========== CHALLAN MODELS ==========
+
+class ChallanItem(BaseModel):
+    product_id: str
+    product_name: str
+    category: Optional[str] = None
+    quantity: float
+    transaction_id: Optional[str] = None
+
+class Challan(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    challan_number: str
+    from_warehouse: str
+    from_location: Optional[str] = None
+    to_name: str
+    to_address: Optional[str] = None
+    to_phone: Optional[str] = None
+    to_gst: Optional[str] = None
+    # Transport details
+    vehicle_number: Optional[str] = None
+    driver_name: Optional[str] = None
+    driver_phone: Optional[str] = None
+    # Items
+    items: List[ChallanItem]
+    total_quantity: float
+    # Metadata
+    challan_date: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    transaction_ids: List[str] = []  # Linked transaction IDs
+    page_size: str = "A4"  # A4, A3, POS
+    status: str = "saved"  # saved, printed
+    notes: Optional[str] = None
+    created_by: str
+    warehouse: str
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class ChallanCreate(BaseModel):
+    from_warehouse: str
+    from_location: Optional[str] = None
+    to_name: str
+    to_address: Optional[str] = None
+    to_phone: Optional[str] = None
+    to_gst: Optional[str] = None
+    vehicle_number: Optional[str] = None
+    driver_name: Optional[str] = None
+    driver_phone: Optional[str] = None
+    items: List[dict]  # [{product_id, product_name, category, quantity, transaction_id}]
+    transaction_ids: List[str] = []
+    page_size: str = "A4"
+    notes: Optional[str] = None
+
+
 # ========== AUTH HELPERS ==========
 
 def hash_password(password: str) -> str:
