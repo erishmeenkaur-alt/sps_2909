@@ -1702,6 +1702,7 @@ function Dashboard() {
                           process_loss_notes: ""
                         });
                         setInputItems([{ product_id: "", quantity: 0 }]);
+                        setEditingBatch(null);  // Clear editing state for new batch
                       }}
                       className="bg-lime-700 text-white hover:bg-lime-800"
                     >
@@ -1710,8 +1711,10 @@ function Dashboard() {
                   </SheetTrigger>
                   <SheetContent className="overflow-y-auto w-[500px] sm:max-w-lg">
                     <SheetHeader>
-                      <SheetTitle>{t('manufacturing.createBatch')}</SheetTitle>
-                      <SheetDescription>{t('manufacturing.subtitle')}</SheetDescription>
+                      <SheetTitle>{editingBatch ? 'Edit Manufacturing Batch' : t('manufacturing.createBatch')}</SheetTitle>
+                      <SheetDescription>
+                        {editingBatch ? `Editing batch: ${editingBatch.batch_number}` : t('manufacturing.subtitle')}
+                      </SheetDescription>
                     </SheetHeader>
                     <form onSubmit={handleManufacturingSubmit} className="space-y-6 mt-6">
                       {/* Input Materials */}
