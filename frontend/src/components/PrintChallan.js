@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { Building2, Phone, Mail, Globe, FileText, Truck, MapPin, FileCheck } from 'lucide-react';
+import { Building2, Phone, Mail, Globe, FileText, Truck, MapPin, FileCheck, Save, CheckCircle2 } from 'lucide-react';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { Button } from './ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import axios from 'axios';
+import { toast } from 'sonner';
 
 const API = process.env.REACT_APP_BACKEND_URL;
 
@@ -15,7 +16,7 @@ const PAGE_SIZES = {
   'POS': { name: 'POS (80mm × 200mm)', size: 'custom', width: '80mm', height: '200mm', maxItems: 8 }
 };
 
-export const PrintChallan = ({ transactions = [], products = [], warehouse, onClose }) => {
+export const PrintChallan = ({ transactions = [], products = [], warehouse, onClose, onSave }) => {
   const [warehouses, setWarehouses] = useState([]);
   const [selectedFromWarehouse, setSelectedFromWarehouse] = useState(null);
   const [pageSize, setPageSize] = useState('A4');
@@ -31,6 +32,30 @@ export const PrintChallan = ({ transactions = [], products = [], warehouse, onCl
     driverPhone: ''
   });
   const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [isSaved, setIsSaved] = useState(false);
+  const [savedChallanNumber, setSavedChallanNumber] = useState(null);
+  const [challanNo, setChallanNo] = useState(`CH-${Date.now().toString().slice(-8)}`);
+
+  // Check if challan is already saved for these transactions
+  useEffect(() => {
+    const checkIfSaved = async () => {
+      if (transactions.length > 0) {
+        try {
+          const transactionIds = transactions.map(t => t.id).join(',');
+          const response = await axios.get(`${API}/api/challans/check-saved?transaction_ids=${transactionIds}`, { withCredentials: true });
+          if (response.data.saved) {
+            setIsSaved(true);
+            setSavedChallanNumber(response.data.challan_number);
+            setChallanNo(response.data.challan_number);
+          }
+        } catch (error) {
+          console.error("Error checking challan status:", error);
+        }
+      }
+    };
+    checkIfSaved();
+  }, [transactions]);
 
   // Fetch warehouses on mount
   useEffect(() => {
@@ -80,14 +105,70 @@ export const PrintChallan = ({ transactions = [], products = [], warehouse, onCl
     window.print();
   };
 
+  const handleSaveChallan = async () => {
+    if (isSaved) {
+      toast.info(`Challan already saved as ${savedChallanNumber}`);
+      return;
+    }
+
+    if (!toDetails.name.trim()) {
+      toast.error("Please enter receiver/party name before saving");
+      return;
+    }
+
+    setSaving(true);
+    try {
+      // Build items list with product details
+      const items = limitedTransactions.map(trans => {
+        const product = getProductForTransaction(trans);
+        return {
+          product_id: trans.product_id,
+          product_name: trans.product_name,
+          category: product.category || '',
+          quantity: trans.quantity,
+          transaction_id: trans.id
+        };
+      });
+
+      const challanData = {
+        from_warehouse: selectedFromWarehouse?.warehouse_name || warehouse,
+        from_location: selectedFromWarehouse?.location || '',
+        to_name: toDetails.name,
+        to_address: toDetails.address,
+        to_phone: toDetails.phone,
+        to_gst: toDetails.gst,
+        vehicle_number: transportDetails.vehicleNo,
+        driver_name: transportDetails.driverName,
+        driver_phone: transportDetails.driverPhone,
+        items: items,
+        transaction_ids: transactions.map(t => t.id),
+        page_size: pageSize,
+        notes: ''
+      };
+
+      const response = await axios.post(`${API}/api/challans/save`, challanData, { withCredentials: true });
+      
+      setIsSaved(true);
+      setSavedChallanNumber(response.data.challan_number);
+      setChallanNo(response.data.challan_number);
+      toast.success(`Challan saved successfully: ${response.data.challan_number}`);
+      
+      if (onSave) {
+        onSave(response.data);
+      }
+    } catch (error) {
+      toast.error(error.response?.data?.detail || "Failed to save challan");
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const currentDate = new Date().toLocaleDateString('en-IN', {
     day: '2-digit',
     month: 'long',
     year: 'numeric'
   });
 
-  const challanNo = `CH-${Date.now().toString().slice(-8)}`;
-  
   // Calculate total quantity
   const totalQuantity = transactions.reduce((sum, t) => sum + (t.quantity || 0), 0);
 
@@ -207,6 +288,16 @@ export const PrintChallan = ({ transactions = [], products = [], warehouse, onCl
 
       {/* Input Form - Only shown on screen */}
       <div className="no-print mb-6 space-y-4">
+        {/* Saved Status Banner */}
+        {isSaved && (
+          <div className="p-3 bg-green-50 border border-green-200 rounded-lg flex items-center gap-2">
+            <CheckCircle2 className="w-5 h-5 text-green-600" />
+            <span className="text-green-800 font-medium">
+              Challan saved as: <span className="font-mono">{savedChallanNumber}</span>
+            </span>
+          </div>
+        )}
+
         {/* Page Size Selection */}
         <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
           <h4 className="font-bold text-blue-800 mb-4 flex items-center gap-2">
@@ -291,7 +382,7 @@ export const PrintChallan = ({ transactions = [], products = [], warehouse, onCl
           </h4>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <Label>Party/Company Name</Label>
+              <Label>Party/Company Name *</Label>
               <Input
                 value={toDetails.name}
                 onChange={(e) => setToDetails({...toDetails, name: e.target.value})}
@@ -366,7 +457,8 @@ export const PrintChallan = ({ transactions = [], products = [], warehouse, onCl
           </div>
         </div>
 
-        <div className="flex gap-3">
+        {/* Action Buttons */}
+        <div className="flex gap-3 flex-wrap">
           <Button 
             onClick={handlePrint}
             className="bg-lime-700 text-white hover:bg-lime-800 flex items-center gap-2"
@@ -376,6 +468,27 @@ export const PrintChallan = ({ transactions = [], products = [], warehouse, onCl
             <FileText className="w-4 h-4" />
             Print Challan ({pageSize})
           </Button>
+          
+          <Button
+            onClick={handleSaveChallan}
+            variant={isSaved ? "outline" : "default"}
+            className={isSaved ? "border-green-500 text-green-700" : "bg-blue-600 hover:bg-blue-700 text-white"}
+            disabled={saving || !toDetails.name.trim()}
+            data-testid="save-challan-btn"
+          >
+            {isSaved ? (
+              <>
+                <CheckCircle2 className="w-4 h-4 mr-2" />
+                Saved
+              </>
+            ) : (
+              <>
+                <Save className="w-4 h-4 mr-2" />
+                {saving ? 'Saving...' : 'Save Challan'}
+              </>
+            )}
+          </Button>
+          
           {onClose && (
             <Button variant="outline" onClick={onClose} data-testid="cancel-challan-btn">
               Cancel
@@ -385,8 +498,14 @@ export const PrintChallan = ({ transactions = [], products = [], warehouse, onCl
         
         {hasMoreItems && (
           <p className="text-sm text-amber-600 bg-amber-50 p-2 rounded border border-amber-200">
-            ⚠️ Note: Only the first {selectedPageConfig.maxItems} items will be printed on a single {pageSize} page. 
+            Note: Only the first {selectedPageConfig.maxItems} items will be printed on a single {pageSize} page. 
             {transactions.length - selectedPageConfig.maxItems} item(s) excluded.
+          </p>
+        )}
+        
+        {!toDetails.name.trim() && (
+          <p className="text-sm text-blue-600 bg-blue-50 p-2 rounded border border-blue-200">
+            Fill in receiver/party name to enable "Save Challan" option.
           </p>
         )}
       </div>
