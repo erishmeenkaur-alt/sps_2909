@@ -2157,6 +2157,184 @@ async def perform_auto_backup(user_id: str):
         logging.error(f"Auto backup failed for user {user_id}: {str(e)}")
 
 
+# ========== CHALLAN ROUTES ==========
+
+def generate_challan_number():
+    """Generate unique challan number in format CH-YYYYMMDD-XXXX"""
+    date_part = datetime.now(timezone.utc).strftime("%Y%m%d")
+    random_part = ''.join(random.choices(string.digits, k=4))
+    return f"CH-{date_part}-{random_part}"
+
+@api_router.post("/challans/save")
+async def save_challan(
+    challan_data: ChallanCreate,
+    current_user: User = Depends(require_role("manager")),
+    current_warehouse: str = Depends(get_current_warehouse)
+):
+    """Save a challan to the database"""
+    # Check for duplicate save based on transaction_ids
+    if challan_data.transaction_ids:
+        existing = await db.challans.find_one({
+            "transaction_ids": {"$all": challan_data.transaction_ids},
+            "status": "saved"
+        }, {"_id": 0})
+        if existing:
+            raise HTTPException(
+                status_code=400, 
+                detail=f"Challan already saved for these transactions. Challan Number: {existing['challan_number']}"
+            )
+    
+    # Build items list with full details
+    items = []
+    total_qty = 0
+    for item in challan_data.items:
+        items.append({
+            "product_id": item.get("product_id", ""),
+            "product_name": item.get("product_name", ""),
+            "category": item.get("category", ""),
+            "quantity": item.get("quantity", 0),
+            "transaction_id": item.get("transaction_id", "")
+        })
+        total_qty += item.get("quantity", 0)
+    
+    # Create challan
+    challan = {
+        "id": str(uuid.uuid4()),
+        "challan_number": generate_challan_number(),
+        "from_warehouse": challan_data.from_warehouse,
+        "from_location": challan_data.from_location,
+        "to_name": challan_data.to_name,
+        "to_address": challan_data.to_address,
+        "to_phone": challan_data.to_phone,
+        "to_gst": challan_data.to_gst,
+        "vehicle_number": challan_data.vehicle_number,
+        "driver_name": challan_data.driver_name,
+        "driver_phone": challan_data.driver_phone,
+        "items": items,
+        "total_quantity": total_qty,
+        "challan_date": datetime.now(timezone.utc).isoformat(),
+        "transaction_ids": challan_data.transaction_ids,
+        "page_size": challan_data.page_size,
+        "status": "saved",
+        "notes": challan_data.notes,
+        "created_by": current_user.user_id,
+        "warehouse": current_warehouse,
+        "created_at": datetime.now(timezone.utc).isoformat()
+    }
+    
+    await db.challans.insert_one(challan)
+    
+    # Log audit
+    await log_audit(
+        user=current_user,
+        action="create",
+        resource_type="challan",
+        resource_id=challan["id"],
+        resource_name=challan["challan_number"],
+        details={"to_name": challan_data.to_name, "total_quantity": total_qty},
+        warehouse=current_warehouse
+    )
+    
+    return {
+        "message": "Challan saved successfully",
+        "challan_id": challan["id"],
+        "challan_number": challan["challan_number"]
+    }
+
+@api_router.get("/challans")
+async def get_challans(
+    current_user: User = Depends(get_current_user),
+    current_warehouse: str = Depends(get_current_warehouse),
+    start_date: Optional[str] = None,
+    end_date: Optional[str] = None,
+    party_name: Optional[str] = None,
+    challan_number: Optional[str] = None,
+    transaction_id: Optional[str] = None,
+    page: int = 1,
+    limit: int = 50
+):
+    """Get saved challans with filters"""
+    query = {"warehouse": current_warehouse, "status": "saved"}
+    
+    if start_date:
+        query["challan_date"] = query.get("challan_date", {})
+        query["challan_date"]["$gte"] = start_date
+    if end_date:
+        query["challan_date"] = query.get("challan_date", {})
+        query["challan_date"]["$lte"] = end_date
+    if party_name:
+        query["to_name"] = {"$regex": party_name, "$options": "i"}
+    if challan_number:
+        query["challan_number"] = {"$regex": challan_number, "$options": "i"}
+    if transaction_id:
+        query["transaction_ids"] = transaction_id
+    
+    skip = (page - 1) * limit
+    total = await db.challans.count_documents(query)
+    
+    challans = await db.challans.find(query, {"_id": 0}).sort("challan_date", -1).skip(skip).limit(limit).to_list(limit)
+    
+    return {
+        "challans": challans,
+        "total": total,
+        "page": page,
+        "limit": limit,
+        "total_pages": (total + limit - 1) // limit
+    }
+
+@api_router.get("/challans/{challan_id}")
+async def get_challan_by_id(
+    challan_id: str,
+    current_user: User = Depends(get_current_user)
+):
+    """Get a specific challan by ID"""
+    challan = await db.challans.find_one({"id": challan_id}, {"_id": 0})
+    if not challan:
+        raise HTTPException(status_code=404, detail="Challan not found")
+    return challan
+
+@api_router.delete("/challans/{challan_id}")
+async def delete_challan(
+    challan_id: str,
+    current_user: User = Depends(require_role("admin"))
+):
+    """Delete a saved challan (Admin only)"""
+    challan = await db.challans.find_one({"id": challan_id}, {"_id": 0})
+    if not challan:
+        raise HTTPException(status_code=404, detail="Challan not found")
+    
+    await db.challans.delete_one({"id": challan_id})
+    
+    await log_audit(
+        user=current_user,
+        action="delete",
+        resource_type="challan",
+        resource_id=challan_id,
+        resource_name=challan["challan_number"]
+    )
+    
+    return {"message": "Challan deleted successfully"}
+
+@api_router.get("/challans/check-saved")
+async def check_challan_saved(
+    transaction_ids: str = Query(..., description="Comma-separated transaction IDs"),
+    current_user: User = Depends(get_current_user)
+):
+    """Check if a challan already exists for given transaction IDs"""
+    trans_ids = [tid.strip() for tid in transaction_ids.split(",") if tid.strip()]
+    if not trans_ids:
+        return {"saved": False}
+    
+    existing = await db.challans.find_one({
+        "transaction_ids": {"$all": trans_ids},
+        "status": "saved"
+    }, {"_id": 0, "id": 1, "challan_number": 1})
+    
+    if existing:
+        return {"saved": True, "challan_id": existing["id"], "challan_number": existing["challan_number"]}
+    return {"saved": False}
+
+
 # ========== AUDIT LOG ROUTES (Admin Only) ==========
 
 @api_router.get("/admin/audit-logs")
