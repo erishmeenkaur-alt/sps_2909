@@ -29,7 +29,7 @@ Build a comprehensive inventory management system for SPS Groups with multi-ware
 5. **Challan Printing Fix** - Proper pagination with header/footer repeat
 6. **Manufacturing DateTime** - Both date AND time tracked for batches
 
-### Phase 4 Features (P0 - Complete Feb 6, 2026)
+### Phase 4 Features (P0 - Complete Feb 11, 2026)
 1. **Data Migration** - Fixed historical transactions missing warehouse field (37 transactions migrated)
 2. **Print Challan Enhancements** - Page size selector (A4, A3, POS) with single-page restriction
 3. **User Enable/Disable** - Admin can enable/disable users with session invalidation
@@ -37,6 +37,21 @@ Build a comprehensive inventory management system for SPS Groups with multi-ware
 5. **Category Deletion Constraint** - Cannot delete category if products are mapped
 6. **Warehouse Deletion Constraint** - Cannot delete warehouse with transactions/batches/products
 7. **Negative Inventory Prevention** - Blocks OUT transactions exceeding available stock
+
+### Phase 5 Features (P0 - Complete Feb 11, 2026)
+1. **Manufacturing Edit Fix** - Edit now UPDATES existing batch instead of creating new one
+   - Frontend uses PUT instead of POST when editingBatch is set
+   - Sheet title changes to "Edit Manufacturing Batch" when editing
+   - Button text changes to "Update Batch" when editing
+2. **Challan Save Workflow** - Print by default, optional save
+   - Challans are NOT auto-saved on generation
+   - "Save Challan" button to explicitly save to database
+   - Duplicate save prevention based on transaction IDs
+3. **View Saved Challans** - New feature to view and manage saved challans
+   - Accessible via "View Saved Challans" button in Transactions tab
+   - Filters: Challan Number, Party Name, Date Range
+   - Actions: View, Print, Delete (admin only)
+   - Pagination support
 
 ## Tech Stack
 - **Frontend**: React + Shadcn/UI + TailwindCSS
@@ -49,9 +64,9 @@ Build a comprehensive inventory management system for SPS Groups with multi-ware
 ## User Roles
 | Role | Permissions |
 |------|-------------|
-| Admin | Full access: Users, Warehouses, Categories, Reset, Audit Logs, Backup/Restore, Enable/Disable |
-| Manager | Transactions, Products, Vendors, Manufacturing (create + edit), Reports |
-| Viewer | Read-only: Dashboard, Inventory, Reports |
+| Admin | Full access: Users, Warehouses, Categories, Reset, Audit Logs, Backup/Restore, Enable/Disable, Delete Challans |
+| Manager | Transactions, Products, Vendors, Manufacturing (create + edit), Reports, Save/View Challans |
+| Viewer | Read-only: Dashboard, Inventory, Reports, View Challans |
 
 ## Admin-Only Tabs
 - Users Management (with enable/disable)
@@ -60,34 +75,53 @@ Build a comprehensive inventory management system for SPS Groups with multi-ware
 
 ## Key API Endpoints
 
-### Data Migration (New)
+### Challan Management (New - Phase 5)
+- `POST /api/challans/save` - Save a challan to database
+- `GET /api/challans` - List saved challans with filters (party_name, challan_number, date range)
+- `GET /api/challans/{challan_id}` - Get single challan details
+- `DELETE /api/challans/{challan_id}` - Delete challan (admin only)
+- `GET /api/challans/check-saved?transaction_ids=...` - Check if challan exists for given transactions
+
+### Manufacturing
+- `POST /api/manufacturing/batch` - Create new manufacturing batch
+- `PUT /api/manufacturing/batch/{batch_id}` - Update existing batch (preserves batch_id)
+- `GET /api/manufacturing/batches` - List all batches
+
+### Data Migration
 - `POST /api/admin/migrate-transaction-warehouses` - Fix historical transactions missing warehouse field
 
 ### Password Reset
 - `POST /api/auth/forgot-password` - Send reset code to email
 - `POST /api/auth/verify-reset-code` - Verify code and update password
 
-### Audit Logs
-- `GET /api/admin/audit-logs` - List logs with filters (user, action, resource_type, dates)
-- `GET /api/admin/audit-logs/users` - Get unique users for filtering
-- `DELETE /api/admin/audit-logs/cleanup` - Delete logs older than 30 days
-
-### Local Backup
-- `POST /api/admin/local-backup` - Create backup (optional notes)
-- `GET /api/admin/local-backups` - List all backups
-- `POST /api/admin/local-restore/{backup_id}?confirm=true` - Restore backup
-- `DELETE /api/admin/local-backup/{backup_id}` - Delete backup
-
-### User Management (New)
-- `PATCH /api/users/{user_id}/status?is_active=true/false` - Enable/disable user
-
-### Warehouse Management (New)
-- `PATCH /api/admin/warehouses/{warehouse_id}/status?is_active=true/false` - Enable/disable warehouse
-
-### Manufacturing
-- `PUT /api/manufacturing/batch/{batch_id}` - Edit batch with inventory recalculation
-
 ## Data Models
+
+### Challan (New - Phase 5)
+```json
+{
+  "id": "string",
+  "challan_number": "CH-YYYYMMDD-XXXX",
+  "from_warehouse": "string",
+  "from_location": "string",
+  "to_name": "string",
+  "to_address": "string",
+  "to_phone": "string",
+  "to_gst": "string",
+  "vehicle_number": "string",
+  "driver_name": "string",
+  "driver_phone": "string",
+  "items": [{"product_id", "product_name", "category", "quantity", "transaction_id"}],
+  "total_quantity": "float",
+  "challan_date": "datetime",
+  "transaction_ids": ["string"],
+  "page_size": "A4|A3|POS",
+  "status": "saved",
+  "notes": "string",
+  "created_by": "string",
+  "warehouse": "string",
+  "created_at": "datetime"
+}
+```
 
 ### Audit Logs
 ```json
@@ -97,7 +131,7 @@ Build a comprehensive inventory management system for SPS Groups with multi-ware
   "user_name": "string",
   "user_role": "string",
   "action": "login|logout|create|update|delete|restore|migrate",
-  "resource_type": "session|product|transaction|manufacturing_batch|warehouse|backup|user",
+  "resource_type": "session|product|transaction|manufacturing_batch|warehouse|backup|user|challan",
   "resource_id": "string",
   "resource_name": "string",
   "details": "JSON string",
@@ -106,35 +140,13 @@ Build a comprehensive inventory management system for SPS Groups with multi-ware
 }
 ```
 
-### Password Reset Tokens
-```json
-{
-  "id": "string",
-  "email": "string",
-  "code": "6-digit string",
-  "expires_at": "datetime (15 min)",
-  "used": "boolean",
-  "created_at": "datetime"
-}
-```
-
-### Local Backups
-```json
-{
-  "id": "string",
-  "filename": "backup_YYYYMMDD_HHMMSS.json",
-  "file_path": "string",
-  "file_size": "integer (bytes)",
-  "backup_type": "manual|scheduled",
-  "collections_backed_up": ["users", "products", "transactions", ...],
-  "record_counts": {"users": 10, "products": 50, ...},
-  "created_by": "string",
-  "created_at": "datetime",
-  "notes": "string (optional)"
-}
-```
-
 ## What's Been Implemented
+
+### February 11, 2026 (Session 5 - Iteration 8)
+- ✅ **Manufacturing Edit Fix** - Now uses PUT to update existing batch instead of creating new
+- ✅ **Challan Save Workflow** - Print by default, explicit Save Challan button
+- ✅ **View Saved Challans** - New modal with filters and pagination
+- ✅ **Duplicate Challan Prevention** - Cannot save same challan twice for same transactions
 
 ### February 6, 2026 (Session 4 - Iteration 7)
 - ✅ **Data Migration** - Fixed 37 historical transactions missing warehouse field
@@ -181,7 +193,7 @@ Build a comprehensive inventory management system for SPS Groups with multi-ware
 ## Prioritized Backlog
 
 ### P1 (Nice to Have)
-- [ ] Refactor Dashboard.js monolith (~1700+ lines) into smaller components
+- [ ] Refactor Dashboard.js monolith (~1800+ lines) into smaller components
 - [ ] Add more dashboard analytics/charts
 - [ ] Batch import/export for products
 - [ ] Manufacturing reports filter
@@ -206,7 +218,10 @@ Build a comprehensive inventory management system for SPS Groups with multi-ware
 - **Email sending** - Resend API key not configured, forgot password flow works but emails not actually sent
 
 ## Test Reports
-- `/app/test_reports/iteration_7.json` - Latest comprehensive test (100% pass rate)
+- `/app/test_reports/iteration_8.json` - Latest comprehensive test (100% pass rate)
+
+## New Files Created
+- `/app/frontend/src/components/SavedChallans.js` - Component for viewing saved challans
 
 ## Last Updated
-February 6, 2026
+February 11, 2026
