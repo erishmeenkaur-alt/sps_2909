@@ -1771,9 +1771,9 @@ async def create_manufacturing_batch(
         if not product:
             raise HTTPException(status_code=404, detail=f"Input product {input_item['product_id']} not found")
         
-        # Calculate current stock for this input
+        # Calculate current stock for this input - MUST filter by warehouse
         pipeline = [
-            {"$match": {"product_id": input_item['product_id']}},
+            {"$match": {"product_id": input_item['product_id'], "warehouse": current_warehouse}},
             {"$group": {"_id": "$transaction_type", "total": {"$sum": "$quantity"}}}
         ]
         agg_result = await db.transactions.aggregate(pipeline).to_list(10)
