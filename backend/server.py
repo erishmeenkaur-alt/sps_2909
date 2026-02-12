@@ -64,6 +64,21 @@ api_router = APIRouter(prefix="/api")
 scheduler = AsyncIOScheduler()
 
 
+# ========== HEALTH CHECK ENDPOINT ==========
+# Required for Kubernetes health probes in production deployment
+
+@app.get("/health")
+async def health_check():
+    """Health check endpoint for Kubernetes liveness/readiness probes"""
+    try:
+        # Verify MongoDB connection is alive
+        await client.admin.command('ping')
+        return {"status": "healthy", "database": "connected"}
+    except Exception as e:
+        logging.error(f"Health check failed: {e}")
+        return {"status": "unhealthy", "database": "disconnected", "error": str(e)}
+
+
 # ========== MODELS ==========
 
 # User Models
