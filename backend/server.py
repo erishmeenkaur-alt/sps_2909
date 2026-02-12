@@ -2728,108 +2728,204 @@ async def update_manufacturing_batch(
     if not existing:
         raise HTTPException(status_code=404, detail="Manufacturing batch not found")
     
-    # 1. Reverse the old transactions
-    # Restore input materials (add back to stock)
-    for old_input in existing.get("inputs", []):
-        await db.transactions.delete_many({
-            "notes": f"Manufacturing batch {existing['batch_number']} - Input",
-            "product_id": old_input["product_id"]
-        })
+    batch_number = existing['batch_number']
     
-    # Remove old output transaction
-    await db.transactions.delete_many({
-        "notes": f"Manufacturing batch {existing['batch_number']} - Output"
+    # STEP 1: Delete ALL old transactions linked to this batch
+    # Use manufacturing_batch_id for reliable deletion (fallback to notes for legacy data)
+    delete_result = await db.transactions.delete_many({
+        "$or": [
+            {"manufacturing_batch_id": batch_id},
+            {"notes": {"$regex": f"^Manufacturing batch {batch_number}"}}
+        ]
     })
+    logging.info(f"Deleted {delete_result.deleted_count} old transactions for batch {batch_number}")
     
-    # 2. Apply updates
-    update_dict = {k: v for k, v in update_data.model_dump().items() if v is not None}
+    # STEP 2: Prepare update data
+    update_dict = {}
     
     # Process new inputs if provided
+    new_inputs = []
     if update_data.inputs:
-        input_details = []
         for inp in update_data.inputs:
             product = await db.products.find_one({"id": inp["product_id"]}, {"_id": 0})
             if not product:
                 raise HTTPException(status_code=404, detail=f"Input product {inp['product_id']} not found")
-            input_details.append({
+            
+            # Validate stock availability for this input (AFTER old transactions deleted)
+            pipeline = [
+                {"$match": {"product_id": inp["product_id"], "warehouse": current_warehouse}},
+                {"$group": {"_id": "$transaction_type", "total": {"$sum": "$quantity"}}}
+            ]
+            agg_result = await db.transactions.aggregate(pipeline).to_list(10)
+            stock_totals = {r['_id']: r['total'] for r in agg_result}
+            
+            opening = await db.opening_stock.find_one({
+                "product_id": inp["product_id"],
+                "warehouse": current_warehouse
+            }, {"_id": 0})
+            opening_qty = opening.get('quantity', 0) if opening else 0
+            
+            current_stock = opening_qty + stock_totals.get('in', 0) - stock_totals.get('out', 0)
+            
+            if current_stock < inp['quantity']:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"Insufficient stock for {product['product_name']}. Available: {current_stock:.2f} kg, Required: {inp['quantity']:.2f} kg"
+                )
+            
+            new_inputs.append({
                 "product_id": inp["product_id"],
                 "product_name": product["product_name"],
                 "quantity": inp["quantity"]
             })
-        update_dict["inputs"] = input_details
+        update_dict["inputs"] = new_inputs
+    else:
+        # Use existing inputs
+        new_inputs = existing.get("inputs", [])
     
-    # Get output product name if output changed
+    # Get output product details
+    output_product_id = update_data.output_product_id or existing["output_product_id"]
+    output_quantity = update_data.output_quantity if update_data.output_quantity is not None else existing["output_quantity"]
+    process_loss = update_data.process_loss if update_data.process_loss is not None else existing.get("process_loss", 0)
+    process_loss_notes = update_data.process_loss_notes if update_data.process_loss_notes is not None else existing.get("process_loss_notes", "")
+    
+    output_product = await db.products.find_one({"id": output_product_id}, {"_id": 0})
+    if not output_product:
+        raise HTTPException(status_code=404, detail="Output product not found")
+    
+    # Update fields
     if update_data.output_product_id:
-        output_product = await db.products.find_one({"id": update_data.output_product_id}, {"_id": 0})
-        if not output_product:
-            raise HTTPException(status_code=404, detail="Output product not found")
+        update_dict["output_product_id"] = update_data.output_product_id
         update_dict["output_product_name"] = output_product["product_name"]
+    if update_data.output_quantity is not None:
+        update_dict["output_quantity"] = update_data.output_quantity
+    if update_data.process_loss is not None:
+        update_dict["process_loss"] = update_data.process_loss
+    if update_data.process_loss_notes is not None:
+        update_dict["process_loss_notes"] = update_data.process_loss_notes
     
-    # Update batch date to current
-    update_dict["batch_date"] = datetime.now(timezone.utc).isoformat()
     update_dict["updated_at"] = datetime.now(timezone.utc).isoformat()
     update_dict["updated_by"] = current_user.user_id
     
-    # Update in DB
+    # STEP 3: Update batch record in DB
     await db.manufacturing_batches.update_one({"id": batch_id}, {"$set": update_dict})
     
-    # 3. Create new transactions for updated batch
-    updated = await db.manufacturing_batches.find_one({"id": batch_id}, {"_id": 0})
-    
-    # Create OUT transactions for inputs
-    for inp in updated.get("inputs", []):
+    # STEP 4: Create NEW transactions for the updated batch
+    # Create OUT transactions for inputs (deduct from inventory)
+    for inp in new_inputs:
         trans_doc = {
             "id": str(uuid.uuid4()),
             "product_id": inp["product_id"],
             "product_name": inp["product_name"],
             "vendor_id": "manufacturing",
-            "vendor_name": "Manufacturing",
+            "vendor_name": f"Manufacturing - {batch_number}",
             "transaction_type": "out",
             "quantity": inp["quantity"],
             "transaction_date": datetime.now(timezone.utc).isoformat(),
-            "notes": f"Manufacturing batch {updated['batch_number']} - Input",
-            "driver_name": "Internal",
+            "notes": f"Manufacturing batch {batch_number} - Input",
+            "driver_name": "N/A - Internal",
             "driver_contact": "N/A",
             "vehicle_number": "N/A",
             "created_by": current_user.user_id,
-            "warehouse": current_warehouse
+            "warehouse": current_warehouse,
+            "manufacturing_batch_id": batch_id
         }
         await db.transactions.insert_one(trans_doc)
     
-    # Create IN transaction for output
+    # Create IN transaction for output (add to inventory)
     output_trans = {
         "id": str(uuid.uuid4()),
-        "product_id": updated["output_product_id"],
-        "product_name": updated["output_product_name"],
+        "product_id": output_product_id,
+        "product_name": output_product["product_name"],
         "vendor_id": "manufacturing",
-        "vendor_name": "Manufacturing",
+        "vendor_name": f"Manufacturing - {batch_number}",
         "transaction_type": "in",
-        "quantity": updated["output_quantity"],
+        "quantity": output_quantity,
         "transaction_date": datetime.now(timezone.utc).isoformat(),
-        "notes": f"Manufacturing batch {updated['batch_number']} - Output",
-        "driver_name": "Internal",
+        "notes": f"Manufacturing batch {batch_number} - Output" + (f" (Process loss: {process_loss} kg)" if process_loss > 0 else ""),
+        "driver_name": "N/A - Internal",
         "driver_contact": "N/A",
         "vehicle_number": "N/A",
         "created_by": current_user.user_id,
-        "warehouse": current_warehouse
+        "warehouse": current_warehouse,
+        "manufacturing_batch_id": batch_id
     }
     await db.transactions.insert_one(output_trans)
     
-    # Log audit
+    # STEP 5: Log audit
     await log_audit(
         user=current_user,
         action="update",
         resource_type="manufacturing_batch",
         resource_id=batch_id,
-        resource_name=updated["batch_number"],
-        details=update_data.model_dump(),
+        resource_name=batch_number,
+        details={
+            "inputs": len(new_inputs),
+            "output_quantity": output_quantity,
+            "process_loss": process_loss
+        },
         warehouse=current_warehouse
     )
     
     return {
         "message": "Manufacturing batch updated successfully",
         "batch_id": batch_id,
-        "batch_number": updated["batch_number"]
+        "batch_number": batch_number,
+        "inputs_updated": len(new_inputs),
+        "output_updated": output_quantity
+    }
+
+
+# ========== MANUFACTURING DELETE ENDPOINT ==========
+
+@api_router.delete("/manufacturing/batch/{batch_id}")
+async def delete_manufacturing_batch(
+    batch_id: str,
+    current_user: User = Depends(require_role("admin")),
+    current_warehouse: str = Depends(get_current_warehouse)
+):
+    """Delete a manufacturing batch and reverse all inventory changes"""
+    # Find existing batch
+    existing = await db.manufacturing_batches.find_one({"id": batch_id}, {"_id": 0})
+    if not existing:
+        raise HTTPException(status_code=404, detail="Manufacturing batch not found")
+    
+    batch_number = existing['batch_number']
+    
+    # STEP 1: Delete ALL transactions linked to this batch
+    delete_result = await db.transactions.delete_many({
+        "$or": [
+            {"manufacturing_batch_id": batch_id},
+            {"notes": {"$regex": f"^Manufacturing batch {batch_number}"}}
+        ]
+    })
+    
+    logging.info(f"Deleted {delete_result.deleted_count} transactions for batch {batch_number}")
+    
+    # STEP 2: Delete the batch record
+    await db.manufacturing_batches.delete_one({"id": batch_id})
+    
+    # STEP 3: Log audit
+    await log_audit(
+        user=current_user,
+        action="delete",
+        resource_type="manufacturing_batch",
+        resource_id=batch_id,
+        resource_name=batch_number,
+        details={
+            "inputs_reversed": len(existing.get("inputs", [])),
+            "output_reversed": existing.get("output_quantity", 0),
+            "transactions_deleted": delete_result.deleted_count
+        },
+        warehouse=current_warehouse
+    )
+    
+    return {
+        "message": "Manufacturing batch deleted successfully",
+        "batch_id": batch_id,
+        "batch_number": batch_number,
+        "transactions_deleted": delete_result.deleted_count,
+        "inventory_restored": True
     }
 
 
