@@ -1841,7 +1841,8 @@ async def create_manufacturing_batch(
             "driver_contact": "N/A",
             "vehicle_number": "N/A",
             "created_by": current_user.user_id,
-            "warehouse": current_warehouse
+            "warehouse": current_warehouse,
+            "manufacturing_batch_id": batch_obj.id  # Link to manufacturing batch
         }
         await db.transactions.insert_one(trans_doc)
     
@@ -1860,7 +1861,8 @@ async def create_manufacturing_batch(
         "driver_contact": "N/A",
         "vehicle_number": "N/A",
         "created_by": current_user.user_id,
-        "warehouse": current_warehouse
+        "warehouse": current_warehouse,
+        "manufacturing_batch_id": batch_obj.id  # Link to manufacturing batch
     }
     await db.transactions.insert_one(output_trans_doc)
     
