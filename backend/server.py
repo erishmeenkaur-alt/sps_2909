@@ -233,6 +233,7 @@ class Transaction(BaseModel):
     driver_contact: Optional[str] = None
     vehicle_number: Optional[str] = None
     warehouse: Optional[str] = None  # Warehouse field for filtering
+    manufacturing_batch_id: Optional[str] = None  # Link to manufacturing batch for proper tracking
     created_by: str
 
 class TransactionCreate(BaseModel):
