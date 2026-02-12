@@ -14,44 +14,12 @@ Build a comprehensive inventory management system for SPS Groups with multi-ware
 6. **Reporting** - Filterable transaction reports with Excel export
 7. **Challan Printing** - Delivery notes with page size options (A4, A3, POS)
 
-### Phase 2 Features (P0 - Complete Jan 21, 2026)
-1. **Admin Warehouse Reset** - Secure password-protected transaction reset
-2. **Enhanced Logistics Tracking** - Driver Name, Contact Number, Vehicle Number (mandatory)
-3. **Multilingual Support** - English, Hindi (हिंदी), Punjabi (ਪੰਜਾਬੀ)
-4. **Product Category Master** - Admin-only category management
-5. **Manufacturing Module** - Raw material to finished goods conversion with process loss
-
-### Phase 3 Features (P0 - Complete Jan 21, 2026)
-1. **Forgot Password via Email** - Password reset with 6-digit code (15 min expiry)
-2. **User Activity Logs (Audit Trail)** - Login/logout, edits, all actions with 30-day retention
-3. **Local Backup & Restore** - MongoDB backup to local server storage
-4. **Manufacturing Edit** - Edit any batch with automatic inventory recalculation
-5. **Challan Printing Fix** - Proper pagination with header/footer repeat
-6. **Manufacturing DateTime** - Both date AND time tracked for batches
-
-### Phase 4 Features (P0 - Complete Feb 11, 2026)
-1. **Data Migration** - Fixed historical transactions missing warehouse field (37 transactions migrated)
-2. **Print Challan Enhancements** - Page size selector (A4, A3, POS) with single-page restriction
-3. **User Enable/Disable** - Admin can enable/disable users with session invalidation
-4. **Warehouse Enable/Disable** - Admin can enable/disable warehouses
-5. **Category Deletion Constraint** - Cannot delete category if products are mapped
-6. **Warehouse Deletion Constraint** - Cannot delete warehouse with transactions/batches/products
-7. **Negative Inventory Prevention** - Blocks OUT transactions exceeding available stock
-
-### Phase 5 Features (P0 - Complete Feb 11, 2026)
-1. **Manufacturing Edit Fix** - Edit now UPDATES existing batch instead of creating new one
-   - Frontend uses PUT instead of POST when editingBatch is set
-   - Sheet title changes to "Edit Manufacturing Batch" when editing
-   - Button text changes to "Update Batch" when editing
-2. **Challan Save Workflow** - Print by default, optional save
-   - Challans are NOT auto-saved on generation
-   - "Save Challan" button to explicitly save to database
-   - Duplicate save prevention based on transaction IDs
-3. **View Saved Challans** - New feature to view and manage saved challans
-   - Accessible via "View Saved Challans" button in Transactions tab
-   - Filters: Challan Number, Party Name, Date Range
-   - Actions: View, Print, Delete (admin only)
-   - Pagination support
+### Manufacturing Module (P0 - Complete)
+1. **Create Manufacturing Batch** - Convert raw materials to finished goods
+2. **Edit Manufacturing Batch** - Update quantities with automatic inventory recalculation
+3. **Delete Manufacturing Batch** - Reverse all inventory changes (Admin only)
+4. **Process Loss Tracking** - Record loss during manufacturing
+5. **Transaction Linkage** - Reliable `manufacturing_batch_id` field for tracking
 
 ## Tech Stack
 - **Frontend**: React + Shadcn/UI + TailwindCSS
@@ -61,124 +29,105 @@ Build a comprehensive inventory management system for SPS Groups with multi-ware
 - **Email**: Resend API (for password reset)
 - **Integrations**: Google Sheets API (cloud backup), Google Auth
 
-## User Roles
-| Role | Permissions |
-|------|-------------|
-| Admin | Full access: Users, Warehouses, Categories, Reset, Audit Logs, Backup/Restore, Enable/Disable, Delete Challans |
-| Manager | Transactions, Products, Vendors, Manufacturing (create + edit), Reports, Save/View Challans |
-| Viewer | Read-only: Dashboard, Inventory, Reports, View Challans |
-
-## Admin-Only Tabs
-- Users Management (with enable/disable)
-- Audit Logs (User Activity)
-- Backup (Local + Google Sheets)
-
 ## Key API Endpoints
 
-### Challan Management (New - Phase 5)
+### Manufacturing (Updated Feb 12, 2026)
+- `POST /api/manufacturing/batch` - Create batch (deducts raw materials, adds finished goods)
+- `PUT /api/manufacturing/batch/{batch_id}` - Update batch (reverses old, applies new)
+- `DELETE /api/manufacturing/batch/{batch_id}` - Delete batch (Admin only, reverses all inventory)
+- `GET /api/manufacturing/batches` - List all batches
+- `GET /api/manufacturing/batch/{batch_id}` - Get batch details
+
+### Challan Management
 - `POST /api/challans/save` - Save a challan to database
-- `GET /api/challans` - List saved challans with filters (party_name, challan_number, date range)
+- `GET /api/challans` - List saved challans with filters
 - `GET /api/challans/{challan_id}` - Get single challan details
 - `DELETE /api/challans/{challan_id}` - Delete challan (admin only)
-- `GET /api/challans/check-saved?transaction_ids=...` - Check if challan exists for given transactions
-
-### Manufacturing
-- `POST /api/manufacturing/batch` - Create new manufacturing batch
-- `PUT /api/manufacturing/batch/{batch_id}` - Update existing batch (preserves batch_id)
-- `GET /api/manufacturing/batches` - List all batches
-
-### Data Migration
-- `POST /api/admin/migrate-transaction-warehouses` - Fix historical transactions missing warehouse field
-
-### Password Reset
-- `POST /api/auth/forgot-password` - Send reset code to email
-- `POST /api/auth/verify-reset-code` - Verify code and update password
 
 ## Data Models
 
-### Challan (New - Phase 5)
+### Transaction (Updated)
 ```json
 {
   "id": "string",
-  "challan_number": "CH-YYYYMMDD-XXXX",
-  "from_warehouse": "string",
-  "from_location": "string",
-  "to_name": "string",
-  "to_address": "string",
-  "to_phone": "string",
-  "to_gst": "string",
-  "vehicle_number": "string",
-  "driver_name": "string",
-  "driver_phone": "string",
-  "items": [{"product_id", "product_name", "category", "quantity", "transaction_id"}],
-  "total_quantity": "float",
-  "challan_date": "datetime",
-  "transaction_ids": ["string"],
-  "page_size": "A4|A3|POS",
-  "status": "saved",
+  "product_id": "string",
+  "product_name": "string",
+  "vendor_id": "string",
+  "vendor_name": "string",
+  "transaction_type": "in|out",
+  "quantity": "float",
+  "transaction_date": "datetime",
   "notes": "string",
-  "created_by": "string",
+  "driver_name": "string",
+  "driver_contact": "string",
+  "vehicle_number": "string",
   "warehouse": "string",
-  "created_at": "datetime"
+  "manufacturing_batch_id": "string|null",  // NEW - Links to manufacturing batch
+  "created_by": "string"
 }
 ```
 
-### Audit Logs
+### Manufacturing Batch
 ```json
 {
   "id": "string",
-  "user_id": "string",
-  "user_name": "string",
-  "user_role": "string",
-  "action": "login|logout|create|update|delete|restore|migrate",
-  "resource_type": "session|product|transaction|manufacturing_batch|warehouse|backup|user|challan",
-  "resource_id": "string",
-  "resource_name": "string",
-  "details": "JSON string",
+  "batch_number": "MFG-XXX-00001",
   "warehouse": "string",
-  "timestamp": "datetime"
+  "inputs": [{"product_id", "product_name", "quantity"}],
+  "output_product_id": "string",
+  "output_product_name": "string",
+  "output_quantity": "float",
+  "process_loss": "float",
+  "process_loss_notes": "string",
+  "batch_date": "datetime",
+  "status": "completed",
+  "created_by": "string",
+  "updated_by": "string|null",
+  "updated_at": "datetime|null"
 }
 ```
 
 ## What's Been Implemented
 
+### February 12, 2026 (Session 6 - Iteration 9)
+- ✅ **Manufacturing-Inventory Integration Fix**
+  - Added `manufacturing_batch_id` field to Transaction model for reliable linking
+  - Fixed warehouse filter in stock calculations during CREATE
+  - Rewrote UPDATE to properly delete old transactions and create new ones
+  - Added DELETE endpoint that reverses all inventory changes (Admin only)
+  - UI: Delete button visible for admin users in Manufacturing tab
+
 ### February 11, 2026 (Session 5 - Iteration 8)
-- ✅ **Manufacturing Edit Fix** - Now uses PUT to update existing batch instead of creating new
-- ✅ **Challan Save Workflow** - Print by default, explicit Save Challan button
+- ✅ **Manufacturing Edit Fix** - Now uses PUT to update existing batch
+- ✅ **Challan Save Workflow** - Print by default, explicit Save button
 - ✅ **View Saved Challans** - New modal with filters and pagination
-- ✅ **Duplicate Challan Prevention** - Cannot save same challan twice for same transactions
-
-### February 6, 2026 (Session 4 - Iteration 7)
-- ✅ **Data Migration** - Fixed 37 historical transactions missing warehouse field
-- ✅ **Print Challan Page Sizes** - A4 (max 15), A3 (max 25), POS (max 8) with single-page restriction
-- ✅ **User Enable/Disable** - Toggle with Power/PowerOff icons, session invalidation
-- ✅ **Warehouse Enable/Disable** - Toggle in Warehouse Master
-- ✅ **Category Deletion Constraint** - Blocks deletion if products mapped
-- ✅ **Warehouse Deletion Constraint** - Blocks deletion if transactions/batches/products exist
-- ✅ **Negative Inventory Prevention** - Already implemented, verified working
-
-### January 21, 2026 (Session 2)
-- ✅ **Forgot Password** - Email-based reset with 6-digit code (Resend API)
-- ✅ **Audit Logs** - Full audit trail with filters and 30-day retention
-- ✅ **Local Backup & Restore** - Create, list, restore backups to local server
-- ✅ **Manufacturing Edit** - Edit any batch with automatic inventory recalculation
-- ✅ **Challan Pagination** - Fixed header/footer repeat for multi-page printing
-- ✅ **Manufacturing DateTime** - Shows both date AND time for batches
-
-### January 21, 2026 (Session 1)
-- ✅ Warehouse Reset Feature
-- ✅ Logistics Tracking fields
-- ✅ Multilingual Support (EN/HI/PA)
-- ✅ Category Master
-- ✅ Manufacturing Module
-- ✅ Dashboard Language Selector
 
 ### Previous Sessions
-- ✅ Multi-warehouse management refactor
-- ✅ Challan printing with multi-transaction support
-- ✅ Opening stock feature
-- ✅ Deployment readiness
-- ✅ Pagination for performance
+- ✅ Data Migration for historical transactions
+- ✅ Print Challan page sizes (A4, A3, POS)
+- ✅ User/Warehouse Enable/Disable
+- ✅ Category/Warehouse deletion constraints
+- ✅ Negative inventory prevention
+- ✅ Forgot Password via Email
+- ✅ Audit Logs with 30-day retention
+- ✅ Local Backup & Restore
+- ✅ Multi-warehouse management
+- ✅ Multilingual Support (EN/HI/PA)
+
+## Root Cause Analysis: Manufacturing-Inventory Bug
+
+### Issues Found:
+1. **Missing warehouse filter** - Stock calculation didn't filter by warehouse
+2. **Fragile transaction deletion** - Used note text matching instead of ID
+3. **No DELETE endpoint** - Could not reverse manufacturing changes
+4. **Missing batch linkage** - Transactions had no reliable link to batch
+
+### Fixes Applied:
+1. Added `warehouse: current_warehouse` to stock aggregation pipeline
+2. Added `manufacturing_batch_id` field to Transaction model
+3. Transactions now link to batch via `manufacturing_batch_id`
+4. UPDATE deletes using `$or: [manufacturing_batch_id, notes regex]`
+5. Added DELETE endpoint at `/api/manufacturing/batch/{batch_id}`
 
 ## Environment Variables Required
 
@@ -188,15 +137,20 @@ Build a comprehensive inventory management system for SPS Groups with multi-ware
 - `DEFAULT_ADMIN_USERNAME` - Admin username
 - `DEFAULT_ADMIN_PASSWORD` - Admin password
 - `RESEND_API_KEY` - (Optional) For password reset emails
-- `SENDER_EMAIL` - (Optional) Email sender address
+
+## Test Credentials
+- **Admin**: pawandeep / Rasleen@123
+- **Default Warehouse**: Main Warehouse
+
+## Test Reports
+- `/app/test_reports/iteration_9.json` - Latest comprehensive test (100% pass rate)
 
 ## Prioritized Backlog
 
 ### P1 (Nice to Have)
-- [ ] Refactor Dashboard.js monolith (~1800+ lines) into smaller components
+- [ ] Refactor Dashboard.js monolith (~1900+ lines)
 - [ ] Add more dashboard analytics/charts
 - [ ] Batch import/export for products
-- [ ] Manufacturing reports filter
 - [ ] Automated pytest tests for business rules
 
 ### P2 (Future)
@@ -204,24 +158,8 @@ Build a comprehensive inventory management system for SPS Groups with multi-ware
 - [ ] Push notifications for low stock
 - [ ] Role-based access control refinement
 
-## Test Credentials
-- **Admin**: pawandeep / Rasleen@123
-- **Default Warehouse**: Main Warehouse
-
-## Warehouses
-- Main Warehouse (Amritsar, Punjab)
-- Dal Mandi (1158 Kanak Mandi)
-- Galwali Gate (21 amritsar)
-- Chowk Frid (Amritsar)
-
 ## MOCKED Features
-- **Email sending** - Resend API key not configured, forgot password flow works but emails not actually sent
-
-## Test Reports
-- `/app/test_reports/iteration_8.json` - Latest comprehensive test (100% pass rate)
-
-## New Files Created
-- `/app/frontend/src/components/SavedChallans.js` - Component for viewing saved challans
+- **Email sending** - Resend API key not configured
 
 ## Last Updated
-February 11, 2026
+February 12, 2026
