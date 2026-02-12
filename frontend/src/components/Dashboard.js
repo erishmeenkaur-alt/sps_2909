@@ -1938,32 +1938,58 @@ function Dashboard() {
                             )}
                           </TableCell>
                           <TableCell className="text-right">
-                            {hasPermission('manager') && (
-                              <Button
-                                onClick={() => {
-                                  // Set editing batch to track this is an UPDATE, not CREATE
-                                  setEditingBatch(batch);
-                                  setManufacturingForm({
-                                    inputs: batch.inputs || [],
-                                    output_product_id: batch.output_product_id,
-                                    output_quantity: batch.output_quantity,
-                                    process_loss: batch.process_loss || 0,
-                                    process_loss_notes: batch.process_loss_notes || ""
-                                  });
-                                  setInputItems(batch.inputs?.map(inp => ({
-                                    product_id: inp.product_id,
-                                    quantity: inp.quantity
-                                  })) || [{ product_id: "", quantity: 0 }]);
-                                  setIsManufacturingSheetOpen(true);
-                                }}
-                                variant="ghost"
-                                size="sm"
-                                className="text-blue-600 hover:text-blue-700"
-                                data-testid={`edit-batch-${batch.id}`}
-                              >
-                                <Edit2 className="w-4 h-4" />
-                              </Button>
-                            )}
+                            <div className="flex gap-1 justify-end">
+                              {hasPermission('manager') && (
+                                <Button
+                                  onClick={() => {
+                                    // Set editing batch to track this is an UPDATE, not CREATE
+                                    setEditingBatch(batch);
+                                    setManufacturingForm({
+                                      inputs: batch.inputs || [],
+                                      output_product_id: batch.output_product_id,
+                                      output_quantity: batch.output_quantity,
+                                      process_loss: batch.process_loss || 0,
+                                      process_loss_notes: batch.process_loss_notes || ""
+                                    });
+                                    setInputItems(batch.inputs?.map(inp => ({
+                                      product_id: inp.product_id,
+                                      quantity: inp.quantity
+                                    })) || [{ product_id: "", quantity: 0 }]);
+                                    setIsManufacturingSheetOpen(true);
+                                  }}
+                                  variant="ghost"
+                                  size="sm"
+                                  className="text-blue-600 hover:text-blue-700"
+                                  data-testid={`edit-batch-${batch.id}`}
+                                  title="Edit Batch"
+                                >
+                                  <Edit2 className="w-4 h-4" />
+                                </Button>
+                              )}
+                              {currentUser?.role === 'admin' && (
+                                <Button
+                                  onClick={async () => {
+                                    if (window.confirm(`Delete batch ${batch.batch_number}? This will reverse all inventory changes.`)) {
+                                      try {
+                                        await axios.delete(`${API}/manufacturing/batch/${batch.id}`, { withCredentials: true });
+                                        toast.success(`Batch ${batch.batch_number} deleted. Inventory restored.`);
+                                        fetchManufacturingBatches();
+                                        fetchInventory();
+                                      } catch (error) {
+                                        toast.error(error.response?.data?.detail || "Failed to delete batch");
+                                      }
+                                    }
+                                  }}
+                                  variant="ghost"
+                                  size="sm"
+                                  className="text-rose-600 hover:text-rose-700"
+                                  data-testid={`delete-batch-${batch.id}`}
+                                  title="Delete Batch"
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </Button>
+                              )}
+                            </div>
                           </TableCell>
                         </TableRow>
                       ))
