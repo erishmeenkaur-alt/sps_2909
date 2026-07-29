@@ -389,6 +389,10 @@ class ChallanItem(BaseModel):
     product_name: str
     category: Optional[str] = None
     quantity: float
+    unit: str = "kg"
+    rate: float = 0.0
+    amount: float = 0.0
+    sku: Optional[str] = None
     transaction_id: Optional[str] = None
 
 class Challan(BaseModel):
@@ -409,6 +413,7 @@ class Challan(BaseModel):
     # Items
     items: List[ChallanItem]
     total_quantity: float
+    total_amount: float = 0.0
     # Metadata
     challan_date: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     transaction_ids: List[str] = []  # Linked transaction IDs
@@ -429,10 +434,12 @@ class ChallanCreate(BaseModel):
     vehicle_number: Optional[str] = None
     driver_name: Optional[str] = None
     driver_phone: Optional[str] = None
-    items: List[dict]  # [{product_id, product_name, category, quantity, transaction_id}]
+    items: List[dict]  # [{product_id, product_name, category, quantity, rate, amount, unit, sku, transaction_id}]
     transaction_ids: List[str] = []
     page_size: str = "A4"
     notes: Optional[str] = None
+    total_quantity: float = 0.0
+    total_amount: float = 0.0
 
 
 # ========== AUTH HELPERS ==========
@@ -2202,18 +2209,27 @@ async def save_challan(
                 detail=f"Challan already saved for these transactions. Challan Number: {existing['challan_number']}"
             )
     
-    # Build items list with full details
+    # Build items list with full details including rate and amount
     items = []
     total_qty = 0
+    total_amt = 0
     for item in challan_data.items:
+        qty = item.get("quantity", 0)
+        rate = item.get("rate", 0)
+        amount = item.get("amount", qty * rate)
         items.append({
             "product_id": item.get("product_id", ""),
             "product_name": item.get("product_name", ""),
             "category": item.get("category", ""),
-            "quantity": item.get("quantity", 0),
+            "quantity": qty,
+            "unit": item.get("unit", "kg"),
+            "rate": rate,
+            "amount": amount,
+            "sku": item.get("sku", ""),
             "transaction_id": item.get("transaction_id", "")
         })
-        total_qty += item.get("quantity", 0)
+        total_qty += qty
+        total_amt += amount
     
     # Create challan
     challan = {
@@ -2230,6 +2246,7 @@ async def save_challan(
         "driver_phone": challan_data.driver_phone,
         "items": items,
         "total_quantity": total_qty,
+        "total_amount": total_amt,
         "challan_date": datetime.now(timezone.utc).isoformat(),
         "transaction_ids": challan_data.transaction_ids,
         "page_size": challan_data.page_size,

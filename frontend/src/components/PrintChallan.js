@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Building2, Phone, Mail, Globe, FileText, Truck, MapPin, FileCheck, Save, CheckCircle2 } from 'lucide-react';
+import { Building2, Phone, Mail, Globe, FileText, Truck, MapPin, FileCheck, Save, CheckCircle2, AlertCircle } from 'lucide-react';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { Button } from './ui/button';
@@ -31,11 +31,27 @@ export const PrintChallan = ({ transactions = [], products = [], warehouse, onCl
     driverName: '',
     driverPhone: ''
   });
+  // Item rates - allow editing per item
+  const [itemRates, setItemRates] = useState({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
   const [savedChallanNumber, setSavedChallanNumber] = useState(null);
   const [challanNo, setChallanNo] = useState(`CH-${Date.now().toString().slice(-8)}`);
+  const [remarks, setRemarks] = useState('');
+
+  // Validation: Check if all transactions belong to same vendor
+  const uniqueVendors = [...new Set(transactions.map(t => t.vendor_name))];
+  const hasMultipleVendors = uniqueVendors.length > 1;
+
+  // Initialize item rates
+  useEffect(() => {
+    const initialRates = {};
+    transactions.forEach(trans => {
+      initialRates[trans.id] = trans.rate || 0;
+    });
+    setItemRates(initialRates);
+  }, [transactions]);
 
   // Check if challan is already saved for these transactions
   useEffect(() => {
@@ -89,7 +105,7 @@ export const PrintChallan = ({ transactions = [], products = [], warehouse, onCl
     fetchWarehouses();
   }, [warehouse]);
 
-  // Auto-fill transport details from first transaction if available
+  // Auto-fill transport details and customer from first transaction if available
   useEffect(() => {
     if (transactions.length > 0 && transactions[0]) {
       const firstTrans = transactions[0];
@@ -98,16 +114,32 @@ export const PrintChallan = ({ transactions = [], products = [], warehouse, onCl
         driverName: firstTrans.driver_name || '',
         driverPhone: firstTrans.driver_contact || ''
       });
+      // Auto-fill vendor name as customer name
+      if (!toDetails.name && firstTrans.vendor_name) {
+        setToDetails(prev => ({
+          ...prev,
+          name: firstTrans.vendor_name
+        }));
+      }
     }
   }, [transactions]);
 
   const handlePrint = () => {
+    if (hasMultipleVendors) {
+      toast.error("Cannot print challan for transactions from different vendors. Please select transactions from the same vendor.");
+      return;
+    }
     window.print();
   };
 
   const handleSaveChallan = async () => {
     if (isSaved) {
       toast.info(`Challan already saved as ${savedChallanNumber}`);
+      return;
+    }
+
+    if (hasMultipleVendors) {
+      toast.error("Cannot save challan for transactions from different vendors.");
       return;
     }
 
@@ -118,14 +150,19 @@ export const PrintChallan = ({ transactions = [], products = [], warehouse, onCl
 
     setSaving(true);
     try {
-      // Build items list with product details
+      // Build items list with product details and rates
       const items = limitedTransactions.map(trans => {
         const product = getProductForTransaction(trans);
+        const rate = itemRates[trans.id] || 0;
         return {
           product_id: trans.product_id,
           product_name: trans.product_name,
           category: product.category || '',
           quantity: trans.quantity,
+          rate: rate,
+          amount: trans.quantity * rate,
+          unit: 'kg',
+          sku: product.sku || '',
           transaction_id: trans.id
         };
       });
@@ -143,7 +180,9 @@ export const PrintChallan = ({ transactions = [], products = [], warehouse, onCl
         items: items,
         transaction_ids: transactions.map(t => t.id),
         page_size: pageSize,
-        notes: ''
+        notes: remarks,
+        total_quantity: totalQuantity,
+        total_amount: totalAmount
       };
 
       const response = await axios.post(`${API}/api/challans/save`, challanData, { withCredentials: true });
@@ -169,8 +208,9 @@ export const PrintChallan = ({ transactions = [], products = [], warehouse, onCl
     year: 'numeric'
   });
 
-  // Calculate total quantity
+  // Calculate totals
   const totalQuantity = transactions.reduce((sum, t) => sum + (t.quantity || 0), 0);
+  const totalAmount = transactions.reduce((sum, t) => sum + ((t.quantity || 0) * (itemRates[t.id] || 0)), 0);
 
   // Get product details for each transaction
   const getProductForTransaction = (trans) => {
@@ -199,6 +239,14 @@ export const PrintChallan = ({ transactions = [], products = [], warehouse, onCl
         margin: 8mm;
       }
     `;
+  };
+
+  // Update rate for specific item
+  const updateItemRate = (transId, rate) => {
+    setItemRates(prev => ({
+      ...prev,
+      [transId]: parseFloat(rate) || 0
+    }));
   };
 
   return (
@@ -277,7 +325,7 @@ export const PrintChallan = ({ transactions = [], products = [], warehouse, onCl
         }
         @media screen {
           .challan-content {
-            max-width: 800px;
+            max-width: 900px;
             margin: 0 auto;
           }
           .pos-header {
@@ -288,6 +336,17 @@ export const PrintChallan = ({ transactions = [], products = [], warehouse, onCl
 
       {/* Input Form - Only shown on screen */}
       <div className="no-print mb-6 space-y-4">
+        {/* Multiple Vendors Warning */}
+        {hasMultipleVendors && (
+          <div className="p-3 bg-red-50 border border-red-200 rounded-lg flex items-center gap-2">
+            <AlertCircle className="w-5 h-5 text-red-600" />
+            <span className="text-red-800 font-medium">
+              Warning: Selected transactions belong to different vendors ({uniqueVendors.join(', ')}). 
+              Challan can only be generated for same vendor transactions.
+            </span>
+          </div>
+        )}
+
         {/* Saved Status Banner */}
         {isSaved && (
           <div className="p-3 bg-green-50 border border-green-200 rounded-lg flex items-center gap-2">
@@ -297,6 +356,15 @@ export const PrintChallan = ({ transactions = [], products = [], warehouse, onCl
             </span>
           </div>
         )}
+
+        {/* Selected Items Summary */}
+        <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg">
+          <p className="text-blue-800 font-medium">
+            <FileText className="w-4 h-4 inline mr-2" />
+            {transactions.length} product(s) selected | Total Qty: {totalQuantity.toFixed(2)} kg
+            {totalAmount > 0 && ` | Total Amount: ₹${totalAmount.toFixed(2)}`}
+          </p>
+        </div>
 
         {/* Page Size Selection */}
         <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
@@ -378,11 +446,11 @@ export const PrintChallan = ({ transactions = [], products = [], warehouse, onCl
         <div className="p-4 bg-amber-50 border border-amber-200 rounded-lg">
           <h4 className="font-bold text-amber-800 mb-4 flex items-center gap-2">
             <Truck className="w-5 h-5" />
-            TO (Receiver Details) - Fill Manually
+            TO (Receiver Details)
           </h4>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <Label>Party/Company Name *</Label>
+              <Label>Customer/Party Name *</Label>
               <Input
                 value={toDetails.name}
                 onChange={(e) => setToDetails({...toDetails, name: e.target.value})}
@@ -457,12 +525,52 @@ export const PrintChallan = ({ transactions = [], products = [], warehouse, onCl
           </div>
         </div>
 
+        {/* Item Rates Section */}
+        <div className="p-4 bg-purple-50 border border-purple-200 rounded-lg">
+          <h4 className="font-bold text-purple-800 mb-4">Item Rates (Optional - for Amount calculation)</h4>
+          <div className="space-y-2 max-h-48 overflow-y-auto">
+            {limitedTransactions.map((trans, index) => (
+              <div key={trans.id} className="flex items-center gap-4 p-2 bg-white rounded border">
+                <span className="text-sm font-medium flex-1">{index + 1}. {trans.product_name}</span>
+                <span className="text-sm text-stone-500">{trans.quantity.toFixed(2)} kg</span>
+                <div className="flex items-center gap-2">
+                  <Label className="text-xs">₹/kg</Label>
+                  <Input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={itemRates[trans.id] || ''}
+                    onChange={(e) => updateItemRate(trans.id, e.target.value)}
+                    placeholder="0.00"
+                    className="w-24 h-8 text-sm"
+                    data-testid={`rate-input-${trans.id}`}
+                  />
+                </div>
+                <span className="text-sm font-medium text-purple-700 w-24 text-right">
+                  ₹{((trans.quantity || 0) * (itemRates[trans.id] || 0)).toFixed(2)}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Remarks */}
+        <div className="p-4 bg-stone-50 border border-stone-200 rounded-lg">
+          <Label>Remarks / Notes</Label>
+          <Input
+            value={remarks}
+            onChange={(e) => setRemarks(e.target.value)}
+            placeholder="Any additional notes for the challan"
+            data-testid="challan-remarks-input"
+          />
+        </div>
+
         {/* Action Buttons */}
         <div className="flex gap-3 flex-wrap">
           <Button 
             onClick={handlePrint}
             className="bg-lime-700 text-white hover:bg-lime-800 flex items-center gap-2"
-            disabled={!selectedFromWarehouse}
+            disabled={!selectedFromWarehouse || hasMultipleVendors}
             data-testid="print-challan-btn"
           >
             <FileText className="w-4 h-4" />
@@ -473,7 +581,7 @@ export const PrintChallan = ({ transactions = [], products = [], warehouse, onCl
             onClick={handleSaveChallan}
             variant={isSaved ? "outline" : "default"}
             className={isSaved ? "border-green-500 text-green-700" : "bg-blue-600 hover:bg-blue-700 text-white"}
-            disabled={saving || !toDetails.name.trim()}
+            disabled={saving || !toDetails.name.trim() || hasMultipleVendors}
             data-testid="save-challan-btn"
           >
             {isSaved ? (
@@ -537,7 +645,7 @@ export const PrintChallan = ({ transactions = [], products = [], warehouse, onCl
               </p>
             </div>
             <div className="text-right">
-              <img src="/logo.jpeg" alt="SPS Groups" className="h-20 mb-2 ml-auto" style={{ objectFit: 'contain' }} />
+              <img src="/logo.jpeg" alt="SPS Groups" className="h-20 mb-2 ml-auto" style={{ objectFit: 'contain' }} onError={(e) => e.target.style.display = 'none'} />
               <p className="text-lg font-bold" style={{ color: '#4d7c0f' }}>SPS GROUPS</p>
             </div>
           </div>
@@ -567,7 +675,7 @@ export const PrintChallan = ({ transactions = [], products = [], warehouse, onCl
         {/* Challan Title */}
         <div className="text-center mb-6 py-4 bg-amber-50 rounded-lg border-2 border-amber-300">
           <h2 className="text-3xl font-bold text-amber-800 tracking-wide">DELIVERY CHALLAN</h2>
-          <p className="text-sm text-amber-600 mt-1">(For Goods Dispatch)</p>
+          <p className="text-sm text-amber-600 mt-1">(For Goods Dispatch - {transactions.length} Item{transactions.length > 1 ? 's' : ''})</p>
         </div>
 
         {/* Challan Details Row */}
@@ -648,56 +756,78 @@ export const PrintChallan = ({ transactions = [], products = [], warehouse, onCl
           </div>
         </div>
 
-        {/* Item Details Table */}
+        {/* Item Details Table - Enhanced with Rate and Amount */}
         <div className="mb-6">
           <h3 className="font-bold text-stone-700 mb-3">ITEM DETAILS</h3>
-          <table className="w-full border-collapse" style={{ fontSize: '12px' }}>
+          <table className="w-full border-collapse" style={{ fontSize: '11px' }}>
             <thead>
               <tr style={{ backgroundColor: '#4d7c0f', color: 'white' }}>
-                <th className="text-left p-3 border border-stone-400" style={{ width: '50px' }}>S.No</th>
-                <th className="text-left p-3 border border-stone-400">Product Name</th>
-                <th className="text-left p-3 border border-stone-400">Category</th>
-                <th className="text-center p-3 border border-stone-400">Quantity (kg)</th>
-                <th className="text-left p-3 border border-stone-400">Remarks</th>
+                <th className="text-left p-2 border border-stone-400" style={{ width: '40px' }}>Sr.</th>
+                <th className="text-left p-2 border border-stone-400">Product Name</th>
+                <th className="text-left p-2 border border-stone-400" style={{ width: '80px' }}>SKU</th>
+                <th className="text-center p-2 border border-stone-400" style={{ width: '70px' }}>Qty</th>
+                <th className="text-center p-2 border border-stone-400" style={{ width: '50px' }}>Unit</th>
+                <th className="text-right p-2 border border-stone-400" style={{ width: '80px' }}>Rate (₹)</th>
+                <th className="text-right p-2 border border-stone-400" style={{ width: '90px' }}>Amount (₹)</th>
               </tr>
             </thead>
             <tbody>
               {limitedTransactions.map((trans, index) => {
                 const product = getProductForTransaction(trans);
+                const rate = itemRates[trans.id] || 0;
+                const amount = (trans.quantity || 0) * rate;
                 return (
                   <tr key={trans.id || index}>
-                    <td className="p-3 border border-stone-300 text-center">{index + 1}</td>
-                    <td className="p-3 border border-stone-300 font-semibold">{trans.product_name || '—'}</td>
-                    <td className="p-3 border border-stone-300">{product.category || '—'}</td>
-                    <td className="p-3 border border-stone-300 text-center font-bold">{trans.quantity?.toFixed(2) || '—'}</td>
-                    <td className="p-3 border border-stone-300">Dispatched</td>
+                    <td className="p-2 border border-stone-300 text-center">{index + 1}</td>
+                    <td className="p-2 border border-stone-300 font-semibold">
+                      {trans.product_name || '—'}
+                      {product.category && <span className="text-xs text-stone-500 block">{product.category}</span>}
+                    </td>
+                    <td className="p-2 border border-stone-300 text-stone-500">{product.sku || '—'}</td>
+                    <td className="p-2 border border-stone-300 text-center font-bold">{trans.quantity?.toFixed(2) || '—'}</td>
+                    <td className="p-2 border border-stone-300 text-center">kg</td>
+                    <td className="p-2 border border-stone-300 text-right">{rate > 0 ? rate.toFixed(2) : '—'}</td>
+                    <td className="p-2 border border-stone-300 text-right font-medium">{amount > 0 ? amount.toFixed(2) : '—'}</td>
                   </tr>
                 );
               })}
               {/* Add empty rows if less than 3 items (only for A4/A3) */}
               {pageSize !== 'POS' && limitedTransactions.length < 3 && Array.from({ length: 3 - limitedTransactions.length }).map((_, i) => (
                 <tr key={`empty-${i}`}>
-                  <td className="p-3 border border-stone-300 text-center">{limitedTransactions.length + i + 1}</td>
-                  <td className="p-3 border border-stone-300"></td>
-                  <td className="p-3 border border-stone-300"></td>
-                  <td className="p-3 border border-stone-300"></td>
-                  <td className="p-3 border border-stone-300"></td>
+                  <td className="p-2 border border-stone-300 text-center">{limitedTransactions.length + i + 1}</td>
+                  <td className="p-2 border border-stone-300"></td>
+                  <td className="p-2 border border-stone-300"></td>
+                  <td className="p-2 border border-stone-300"></td>
+                  <td className="p-2 border border-stone-300"></td>
+                  <td className="p-2 border border-stone-300"></td>
+                  <td className="p-2 border border-stone-300"></td>
                 </tr>
               ))}
             </tbody>
             <tfoot>
               <tr style={{ backgroundColor: '#fef3c7' }}>
-                <td colSpan={3} className="p-3 border border-stone-400 text-right font-bold">
-                  TOTAL QUANTITY:
+                <td colSpan={3} className="p-2 border border-stone-400 text-right font-bold">
+                  TOTAL:
                 </td>
-                <td className="p-3 border border-stone-400 text-center font-bold text-lg">
-                  {limitedTransactions.reduce((sum, t) => sum + (t.quantity || 0), 0).toFixed(2)} kg
+                <td className="p-2 border border-stone-400 text-center font-bold text-lg">
+                  {totalQuantity.toFixed(2)}
                 </td>
-                <td className="p-3 border border-stone-400"></td>
+                <td className="p-2 border border-stone-400 text-center font-bold">kg</td>
+                <td className="p-2 border border-stone-400"></td>
+                <td className="p-2 border border-stone-400 text-right font-bold text-lg">
+                  {totalAmount > 0 ? `₹${totalAmount.toFixed(2)}` : '—'}
+                </td>
               </tr>
             </tfoot>
           </table>
         </div>
+
+        {/* Remarks */}
+        {remarks && (
+          <div className="mb-4 p-3 bg-stone-50 rounded border border-stone-200">
+            <p className="text-sm"><strong>Remarks:</strong> {remarks}</p>
+          </div>
+        )}
 
         {/* Terms & Conditions */}
         <div className="mb-6 p-3 bg-stone-50 rounded border border-stone-200 text-xs text-stone-600 terms-section">

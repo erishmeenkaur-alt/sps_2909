@@ -1,11 +1,11 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import "@/App.css";
 import axios from "axios";
 import { 
   Wheat, Plus, Trash2, Edit2, Download, LayoutDashboard, Package, 
   FileText, TrendingUp, TrendingDown, AlertTriangle, CheckCircle2,
-  Users, Archive, ArrowUpCircle, ArrowDownCircle, Calendar, LogOut, Settings, UserCircle, Building2, Printer, Truck, Factory, FolderTree, Phone, User, Globe, ClipboardList, Database
+  Users, Archive, ArrowUpCircle, ArrowDownCircle, Calendar, LogOut, Settings, UserCircle, Building2, Printer, Truck, Factory, FolderTree, Phone, User, Globe, ClipboardList, Database, Search, ArrowUp, ArrowDown, ArrowUpDown, X, BarChart3, Receipt
 } from "lucide-react";
 import UserManagement from "./UserManagement";
 import BackupSettings from "./BackupSettings";
@@ -15,6 +15,8 @@ import PrintChallan from "./PrintChallan";
 import SavedChallans from "./SavedChallans";
 import AuditLogs from "./AuditLogs";
 import LocalBackupRestore from "./LocalBackupRestore";
+import InventoryReports from "./InventoryReports";
+import InventoryStatements from "./InventoryStatements";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -55,6 +57,91 @@ import { useLanguage } from "../LanguageContext";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
+
+// Universal Search Input Component
+const SearchInput = ({ value, onChange, placeholder = "Search...", className = "" }) => (
+  <div className={`relative ${className}`}>
+    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-stone-400" />
+    <Input
+      type="text"
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      placeholder={placeholder}
+      className="pl-10 pr-8"
+      data-testid="search-input"
+    />
+    {value && (
+      <button
+        onClick={() => onChange('')}
+        className="absolute right-3 top-1/2 transform -translate-y-1/2 text-stone-400 hover:text-stone-600"
+      >
+        <X className="w-4 h-4" />
+      </button>
+    )}
+  </div>
+);
+
+// Sortable Header Component
+const SortableHeader = ({ column, label, sortConfig, onSort, className = "" }) => {
+  const isSorted = sortConfig?.key === column;
+  const direction = sortConfig?.direction;
+
+  const handleClick = () => {
+    let newDirection = 'asc';
+    if (isSorted) {
+      if (direction === 'asc') newDirection = 'desc';
+      else if (direction === 'desc') newDirection = null;
+    }
+    onSort(newDirection ? { key: column, direction: newDirection } : null);
+  };
+
+  return (
+    <TableHead 
+      className={`cursor-pointer hover:bg-stone-50 select-none ${className}`}
+      onClick={handleClick}
+    >
+      <div className="flex items-center gap-1">
+        <span>{label}</span>
+        {isSorted ? (
+          direction === 'asc' ? <ArrowUp className="w-4 h-4 text-lime-600" /> : <ArrowDown className="w-4 h-4 text-lime-600" />
+        ) : (
+          <ArrowUpDown className="w-4 h-4 text-stone-300" />
+        )}
+      </div>
+    </TableHead>
+  );
+};
+
+// Utility functions for sorting and filtering
+const sortData = (data, sortConfig) => {
+  if (!sortConfig || !sortConfig.key) return data;
+  return [...data].sort((a, b) => {
+    let aVal = a[sortConfig.key];
+    let bVal = b[sortConfig.key];
+    if (aVal == null) return sortConfig.direction === 'asc' ? 1 : -1;
+    if (bVal == null) return sortConfig.direction === 'asc' ? -1 : 1;
+    if (sortConfig.key.includes('date') || sortConfig.key.includes('Date')) {
+      aVal = new Date(aVal).getTime();
+      bVal = new Date(bVal).getTime();
+    }
+    if (typeof aVal === 'string') aVal = aVal.toLowerCase();
+    if (typeof bVal === 'string') bVal = bVal.toLowerCase();
+    if (aVal < bVal) return sortConfig.direction === 'asc' ? -1 : 1;
+    if (aVal > bVal) return sortConfig.direction === 'asc' ? 1 : -1;
+    return 0;
+  });
+};
+
+const filterData = (data, searchTerm, searchFields) => {
+  if (!searchTerm?.trim()) return data;
+  const term = searchTerm.toLowerCase().trim();
+  return data.filter(item => 
+    searchFields.some(field => {
+      const value = item[field];
+      return value != null && String(value).toLowerCase().includes(term);
+    })
+  );
+};
 
 function Dashboard() {
   const navigate = useNavigate();
@@ -134,6 +221,53 @@ function Dashboard() {
     end_date: "",
     sort_by: "date"
   });
+
+  // Universal Search States
+  const [productSearch, setProductSearch] = useState('');
+  const [vendorSearch, setVendorSearch] = useState('');
+  const [transactionSearch, setTransactionSearch] = useState('');
+  const [inventorySearch, setInventorySearch] = useState('');
+  const [manufacturingSearch, setManufacturingSearch] = useState('');
+  const [categorySearch, setCategorySearch] = useState('');
+
+  // Universal Sort States
+  const [productSort, setProductSort] = useState(null);
+  const [vendorSort, setVendorSort] = useState(null);
+  const [transactionSort, setTransactionSort] = useState({ key: 'transaction_date', direction: 'desc' });
+  const [inventorySort, setInventorySort] = useState(null);
+  const [manufacturingSort, setManufacturingSort] = useState({ key: 'batch_date', direction: 'desc' });
+  const [categorySort, setCategorySort] = useState(null);
+
+  // Filtered and Sorted Data using useMemo for performance
+  const filteredProducts = useMemo(() => {
+    let data = filterData(products, productSearch, ['product_name', 'category']);
+    return sortData(data, productSort);
+  }, [products, productSearch, productSort]);
+
+  const filteredVendors = useMemo(() => {
+    let data = filterData(vendors, vendorSearch, ['vendor_name', 'contact']);
+    return sortData(data, vendorSort);
+  }, [vendors, vendorSearch, vendorSort]);
+
+  const filteredTransactions = useMemo(() => {
+    let data = filterData(transactions, transactionSearch, ['product_name', 'vendor_name', 'notes', 'driver_name', 'vehicle_number']);
+    return sortData(data, transactionSort);
+  }, [transactions, transactionSearch, transactionSort]);
+
+  const filteredInventory = useMemo(() => {
+    let data = filterData(inventory, inventorySearch, ['product_name', 'category', 'vendor']);
+    return sortData(data, inventorySort);
+  }, [inventory, inventorySearch, inventorySort]);
+
+  const filteredManufacturing = useMemo(() => {
+    let data = filterData(manufacturingBatches, manufacturingSearch, ['batch_number', 'output_product_name']);
+    return sortData(data, manufacturingSort);
+  }, [manufacturingBatches, manufacturingSearch, manufacturingSort]);
+
+  const filteredCategories = useMemo(() => {
+    let data = filterData(categories, categorySearch, ['name', 'description']);
+    return sortData(data, categorySort);
+  }, [categories, categorySearch, categorySort]);
 
   // Fetch current user
   useEffect(() => {
@@ -772,58 +906,66 @@ function Dashboard() {
 
               {/* Products Master */}
               <TabsContent value="products" className="space-y-4 mt-6">
-                <div className="flex justify-between items-center">
+                <div className="flex justify-between items-center gap-4">
                   <h3 className="text-lg font-outfit font-semibold text-stone-900">Products Master List</h3>
-                  {hasPermission('manager') && (
-                    <Sheet open={isProductSheetOpen} onOpenChange={setIsProductSheetOpen}>
-                      <SheetTrigger asChild>
-                        <Button
-                          data-testid="add-product-master-btn"
-                          onClick={() => {
-                            setEditingProduct(null);
-                            setProductForm({ product_name: "", category: "" });
-                          }}
-                          className="bg-lime-700 text-white hover:bg-lime-800"
-                        >
-                          <Plus className="w-4 h-4 mr-2" />Add Product
-                        </Button>
-                      </SheetTrigger>
-                    <SheetContent className="overflow-y-auto">
-                      <SheetHeader>
-                        <SheetTitle>{editingProduct ? "Edit Product" : "Add New Product"}</SheetTitle>
-                      </SheetHeader>
-                      <form onSubmit={handleProductSubmit} className="space-y-6 mt-6">
-                        <div className="space-y-2">
-                          <Label htmlFor="product_name">{t('masterData.productName')} *</Label>
-                          <Input
-                            id="product_name"
-                            value={productForm.product_name}
-                            onChange={(e) => setProductForm({ ...productForm, product_name: e.target.value })}
-                            required
-                          />
-                        </div>
-                        <div className="space-y-2">
-                          <Label htmlFor="category">{t('masterData.category')} *</Label>
-                          <Select value={productForm.category} onValueChange={(value) => setProductForm({ ...productForm, category: value })}>
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select category" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {categories.map((cat) => (
-                                <SelectItem key={cat.id} value={cat.name}>{cat.name}</SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        </div>
-                        <SheetFooter>
-                          <Button type="submit" className="bg-lime-700 text-white hover:bg-lime-800">
-                            {editingProduct ? t('common.update') : t('common.add')} Product
+                  <div className="flex items-center gap-3">
+                    <SearchInput
+                      value={productSearch}
+                      onChange={setProductSearch}
+                      placeholder="Search products..."
+                      className="w-64"
+                    />
+                    {hasPermission('manager') && (
+                      <Sheet open={isProductSheetOpen} onOpenChange={setIsProductSheetOpen}>
+                        <SheetTrigger asChild>
+                          <Button
+                            data-testid="add-product-master-btn"
+                            onClick={() => {
+                              setEditingProduct(null);
+                              setProductForm({ product_name: "", category: "" });
+                            }}
+                            className="bg-lime-700 text-white hover:bg-lime-800"
+                          >
+                            <Plus className="w-4 h-4 mr-2" />Add Product
                           </Button>
-                        </SheetFooter>
-                      </form>
-                    </SheetContent>
-                  </Sheet>
-                  )}
+                        </SheetTrigger>
+                      <SheetContent className="overflow-y-auto">
+                        <SheetHeader>
+                          <SheetTitle>{editingProduct ? "Edit Product" : "Add New Product"}</SheetTitle>
+                        </SheetHeader>
+                        <form onSubmit={handleProductSubmit} className="space-y-6 mt-6">
+                          <div className="space-y-2">
+                            <Label htmlFor="product_name">{t('masterData.productName')} *</Label>
+                            <Input
+                              id="product_name"
+                              value={productForm.product_name}
+                              onChange={(e) => setProductForm({ ...productForm, product_name: e.target.value })}
+                              required
+                            />
+                          </div>
+                          <div className="space-y-2">
+                            <Label htmlFor="category">{t('masterData.category')} *</Label>
+                            <Select value={productForm.category} onValueChange={(value) => setProductForm({ ...productForm, category: value })}>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select category" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {categories.map((cat) => (
+                                  <SelectItem key={cat.id} value={cat.name}>{cat.name}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </div>
+                          <SheetFooter>
+                            <Button type="submit" className="bg-lime-700 text-white hover:bg-lime-800">
+                              {editingProduct ? t('common.update') : t('common.add')} Product
+                            </Button>
+                          </SheetFooter>
+                        </form>
+                      </SheetContent>
+                    </Sheet>
+                    )}
+                  </div>
                 </div>
 
                 <Card>
@@ -831,20 +973,20 @@ function Dashboard() {
                     <Table>
                       <TableHeader>
                         <TableRow>
-                          <TableHead>Product Name</TableHead>
-                          <TableHead>Category</TableHead>
+                          <SortableHeader column="product_name" label="Product Name" sortConfig={productSort} onSort={setProductSort} />
+                          <SortableHeader column="category" label="Category" sortConfig={productSort} onSort={setProductSort} />
                           <TableHead className="text-right">Actions</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
-                        {products.length === 0 ? (
+                        {filteredProducts.length === 0 ? (
                           <TableRow>
                             <TableCell colSpan={3} className="text-center py-8 text-stone-500">
-                              No products found. Add your first product to get started.
+                              {productSearch ? `No products found matching "${productSearch}"` : "No products found. Add your first product to get started."}
                             </TableCell>
                           </TableRow>
                         ) : (
-                          products.map((product) => (
+                          filteredProducts.map((product) => (
                             <TableRow key={product.id}>
                               <TableCell className="font-medium">{product.product_name}</TableCell>
                               <TableCell>
@@ -883,58 +1025,69 @@ function Dashboard() {
                     </Table>
                   </CardContent>
                 </Card>
+                {filteredProducts.length > 0 && (
+                  <p className="text-sm text-stone-500">Showing {filteredProducts.length} of {products.length} products</p>
+                )}
               </TabsContent>
 
               {/* Vendors Master */}
               <TabsContent value="vendors" className="space-y-4 mt-6">
-                <div className="flex justify-between items-center">
+                <div className="flex justify-between items-center gap-4">
                   <h3 className="text-lg font-outfit font-semibold text-stone-900">Vendors Master List</h3>
-                  {hasPermission('manager') && (
-                    <Sheet open={isVendorSheetOpen} onOpenChange={setIsVendorSheetOpen}>
-                      <SheetTrigger asChild>
-                        <Button
-                          data-testid="add-vendor-master-btn"
-                          onClick={() => {
-                            setEditingVendor(null);
-                            setVendorForm({ vendor_name: "", contact: "" });
-                          }}
-                          className="bg-lime-700 text-white hover:bg-lime-800"
-                        >
-                          <Plus className="w-4 h-4 mr-2" />Add Vendor
-                        </Button>
-                      </SheetTrigger>
-                    <SheetContent className="overflow-y-auto">
-                      <SheetHeader>
-                        <SheetTitle>{editingVendor ? "Edit Vendor" : "Add New Vendor"}</SheetTitle>
-                      </SheetHeader>
-                      <form onSubmit={handleVendorSubmit} className="space-y-6 mt-6">
-                        <div className="space-y-2">
-                          <Label htmlFor="vendor_name">Vendor Name *</Label>
-                          <Input
-                            id="vendor_name"
-                            value={vendorForm.vendor_name}
-                            onChange={(e) => setVendorForm({ ...vendorForm, vendor_name: e.target.value })}
-                            required
-                          />
-                        </div>
-                        <div className="space-y-2">
-                          <Label htmlFor="contact">Contact</Label>
-                          <Input
-                            id="contact"
-                            value={vendorForm.contact}
-                            onChange={(e) => setVendorForm({ ...vendorForm, contact: e.target.value })}
-                            placeholder="Phone or email"
-                          />
-                        </div>
-                        <SheetFooter>
-                          <Button type="submit" className="bg-lime-700 text-white hover:bg-lime-800">
-                            {editingVendor ? "Update" : "Add"} Vendor
+                  <div className="flex items-center gap-3">
+                    <SearchInput
+                      value={vendorSearch}
+                      onChange={setVendorSearch}
+                      placeholder="Search vendors..."
+                      className="w-64"
+                    />
+                    {hasPermission('manager') && (
+                      <Sheet open={isVendorSheetOpen} onOpenChange={setIsVendorSheetOpen}>
+                        <SheetTrigger asChild>
+                          <Button
+                            data-testid="add-vendor-master-btn"
+                            onClick={() => {
+                              setEditingVendor(null);
+                              setVendorForm({ vendor_name: "", contact: "" });
+                            }}
+                            className="bg-lime-700 text-white hover:bg-lime-800"
+                          >
+                            <Plus className="w-4 h-4 mr-2" />Add Vendor
                           </Button>
-                        </SheetFooter>
-                      </form>
-                    </SheetContent>
-                  </Sheet>
-                  )}
+                        </SheetTrigger>
+                      <SheetContent className="overflow-y-auto">
+                        <SheetHeader>
+                          <SheetTitle>{editingVendor ? "Edit Vendor" : "Add New Vendor"}</SheetTitle>
+                        </SheetHeader>
+                        <form onSubmit={handleVendorSubmit} className="space-y-6 mt-6">
+                          <div className="space-y-2">
+                            <Label htmlFor="vendor_name">Vendor Name *</Label>
+                            <Input
+                              id="vendor_name"
+                              value={vendorForm.vendor_name}
+                              onChange={(e) => setVendorForm({ ...vendorForm, vendor_name: e.target.value })}
+                              required
+                            />
+                          </div>
+                          <div className="space-y-2">
+                            <Label htmlFor="contact">Contact</Label>
+                            <Input
+                              id="contact"
+                              value={vendorForm.contact}
+                              onChange={(e) => setVendorForm({ ...vendorForm, contact: e.target.value })}
+                              placeholder="Phone or email"
+                            />
+                          </div>
+                          <SheetFooter>
+                            <Button type="submit" className="bg-lime-700 text-white hover:bg-lime-800">
+                              {editingVendor ? "Update" : "Add"} Vendor
+                            </Button>
+                          </SheetFooter>
+                        </form>
+                      </SheetContent>
+                    </Sheet>
+                    )}
+                  </div>
                 </div>
 
                 <Card>
@@ -942,20 +1095,20 @@ function Dashboard() {
                     <Table>
                       <TableHeader>
                         <TableRow>
-                          <TableHead>Vendor Name</TableHead>
-                          <TableHead>Contact</TableHead>
+                          <SortableHeader column="vendor_name" label="Vendor Name" sortConfig={vendorSort} onSort={setVendorSort} />
+                          <SortableHeader column="contact" label="Contact" sortConfig={vendorSort} onSort={setVendorSort} />
                           <TableHead className="text-right">Actions</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
-                        {vendors.length === 0 ? (
+                        {filteredVendors.length === 0 ? (
                           <TableRow>
                             <TableCell colSpan={3} className="text-center py-8 text-stone-500">
-                              No vendors found. Add your first vendor to get started.
+                              {vendorSearch ? `No vendors found matching "${vendorSearch}"` : "No vendors found. Add your first vendor to get started."}
                             </TableCell>
                           </TableRow>
                         ) : (
-                          vendors.map((vendor) => (
+                          filteredVendors.map((vendor) => (
                             <TableRow key={vendor.id}>
                               <TableCell className="font-medium">{vendor.vendor_name}</TableCell>
                               <TableCell>{vendor.contact || "N/A"}</TableCell>
@@ -990,6 +1143,9 @@ function Dashboard() {
                     </Table>
                   </CardContent>
                 </Card>
+                {filteredVendors.length > 0 && (
+                  <p className="text-sm text-stone-500">Showing {filteredVendors.length} of {vendors.length} vendors</p>
+                )}
               </TabsContent>
 
               {/* Categories Master (Admin Only) */}
@@ -1128,60 +1284,62 @@ function Dashboard() {
 
           {/* Transactions Tab */}
           <TabsContent value="transactions" className="space-y-6">
-            <div className="flex justify-between items-center">
-              <div>
-                <h3 className="text-lg font-outfit font-semibold text-stone-900">Stock Transactions</h3>
-                <p className="text-sm text-stone-500">Record stock in and out movements</p>
-              </div>
-              <div className="flex gap-3">
-                {/* View Saved Challans Button */}
-                <Button
-                  variant="outline"
-                  onClick={() => setShowSavedChallansModal(true)}
-                  className="border-blue-500 text-blue-700 hover:bg-blue-50"
-                  data-testid="view-saved-challans-btn"
-                >
-                  <FileText className="w-4 h-4 mr-2" />
-                  View Saved Challans
-                </Button>
-                
-                {selectedTransactionIds.length > 0 && (
+            <div className="flex flex-col gap-4">
+              <div className="flex justify-between items-center">
+                <div>
+                  <h3 className="text-lg font-outfit font-semibold text-stone-900">Stock Transactions</h3>
+                  <p className="text-sm text-stone-500">Record stock in and out movements</p>
+                </div>
+                <div className="flex gap-3">
+                  {/* View Saved Challans Button */}
                   <Button
-                    onClick={() => {
-                      const selectedTrans = transactions.filter(t => 
-                        selectedTransactionIds.includes(t.id) && t.transaction_type === 'out'
-                      );
-                      if (selectedTrans.length > 0) {
-                        setSelectedChallanTransactions(selectedTrans);
-                        setShowChallanModal(true);
-                      }
-                    }}
-                    className="bg-amber-600 text-white hover:bg-amber-700"
+                    variant="outline"
+                    onClick={() => setShowSavedChallansModal(true)}
+                    className="border-blue-500 text-blue-700 hover:bg-blue-50"
+                    data-testid="view-saved-challans-btn"
                   >
-                    <Truck className="w-4 h-4 mr-2" />
-                    Print Challan ({selectedTransactionIds.length})
+                    <FileText className="w-4 h-4 mr-2" />
+                    View Saved Challans
                   </Button>
-                )}
-                {hasPermission('manager') && (
-                  <Sheet open={isTransactionSheetOpen} onOpenChange={setIsTransactionSheetOpen}>
-                    <SheetTrigger asChild>
-                      <Button
-                        data-testid="add-transaction-btn"
-                        onClick={() => setTransactionForm({
-                          product_id: "",
-                          vendor_id: "",
-                          transaction_type: "in",
-                          quantity: 0,
-                          notes: "",
-                          driver_name: "",
-                          driver_contact: "",
-                          vehicle_number: ""
-                        })}
-                        className="bg-lime-700 text-white hover:bg-lime-800"
-                      >
-                        <Plus className="w-4 h-4 mr-2" />{t('transactions.recordTransaction')}
-                      </Button>
-                    </SheetTrigger>
+                  
+                  {selectedTransactionIds.length > 0 && (
+                    <Button
+                      onClick={() => {
+                        const selectedTrans = transactions.filter(t => 
+                          selectedTransactionIds.includes(t.id) && t.transaction_type === 'out'
+                        );
+                        if (selectedTrans.length > 0) {
+                          setSelectedChallanTransactions(selectedTrans);
+                          setShowChallanModal(true);
+                        }
+                      }}
+                      className="bg-amber-600 text-white hover:bg-amber-700"
+                      data-testid="print-multi-challan-btn"
+                    >
+                      <Truck className="w-4 h-4 mr-2" />
+                      Print Challan ({selectedTransactionIds.length})
+                    </Button>
+                  )}
+                  {hasPermission('manager') && (
+                    <Sheet open={isTransactionSheetOpen} onOpenChange={setIsTransactionSheetOpen}>
+                      <SheetTrigger asChild>
+                        <Button
+                          data-testid="add-transaction-btn"
+                          onClick={() => setTransactionForm({
+                            product_id: "",
+                            vendor_id: "",
+                            transaction_type: "in",
+                            quantity: 0,
+                            notes: "",
+                            driver_name: "",
+                            driver_contact: "",
+                            vehicle_number: ""
+                          })}
+                          className="bg-lime-700 text-white hover:bg-lime-800"
+                        >
+                          <Plus className="w-4 h-4 mr-2" />{t('transactions.recordTransaction')}
+                        </Button>
+                      </SheetTrigger>
                   <SheetContent className="overflow-y-auto">
                     <SheetHeader>
                       <SheetTitle>{t('transactions.recordTransaction')}</SheetTitle>
@@ -1309,6 +1467,20 @@ function Dashboard() {
                 )}
               </div>
             </div>
+              
+              {/* Search Bar for Transactions */}
+              <div className="flex items-center gap-4">
+                <SearchInput
+                  value={transactionSearch}
+                  onChange={setTransactionSearch}
+                  placeholder="Search by product, vendor, driver, vehicle..."
+                  className="w-96"
+                />
+                <span className="text-sm text-stone-500">
+                  {selectedTransactionIds.length > 0 && `${selectedTransactionIds.length} selected for challan`}
+                </span>
+              </div>
+            </div>
 
             <Card>
               <CardContent className="p-0">
@@ -1319,9 +1491,10 @@ function Dashboard() {
                         <input
                           type="checkbox"
                           className="rounded border-stone-300"
+                          data-testid="select-all-transactions"
                           onChange={(e) => {
                             if (e.target.checked) {
-                              const outTransIds = transactions
+                              const outTransIds = filteredTransactions
                                 .filter(t => t.transaction_type === 'out')
                                 .map(t => t.id);
                               setSelectedTransactionIds(outTransIds);
@@ -1330,29 +1503,29 @@ function Dashboard() {
                             }
                           }}
                           checked={
-                            transactions.filter(t => t.transaction_type === 'out').length > 0 &&
-                            selectedTransactionIds.length === transactions.filter(t => t.transaction_type === 'out').length
+                            filteredTransactions.filter(t => t.transaction_type === 'out').length > 0 &&
+                            selectedTransactionIds.length === filteredTransactions.filter(t => t.transaction_type === 'out').length
                           }
                         />
                       </TableHead>
-                      <TableHead>Date & Time</TableHead>
-                      <TableHead>Product</TableHead>
-                      <TableHead>Vendor</TableHead>
+                      <SortableHeader column="transaction_date" label="Date & Time" sortConfig={transactionSort} onSort={setTransactionSort} />
+                      <SortableHeader column="product_name" label="Product" sortConfig={transactionSort} onSort={setTransactionSort} />
+                      <SortableHeader column="vendor_name" label="Vendor" sortConfig={transactionSort} onSort={setTransactionSort} />
                       <TableHead>Type</TableHead>
-                      <TableHead className="text-right">Quantity (kg)</TableHead>
+                      <SortableHeader column="quantity" label="Quantity (kg)" sortConfig={transactionSort} onSort={setTransactionSort} className="text-right" />
                       <TableHead>Notes</TableHead>
                       <TableHead className="text-center">Action</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {transactions.length === 0 ? (
+                    {filteredTransactions.length === 0 ? (
                       <TableRow>
                         <TableCell colSpan={8} className="text-center py-8 text-stone-500">
-                          No transactions recorded yet.
+                          {transactionSearch ? `No transactions found matching "${transactionSearch}"` : "No transactions recorded yet."}
                         </TableCell>
                       </TableRow>
                     ) : (
-                      transactions.slice(0, 50).map((trans) => (
+                      filteredTransactions.slice(0, 100).map((trans) => (
                         <TableRow key={trans.id} className={selectedTransactionIds.includes(trans.id) ? 'bg-amber-50' : ''}>
                           <TableCell>
                             {trans.transaction_type === 'out' && (
@@ -1367,6 +1540,7 @@ function Dashboard() {
                                     setSelectedTransactionIds(selectedTransactionIds.filter(id => id !== trans.id));
                                   }
                                 }}
+                                data-testid={`transaction-checkbox-${trans.id}`}
                               />
                             )}
                           </TableCell>
@@ -1412,42 +1586,58 @@ function Dashboard() {
                 </Table>
               </CardContent>
             </Card>
+            {filteredTransactions.length > 0 && (
+              <p className="text-sm text-stone-500">
+                Showing {Math.min(100, filteredTransactions.length)} of {filteredTransactions.length} transactions
+                {transactionSearch && ` matching "${transactionSearch}"`}
+              </p>
+            )}
           </TabsContent>
 
           {/* Inventory Tab */}
           <TabsContent value="inventory" className="space-y-6">
-            <div className="flex justify-between items-center">
-              <div>
-                <h3 className="text-lg font-outfit font-semibold text-stone-900">Current Warehouse Inventory</h3>
-                <p className="text-sm text-stone-500">Latest available stock (Opening + In - Out)</p>
-              </div>
-              <div className="flex gap-3">
-                {hasPermission('manager') && (
+            <div className="flex flex-col gap-4">
+              <div className="flex justify-between items-center">
+                <div>
+                  <h3 className="text-lg font-outfit font-semibold text-stone-900">Current Warehouse Inventory</h3>
+                  <p className="text-sm text-stone-500">Latest available stock (Opening + In - Out)</p>
+                </div>
+                <div className="flex gap-3">
+                  {hasPermission('manager') && (
+                    <Button
+                      onClick={() => setShowOpeningStockModal(true)}
+                      variant="outline"
+                      className="border border-blue-300 bg-blue-50 hover:bg-blue-100 text-blue-700"
+                    >
+                      <Package className="w-4 h-4 mr-2" />Set Opening Stock
+                    </Button>
+                  )}
                   <Button
-                    onClick={() => setShowOpeningStockModal(true)}
+                    data-testid="print-stock-btn"
+                    onClick={() => setShowPrintModal(true)}
                     variant="outline"
-                    className="border border-blue-300 bg-blue-50 hover:bg-blue-100 text-blue-700"
+                    className="border border-stone-300 bg-white hover:bg-stone-50 text-stone-700"
                   >
-                    <Package className="w-4 h-4 mr-2" />Set Opening Stock
+                    <Printer className="w-4 h-4 mr-2" />Print Stock
                   </Button>
-                )}
-                <Button
-                  data-testid="print-stock-btn"
-                  onClick={() => setShowPrintModal(true)}
-                  variant="outline"
-                  className="border border-stone-300 bg-white hover:bg-stone-50 text-stone-700"
-                >
-                  <Printer className="w-4 h-4 mr-2" />Print Stock
-                </Button>
-                <Button
-                  data-testid="download-excel-btn"
-                  onClick={handleDownload}
-                  variant="outline"
-                  className="border border-stone-300 bg-white hover:bg-stone-50 text-stone-700"
-                >
-                  <Download className="w-4 h-4 mr-2" />Download Excel
-                </Button>
+                  <Button
+                    data-testid="download-excel-btn"
+                    onClick={handleDownload}
+                    variant="outline"
+                    className="border border-stone-300 bg-white hover:bg-stone-50 text-stone-700"
+                  >
+                    <Download className="w-4 h-4 mr-2" />Download Excel
+                  </Button>
+                </div>
               </div>
+              
+              {/* Search Bar for Inventory */}
+              <SearchInput
+                value={inventorySearch}
+                onChange={setInventorySearch}
+                placeholder="Search by product, category, vendor..."
+                className="w-96"
+              />
             </div>
 
             <Card>
@@ -1455,25 +1645,25 @@ function Dashboard() {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Product Name</TableHead>
-                      <TableHead>Category</TableHead>
-                      <TableHead>Latest Vendor</TableHead>
-                      <TableHead className="text-right">Opening (kg)</TableHead>
-                      <TableHead className="text-right">In Stock (kg)</TableHead>
-                      <TableHead className="text-right">Out Stock (kg)</TableHead>
-                      <TableHead className="text-right">Current Stock (kg)</TableHead>
+                      <SortableHeader column="product_name" label="Product Name" sortConfig={inventorySort} onSort={setInventorySort} />
+                      <SortableHeader column="category" label="Category" sortConfig={inventorySort} onSort={setInventorySort} />
+                      <SortableHeader column="vendor" label="Latest Vendor" sortConfig={inventorySort} onSort={setInventorySort} />
+                      <SortableHeader column="opening_stock" label="Opening (kg)" sortConfig={inventorySort} onSort={setInventorySort} className="text-right" />
+                      <SortableHeader column="in_stock" label="In Stock (kg)" sortConfig={inventorySort} onSort={setInventorySort} className="text-right" />
+                      <SortableHeader column="out_stock" label="Out Stock (kg)" sortConfig={inventorySort} onSort={setInventorySort} className="text-right" />
+                      <SortableHeader column="current_stock" label="Current Stock (kg)" sortConfig={inventorySort} onSort={setInventorySort} className="text-right" />
                       <TableHead>Status</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {inventory.length === 0 ? (
+                    {filteredInventory.length === 0 ? (
                       <TableRow>
                         <TableCell colSpan={8} className="text-center py-8 text-stone-500">
-                          No inventory data available.
+                          {inventorySearch ? `No inventory found matching "${inventorySearch}"` : "No inventory data available."}
                         </TableCell>
                       </TableRow>
                     ) : (
-                      inventory.map((item) => {
+                      filteredInventory.map((item) => {
                         let status = "Healthy";
                         let statusColor = "bg-lime-100 text-lime-800 border-lime-200";
                         
@@ -1511,186 +1701,223 @@ function Dashboard() {
                 </Table>
               </CardContent>
             </Card>
+            {filteredInventory.length > 0 && (
+              <p className="text-sm text-stone-500">Showing {filteredInventory.length} of {inventory.length} items</p>
+            )}
           </TabsContent>
 
-          {/* Reports Tab */}
+          {/* Reports Tab - Enhanced with Sub-tabs */}
           <TabsContent value="reports" className="space-y-6">
-            <div>
-              <h3 className="text-lg font-outfit font-semibold text-stone-900 mb-4">Transaction History Report</h3>
+            <Tabs defaultValue="inventory-reports" className="w-full">
+              <div className="flex justify-between items-center mb-4">
+                <div>
+                  <h3 className="text-lg font-outfit font-semibold text-stone-900">Reports & Statements</h3>
+                  <p className="text-sm text-stone-500">Comprehensive reporting and analytics</p>
+                </div>
+              </div>
               
-              {/* Filters */}
-              <Card className="mb-6">
-                <CardHeader>
-                  <div className="flex items-center justify-between">
-                    <CardTitle className="text-base">Filters</CardTitle>
-                    <Button
-                      onClick={() => {
-                        if (transactions.length === 0) {
-                          toast.error("No transactions to download");
-                          return;
-                        }
-                        const dateStr = new Date().toISOString().split('T')[0];
-                        const excelData = transactions.map((trans) => ({
-                          "Date & Time": new Date(trans.transaction_date).toLocaleString(),
-                          "Product": trans.product_name,
-                          "Vendor": trans.vendor_name,
-                          "Type": trans.transaction_type.toUpperCase(),
-                          "Quantity (kg)": trans.quantity,
-                          "Notes": trans.notes || "-"
-                        }));
-                        const ws = XLSX.utils.json_to_sheet(excelData);
-                        const wb = XLSX.utils.book_new();
-                        XLSX.utils.book_append_sheet(wb, ws, "Transactions");
-                        XLSX.writeFile(wb, `transactions_${dateStr}.xlsx`);
-                        toast.success("Report downloaded successfully");
-                      }}
-                      variant="outline"
-                      className="border border-stone-300 bg-white hover:bg-stone-50"
-                      data-testid="download-report-btn"
-                    >
-                      <Download className="w-4 h-4 mr-2" />Download Report
-                    </Button>
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-4">
-                    <div className="space-y-2">
-                      <Label>Product</Label>
-                      <Select value={reportFilters.product_id || "all"} onValueChange={(value) => setReportFilters({ ...reportFilters, product_id: value === "all" ? "" : value })}>
-                        <SelectTrigger>
-                          <SelectValue placeholder="All products" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="all">All products</SelectItem>
-                          {products.map((p) => (
-                            <SelectItem key={p.id} value={p.id}>{p.product_name}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div className="space-y-2">
-                      <Label>Vendor</Label>
-                      <Select value={reportFilters.vendor_id || "all"} onValueChange={(value) => setReportFilters({ ...reportFilters, vendor_id: value === "all" ? "" : value })}>
-                        <SelectTrigger>
-                          <SelectValue placeholder="All vendors" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="all">All vendors</SelectItem>
-                          {vendors.map((v) => (
-                            <SelectItem key={v.id} value={v.id}>{v.vendor_name}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div className="space-y-2">
-                      <Label>Start Date</Label>
-                      <Input
-                        type="date"
-                        value={reportFilters.start_date}
-                        onChange={(e) => setReportFilters({ ...reportFilters, start_date: e.target.value })}
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label>End Date</Label>
-                      <Input
-                        type="date"
-                        value={reportFilters.end_date}
-                        onChange={(e) => setReportFilters({ ...reportFilters, end_date: e.target.value })}
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label>Sort By</Label>
-                      <Select value={reportFilters.sort_by} onValueChange={(value) => setReportFilters({ ...reportFilters, sort_by: value })}>
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="date">Date</SelectItem>
-                          <SelectItem value="product">Product</SelectItem>
-                          <SelectItem value="vendor">Vendor</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </div>
-                  <Button
-                    onClick={() => setReportFilters({
-                      product_id: "",
-                      vendor_id: "",
-                      start_date: "",
-                      end_date: "",
-                      sort_by: "date"
-                    })}
-                    variant="outline"
-                    className="mt-4"
-                  >
-                    Clear Filters
-                  </Button>
-                </CardContent>
-              </Card>
+              <TabsList className="grid grid-cols-3 w-full max-w-md mb-6 bg-stone-100 p-1 rounded-lg">
+                <TabsTrigger value="inventory-reports" className="flex items-center gap-2 data-[state=active]:bg-white rounded-md" data-testid="inventory-reports-subtab">
+                  <BarChart3 className="w-4 h-4" />
+                  Inventory Reports
+                </TabsTrigger>
+                <TabsTrigger value="statements" className="flex items-center gap-2 data-[state=active]:bg-white rounded-md" data-testid="statements-subtab">
+                  <Receipt className="w-4 h-4" />
+                  Statements
+                </TabsTrigger>
+                <TabsTrigger value="transaction-history" className="flex items-center gap-2 data-[state=active]:bg-white rounded-md" data-testid="transaction-history-subtab">
+                  <FileText className="w-4 h-4" />
+                  Transaction History
+                </TabsTrigger>
+              </TabsList>
 
-              {/* Transaction History Table */}
-              <Card>
-                <CardHeader>
-                  <CardTitle>Transaction History</CardTitle>
-                  <CardDescription>{transactions.length} transactions found</CardDescription>
-                </CardHeader>
-                <CardContent className="p-0">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Date & Time</TableHead>
-                        <TableHead>Product</TableHead>
-                        <TableHead>Vendor</TableHead>
-                        <TableHead>Category</TableHead>
-                        <TableHead>Type</TableHead>
-                        <TableHead className="text-right">Quantity (kg)</TableHead>
-                        <TableHead>Notes</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {transactions.length === 0 ? (
-                        <TableRow>
-                          <TableCell colSpan={7} className="text-center py-8 text-stone-500">
-                            No transactions found for selected filters.
-                          </TableCell>
-                        </TableRow>
-                      ) : (
-                        transactions.map((trans) => {
-                          const product = products.find(p => p.id === trans.product_id);
-                          return (
-                            <TableRow key={trans.id}>
-                              <TableCell className="font-medium">
-                                {new Date(trans.transaction_date).toLocaleString()}
+              {/* Inventory Reports Sub-tab */}
+              <TabsContent value="inventory-reports">
+                <InventoryReports />
+              </TabsContent>
+
+              {/* Statements Sub-tab */}
+              <TabsContent value="statements">
+                <InventoryStatements />
+              </TabsContent>
+
+              {/* Transaction History Sub-tab (Original Reports) */}
+              <TabsContent value="transaction-history">
+                <div>
+                  <Card className="mb-6">
+                    <CardHeader>
+                      <div className="flex items-center justify-between">
+                        <CardTitle className="text-base">Filters</CardTitle>
+                        <Button
+                          onClick={() => {
+                            if (transactions.length === 0) {
+                              toast.error("No transactions to download");
+                              return;
+                            }
+                            const dateStr = new Date().toISOString().split('T')[0];
+                            const excelData = transactions.map((trans) => ({
+                              "Date & Time": new Date(trans.transaction_date).toLocaleString(),
+                              "Product": trans.product_name,
+                              "Vendor": trans.vendor_name,
+                              "Type": trans.transaction_type.toUpperCase(),
+                              "Quantity (kg)": trans.quantity,
+                              "Notes": trans.notes || "-"
+                            }));
+                            const ws = XLSX.utils.json_to_sheet(excelData);
+                            const wb = XLSX.utils.book_new();
+                            XLSX.utils.book_append_sheet(wb, ws, "Transactions");
+                            XLSX.writeFile(wb, `transactions_${dateStr}.xlsx`);
+                            toast.success("Report downloaded successfully");
+                          }}
+                          variant="outline"
+                          className="border border-stone-300 bg-white hover:bg-stone-50"
+                          data-testid="download-report-btn"
+                        >
+                          <Download className="w-4 h-4 mr-2" />Download Report
+                        </Button>
+                      </div>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-4">
+                        <div className="space-y-2">
+                          <Label>Product</Label>
+                          <Select value={reportFilters.product_id || "all"} onValueChange={(value) => setReportFilters({ ...reportFilters, product_id: value === "all" ? "" : value })}>
+                            <SelectTrigger>
+                              <SelectValue placeholder="All products" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="all">All products</SelectItem>
+                              {products.map((p) => (
+                                <SelectItem key={p.id} value={p.id}>{p.product_name}</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div className="space-y-2">
+                          <Label>Vendor</Label>
+                          <Select value={reportFilters.vendor_id || "all"} onValueChange={(value) => setReportFilters({ ...reportFilters, vendor_id: value === "all" ? "" : value })}>
+                            <SelectTrigger>
+                              <SelectValue placeholder="All vendors" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="all">All vendors</SelectItem>
+                              {vendors.map((v) => (
+                                <SelectItem key={v.id} value={v.id}>{v.vendor_name}</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div className="space-y-2">
+                          <Label>Start Date</Label>
+                          <Input
+                            type="date"
+                            value={reportFilters.start_date}
+                            onChange={(e) => setReportFilters({ ...reportFilters, start_date: e.target.value })}
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label>End Date</Label>
+                          <Input
+                            type="date"
+                            value={reportFilters.end_date}
+                            onChange={(e) => setReportFilters({ ...reportFilters, end_date: e.target.value })}
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label>Sort By</Label>
+                          <Select value={reportFilters.sort_by} onValueChange={(value) => setReportFilters({ ...reportFilters, sort_by: value })}>
+                            <SelectTrigger>
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="date">Date</SelectItem>
+                              <SelectItem value="product">Product</SelectItem>
+                              <SelectItem value="vendor">Vendor</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      </div>
+                      <Button
+                        onClick={() => setReportFilters({
+                          product_id: "",
+                          vendor_id: "",
+                          start_date: "",
+                          end_date: "",
+                          sort_by: "date"
+                        })}
+                        variant="outline"
+                        className="mt-4"
+                      >
+                        Clear Filters
+                      </Button>
+                    </CardContent>
+                  </Card>
+
+                  {/* Transaction History Table */}
+                  <Card>
+                    <CardHeader>
+                      <CardTitle>Transaction History</CardTitle>
+                      <CardDescription>{transactions.length} transactions found</CardDescription>
+                    </CardHeader>
+                    <CardContent className="p-0">
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead>Date & Time</TableHead>
+                            <TableHead>Product</TableHead>
+                            <TableHead>Vendor</TableHead>
+                            <TableHead>Category</TableHead>
+                            <TableHead>Type</TableHead>
+                            <TableHead className="text-right">Quantity (kg)</TableHead>
+                            <TableHead>Notes</TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {transactions.length === 0 ? (
+                            <TableRow>
+                              <TableCell colSpan={7} className="text-center py-8 text-stone-500">
+                                No transactions found for selected filters.
                               </TableCell>
-                              <TableCell>{trans.product_name}</TableCell>
-                              <TableCell>{trans.vendor_name}</TableCell>
-                              <TableCell>
-                                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800 border border-amber-200">
-                                  {product?.category || "N/A"}
-                                </span>
-                              </TableCell>
-                              <TableCell>
-                                {trans.transaction_type === 'in' ? (
-                                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-lime-100 text-lime-800 border border-lime-200">
-                                    <ArrowUpCircle className="w-3 h-3 mr-1" />In
-                                  </span>
-                                ) : (
-                                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-rose-100 text-rose-800 border border-rose-200">
-                                    <ArrowDownCircle className="w-3 h-3 mr-1" />Out
-                                  </span>
-                                )}
-                              </TableCell>
-                              <TableCell className="text-right font-medium">{trans.quantity.toFixed(2)}</TableCell>
-                              <TableCell className="text-stone-500">{trans.notes || "-"}</TableCell>
                             </TableRow>
-                          );
-                        })
-                      )}
-                    </TableBody>
-                  </Table>
-                </CardContent>
-              </Card>
-            </div>
+                          ) : (
+                            transactions.map((trans) => {
+                              const product = products.find(p => p.id === trans.product_id);
+                              return (
+                                <TableRow key={trans.id}>
+                                  <TableCell className="font-medium">
+                                    {new Date(trans.transaction_date).toLocaleString()}
+                                  </TableCell>
+                                  <TableCell>{trans.product_name}</TableCell>
+                                  <TableCell>{trans.vendor_name}</TableCell>
+                                  <TableCell>
+                                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800 border border-amber-200">
+                                      {product?.category || "N/A"}
+                                    </span>
+                                  </TableCell>
+                                  <TableCell>
+                                    {trans.transaction_type === 'in' ? (
+                                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-lime-100 text-lime-800 border border-lime-200">
+                                        <ArrowUpCircle className="w-3 h-3 mr-1" />In
+                                      </span>
+                                    ) : (
+                                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-rose-100 text-rose-800 border border-rose-200">
+                                        <ArrowDownCircle className="w-3 h-3 mr-1" />Out
+                                      </span>
+                                    )}
+                                  </TableCell>
+                                  <TableCell className="text-right font-medium">{trans.quantity.toFixed(2)}</TableCell>
+                                  <TableCell className="text-stone-500">{trans.notes || "-"}</TableCell>
+                                </TableRow>
+                              );
+                            })
+                          )}
+                        </TableBody>
+                      </Table>
+                    </CardContent>
+                  </Card>
+                </div>
+              </TabsContent>
+            </Tabs>
           </TabsContent>
 
           {/* Manufacturing Tab */}

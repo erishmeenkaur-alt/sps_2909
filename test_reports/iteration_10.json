@@ -1,0 +1,65 @@
+{
+  "summary": "Frontend-only testing of comprehensive inventory management enhancements (universal search & sort, multi-product delivery challan, Reports & Statements modules, exports). Login, warehouse selection, Transactions, Master Data (Products/Vendors), Inventory tab, Reports > Inventory Reports (Current Stock + 5 report types + PDF/Excel/CSV export dropdown) all working. CRITICAL: Reports > Statements sub-tab crashes with an uncaught runtime error due to Radix <Select.Item /> using value=\"\" for the 'All Products' / 'All Vendors' entries.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {
+        "component": "InventoryStatements.jsx",
+        "issue": "Uncaught runtime error: 'A <Select.Item /> must have a value prop that is not an empty string'. Radix UI Select disallows empty string values. Two SelectItem entries at lines 338 (All Products) and 352 (All Vendors) use value=\"\". This crashes the entire Statements sub-tab, hiding summary cards (Opening/Closing Balance, Total Stock In/Out), all filter controls, and the Download Statement export dropdown. None of the Statements features can be reached from the UI.",
+        "selector": "[data-testid=\"statements-subtab\"] then rendered content",
+        "priority": "CRITICAL"
+      }
+    ],
+    "integration_issues": [
+      {
+        "flow": "Reports > Statements",
+        "issue": "Entire Statements page unreachable due to the SelectItem crash. Could not verify filters (Product/Vendor/Start Date/End Date/Search), summary cards, or Download Statement PDF/Excel/CSV/Text options in the running app.",
+        "affected_selectors": [
+          "[data-testid=\"statement-product-filter\"]",
+          "[data-testid=\"statement-vendor-filter\"]",
+          "[data-testid=\"statement-start-date\"]",
+          "[data-testid=\"statement-end-date\"]",
+          "[data-testid=\"statement-export-btn\"]"
+        ]
+      }
+    ],
+    "design_issues": []
+  },
+  "passed_tests": [
+    "Login with pawandeep/Rasleen@123 and warehouse selection (Main Warehouse) works",
+    "Transactions tab: universal search input present (data-testid=search-input) and filters rows (RAGI -> 30 rows)",
+    "Transactions tab: sortable columns present on Date & Time, Product, Vendor, Quantity (kg) (sort icons rendered)",
+    "Transactions tab: Select-All checkbox (data-testid=select-all-transactions) present; 36 OUT transaction checkboxes rendered; individual checkboxes only appear on OUT rows",
+    "Transactions tab: 'Print Challan (36)' button appears after selecting all OUT transactions",
+    "Master Data > Products: search input present; sortable Product Name / Category headers with sort icons",
+    "Master Data > Vendors: search input present; sortable Vendor Name / Contact headers",
+    "Inventory tab: search input present; 6 sortable columns (Product Name, Category, Latest Vendor, Opening, In, Out, Current Stock)",
+    "Reports tab: 3 sub-tabs present with data-testids (inventory-reports-subtab, statements-subtab, transaction-history-subtab)",
+    "Inventory Reports sub-tab: all 5 report types present (Current Stock, Product-wise, Vendor-wise, Low Stock, Date-wise) - text detected on page and tabs clickable",
+    "Inventory Reports: Export dropdown (data-testid=export-dropdown-btn-current-stock) opens and shows PDF/Excel/CSV options with correct testids"
+  ],
+  "failed_tests": [
+    "Statements sub-tab renders (crashes with runtime error)",
+    "Statements filters visible (product/vendor/start-date/end-date)",
+    "Statements summary cards visible (Opening/Closing Balance, Total Stock In/Out)",
+    "Statements Download Statement dropdown (PDF/Excel/CSV/Text)"
+  ],
+  "test_report_links": [],
+  "action_items": [
+    "Fix InventoryStatements.jsx lines 338 and 352: replace value=\"\" with a sentinel like value=\"all\" for the 'All Products' and 'All Vendors' SelectItem entries, and update filtering logic to treat 'all' (or empty state) as no-filter. Radix Select does not accept empty strings.",
+    "After fix, re-verify Statements page: filters, summary cards (Opening Balance, Total Stock In, Total Stock Out, Closing Balance), running-balance rows, and Download Statement -> PDF/Excel/CSV/Text export options."
+  ],
+  "critical_code_review_comments": [
+    "InventoryStatements.jsx uses value=\"\" in SelectItem which is disallowed by Radix Select (react-select shadcn). This is a hard crash of the entire component. Prefer a sentinel value ('all') and normalize in the filter logic.",
+    "Dashboard.js is 2411 lines - consider splitting into per-tab components (Master, Transactions, Inventory, Manufacturing) for maintainability.",
+    "Search inputs across tabs share a single data-testid=search-input; consider tab-scoped testids (e.g., transactions-search, products-search) to prevent selector collisions in tests."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "not tested (frontend-only request)", "frontend": "~85% (Statements module completely blocked by crash; all other flows verified)"},
+  "test_credentials": {"admin": {"username": "pawandeep", "password": "Rasleen@123", "warehouse": "Main Warehouse"}},
+  "seed_data_creation": "None - only read-only interactions in UI.",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Main Warehouse has real data (7 products, 36 OUT transactions). Galwali Gate has no transactions - avoid it for functional testing. Statements crash reproduces immediately on clicking [data-testid=statements-subtab] after login. Fix is in /app/frontend/src/components/InventoryStatements.jsx lines 338 & 352 (SelectItem value=\"\"). After fix, re-run Statements verification: statement-product-filter, statement-vendor-filter, statement-start-date, statement-end-date, statement-export-btn (with statement-export-pdf/excel/csv/text sub-items).",
+  "rca of the issue": "Radix UI Select (used via shadcn) throws when a SelectItem has value=\"\" because empty string is reserved for clearing the value/showing placeholder. InventoryStatements.jsx renders <SelectItem value=\"\">All Products</SelectItem> and <SelectItem value=\"\">All Vendors</SelectItem> at initial mount, so React unmounts the whole subtree with the uncaught error, hiding the entire Statements UI. Reproduction: login -> Reports tab -> Statements sub-tab -> full-screen 'Uncaught runtime errors' overlay appears. Mitigation: use a sentinel non-empty value (e.g., 'all') and treat it as no-filter in the productFilter/vendorFilter state and query construction."
+}
