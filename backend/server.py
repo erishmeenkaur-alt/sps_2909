@@ -241,6 +241,8 @@ class Transaction(BaseModel):
     vendor_name: str
     transaction_type: str  # 'in' or 'out'
     quantity: float  # in kg
+    rate: Optional[float] = 0.0  # Rate per kg
+    amount: Optional[float] = 0.0  # Total amount
     transaction_date: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     notes: Optional[str] = None
     # Logistics fields
@@ -250,17 +252,48 @@ class Transaction(BaseModel):
     warehouse: Optional[str] = None  # Warehouse field for filtering
     manufacturing_batch_id: Optional[str] = None  # Link to manufacturing batch for proper tracking
     created_by: str
+    # Edit tracking
+    is_edited: bool = False
+    edit_history: List[dict] = []  # [{edited_by, edit_date, original_values, new_values}]
+    last_edited_by: Optional[str] = None
+    last_edited_at: Optional[datetime] = None
 
 class TransactionCreate(BaseModel):
     product_id: str
     vendor_id: str
     transaction_type: str
     quantity: float = Field(gt=0)
+    rate: Optional[float] = 0.0
     notes: Optional[str] = None
     # Logistics fields (mandatory)
     driver_name: str
     driver_contact: str
     vehicle_number: str
+
+class TransactionUpdate(BaseModel):
+    product_id: Optional[str] = None
+    vendor_id: Optional[str] = None
+    transaction_type: Optional[str] = None
+    quantity: Optional[float] = None
+    rate: Optional[float] = None
+    notes: Optional[str] = None
+    driver_name: Optional[str] = None
+    driver_contact: Optional[str] = None
+    vehicle_number: Optional[str] = None
+    transaction_date: Optional[str] = None  # ISO format string
+
+# Archive Model
+class ArchivedItem(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    original_id: str  # Original item ID
+    item_type: str  # 'product', 'vendor', 'category'
+    item_data: dict  # Complete original data
+    archived_by: str
+    archived_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    warehouse: Optional[str] = None
+    reason: Optional[str] = None
 
 # Opening Stock Model
 class OpeningStock(BaseModel):
@@ -1684,6 +1717,393 @@ async def delete_transaction(
     if result.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Transaction not found")
     return {"message": "Transaction deleted successfully"}
+
+
+# ========== TRANSACTION EDIT ENDPOINT ==========
+
+@api_router.put("/transactions/{transaction_id}")
+async def update_transaction(
+    transaction_id: str,
+    update_data: TransactionUpdate,
+    current_user: User = Depends(require_role("manager")),
+    session_token: Optional[str] = Cookie(None)
+):
+    """Edit an existing transaction with full audit trail"""
+    current_warehouse = await get_current_warehouse(session_token)
+    
+    # Find the existing transaction
+    existing = await db.transactions.find_one({"id": transaction_id}, {"_id": 0})
+    if not existing:
+        raise HTTPException(status_code=404, detail="Transaction not found")
+    
+    # Store original values for audit trail
+    original_values = {
+        "product_id": existing.get("product_id"),
+        "product_name": existing.get("product_name"),
+        "vendor_id": existing.get("vendor_id"),
+        "vendor_name": existing.get("vendor_name"),
+        "transaction_type": existing.get("transaction_type"),
+        "quantity": existing.get("quantity"),
+        "rate": existing.get("rate", 0),
+        "notes": existing.get("notes"),
+        "driver_name": existing.get("driver_name"),
+        "driver_contact": existing.get("driver_contact"),
+        "vehicle_number": existing.get("vehicle_number"),
+        "transaction_date": existing.get("transaction_date")
+    }
+    
+    # Build update dict
+    update_dict = {}
+    new_values = {}
+    
+    if update_data.product_id and update_data.product_id != existing.get("product_id"):
+        product = await db.products.find_one({"id": update_data.product_id}, {"_id": 0})
+        if not product:
+            raise HTTPException(status_code=404, detail="Product not found")
+        update_dict["product_id"] = update_data.product_id
+        update_dict["product_name"] = product["product_name"]
+        new_values["product_id"] = update_data.product_id
+        new_values["product_name"] = product["product_name"]
+    
+    if update_data.vendor_id and update_data.vendor_id != existing.get("vendor_id"):
+        vendor = await db.vendors.find_one({"id": update_data.vendor_id}, {"_id": 0})
+        if not vendor:
+            raise HTTPException(status_code=404, detail="Vendor not found")
+        update_dict["vendor_id"] = update_data.vendor_id
+        update_dict["vendor_name"] = vendor["vendor_name"]
+        new_values["vendor_id"] = update_data.vendor_id
+        new_values["vendor_name"] = vendor["vendor_name"]
+    
+    if update_data.transaction_type and update_data.transaction_type != existing.get("transaction_type"):
+        update_dict["transaction_type"] = update_data.transaction_type
+        new_values["transaction_type"] = update_data.transaction_type
+    
+    if update_data.quantity is not None and update_data.quantity != existing.get("quantity"):
+        # Validate stock for OUT transactions
+        if (update_data.transaction_type or existing.get("transaction_type")) == "out":
+            product_id = update_data.product_id or existing.get("product_id")
+            # Calculate available stock
+            pipeline = [
+                {"$match": {"product_id": product_id, "warehouse": current_warehouse, "id": {"$ne": transaction_id}}},
+                {"$group": {
+                    "_id": None,
+                    "total_in": {"$sum": {"$cond": [{"$eq": ["$transaction_type", "in"]}, "$quantity", 0]}},
+                    "total_out": {"$sum": {"$cond": [{"$eq": ["$transaction_type", "out"]}, "$quantity", 0]}}
+                }}
+            ]
+            agg_result = await db.transactions.aggregate(pipeline).to_list(1)
+            
+            # Add opening stock
+            opening = await db.opening_stock.find_one({"product_id": product_id, "warehouse": current_warehouse}, {"_id": 0})
+            opening_qty = opening.get("quantity", 0) if opening else 0
+            
+            if agg_result:
+                available = opening_qty + agg_result[0].get("total_in", 0) - agg_result[0].get("total_out", 0)
+            else:
+                available = opening_qty
+            
+            if update_data.quantity > available:
+                raise HTTPException(
+                    status_code=400, 
+                    detail=f"Insufficient stock. Available: {available:.2f} kg, Requested: {update_data.quantity:.2f} kg"
+                )
+        
+        update_dict["quantity"] = update_data.quantity
+        new_values["quantity"] = update_data.quantity
+    
+    if update_data.rate is not None:
+        update_dict["rate"] = update_data.rate
+        update_dict["amount"] = (update_data.quantity or existing.get("quantity", 0)) * update_data.rate
+        new_values["rate"] = update_data.rate
+    
+    if update_data.notes is not None:
+        update_dict["notes"] = update_data.notes
+        new_values["notes"] = update_data.notes
+    
+    if update_data.driver_name is not None:
+        update_dict["driver_name"] = update_data.driver_name
+        new_values["driver_name"] = update_data.driver_name
+    
+    if update_data.driver_contact is not None:
+        update_dict["driver_contact"] = update_data.driver_contact
+        new_values["driver_contact"] = update_data.driver_contact
+    
+    if update_data.vehicle_number is not None:
+        update_dict["vehicle_number"] = update_data.vehicle_number
+        new_values["vehicle_number"] = update_data.vehicle_number
+    
+    if update_data.transaction_date:
+        update_dict["transaction_date"] = update_data.transaction_date
+        new_values["transaction_date"] = update_data.transaction_date
+    
+    if not update_dict:
+        raise HTTPException(status_code=400, detail="No changes provided")
+    
+    # Add edit tracking
+    edit_entry = {
+        "edited_by": current_user.user_id,
+        "edited_by_name": current_user.full_name,
+        "edit_date": datetime.now(timezone.utc).isoformat(),
+        "original_values": {k: str(v) if isinstance(v, datetime) else v for k, v in original_values.items() if k in new_values},
+        "new_values": {k: str(v) if isinstance(v, datetime) else v for k, v in new_values.items()}
+    }
+    
+    # Get existing edit history
+    edit_history = existing.get("edit_history", [])
+    edit_history.append(edit_entry)
+    
+    update_dict["is_edited"] = True
+    update_dict["edit_history"] = edit_history
+    update_dict["last_edited_by"] = current_user.user_id
+    update_dict["last_edited_at"] = datetime.now(timezone.utc).isoformat()
+    
+    # Update the transaction
+    await db.transactions.update_one(
+        {"id": transaction_id},
+        {"$set": update_dict}
+    )
+    
+    # Log the edit in audit logs
+    await db.audit_logs.insert_one({
+        "id": str(uuid.uuid4()),
+        "action": "transaction_edited",
+        "entity_type": "transaction",
+        "entity_id": transaction_id,
+        "user_id": current_user.user_id,
+        "user_name": current_user.full_name,
+        "warehouse": current_warehouse,
+        "details": {
+            "original_values": edit_entry["original_values"],
+            "new_values": edit_entry["new_values"]
+        },
+        "timestamp": datetime.now(timezone.utc).isoformat()
+    })
+    
+    # Return updated transaction
+    updated = await db.transactions.find_one({"id": transaction_id}, {"_id": 0})
+    return updated
+
+
+@api_router.get("/transactions/{transaction_id}/history")
+async def get_transaction_history(
+    transaction_id: str,
+    current_user: User = Depends(get_current_user)
+):
+    """Get edit history for a transaction"""
+    transaction = await db.transactions.find_one({"id": transaction_id}, {"_id": 0})
+    if not transaction:
+        raise HTTPException(status_code=404, detail="Transaction not found")
+    
+    return {
+        "transaction_id": transaction_id,
+        "is_edited": transaction.get("is_edited", False),
+        "edit_history": transaction.get("edit_history", []),
+        "last_edited_by": transaction.get("last_edited_by"),
+        "last_edited_at": transaction.get("last_edited_at")
+    }
+
+
+# ========== ARCHIVE ENDPOINTS ==========
+
+@api_router.post("/archive/items")
+async def archive_items(
+    item_ids: List[str],
+    item_type: str = Query(..., regex="^(product|vendor|category)$"),
+    reason: Optional[str] = None,
+    current_user: User = Depends(require_role("manager")),
+    session_token: Optional[str] = Cookie(None)
+):
+    """Archive multiple items of the same type"""
+    current_warehouse = await get_current_warehouse(session_token)
+    
+    # Validate item type and get collection
+    collection_map = {
+        "product": db.products,
+        "vendor": db.vendors,
+        "category": db.categories
+    }
+    collection = collection_map.get(item_type)
+    if not collection:
+        raise HTTPException(status_code=400, detail="Invalid item type")
+    
+    archived_count = 0
+    errors = []
+    
+    for item_id in item_ids:
+        # Find the item
+        item = await collection.find_one({"id": item_id}, {"_id": 0})
+        if not item:
+            errors.append(f"{item_type} with id {item_id} not found")
+            continue
+        
+        # Check for dependencies before archiving
+        if item_type == "product":
+            trans_count = await db.transactions.count_documents({"product_id": item_id})
+            if trans_count > 0:
+                errors.append(f"Product '{item.get('product_name')}' has {trans_count} transactions - archiving anyway but preserving history")
+        elif item_type == "vendor":
+            trans_count = await db.transactions.count_documents({"vendor_id": item_id})
+            if trans_count > 0:
+                errors.append(f"Vendor '{item.get('vendor_name')}' has {trans_count} transactions - archiving anyway but preserving history")
+        
+        # Create archive entry
+        archive_entry = {
+            "id": str(uuid.uuid4()),
+            "original_id": item_id,
+            "item_type": item_type,
+            "item_data": item,
+            "archived_by": current_user.user_id,
+            "archived_by_name": current_user.full_name,
+            "archived_at": datetime.now(timezone.utc).isoformat(),
+            "warehouse": current_warehouse,
+            "reason": reason
+        }
+        
+        # Insert into archive collection
+        await db.archived_items.insert_one(archive_entry)
+        
+        # Delete from original collection
+        await collection.delete_one({"id": item_id})
+        
+        archived_count += 1
+        
+        # Log the archive action
+        await db.audit_logs.insert_one({
+            "id": str(uuid.uuid4()),
+            "action": f"{item_type}_archived",
+            "entity_type": item_type,
+            "entity_id": item_id,
+            "user_id": current_user.user_id,
+            "user_name": current_user.full_name,
+            "warehouse": current_warehouse,
+            "details": {"item_name": item.get("product_name") or item.get("vendor_name") or item.get("name")},
+            "timestamp": datetime.now(timezone.utc).isoformat()
+        })
+    
+    return {
+        "message": f"Archived {archived_count} {item_type}(s)",
+        "archived_count": archived_count,
+        "errors": errors if errors else None
+    }
+
+
+@api_router.get("/archive/items")
+async def get_archived_items(
+    item_type: Optional[str] = Query(None, regex="^(product|vendor|category)$"),
+    search: Optional[str] = Query(None),
+    limit: int = Query(100, ge=1, le=500),
+    skip: int = Query(0, ge=0),
+    current_user: User = Depends(get_current_user),
+    session_token: Optional[str] = Cookie(None)
+):
+    """Get list of archived items"""
+    current_warehouse = await get_current_warehouse(session_token)
+    
+    query = {"warehouse": current_warehouse}
+    
+    if item_type:
+        query["item_type"] = item_type
+    
+    if search:
+        query["$or"] = [
+            {"item_data.product_name": {"$regex": search, "$options": "i"}},
+            {"item_data.vendor_name": {"$regex": search, "$options": "i"}},
+            {"item_data.name": {"$regex": search, "$options": "i"}}
+        ]
+    
+    items = await db.archived_items.find(query, {"_id": 0}).sort("archived_at", -1).skip(skip).limit(limit).to_list(limit)
+    total = await db.archived_items.count_documents(query)
+    
+    return {
+        "items": items,
+        "total": total,
+        "limit": limit,
+        "skip": skip
+    }
+
+
+@api_router.post("/archive/restore/{archive_id}")
+async def restore_archived_item(
+    archive_id: str,
+    current_user: User = Depends(require_role("manager"))
+):
+    """Restore an archived item back to its original collection"""
+    # Find the archived item
+    archived = await db.archived_items.find_one({"id": archive_id}, {"_id": 0})
+    if not archived:
+        raise HTTPException(status_code=404, detail="Archived item not found")
+    
+    item_type = archived["item_type"]
+    item_data = archived["item_data"]
+    
+    # Get the appropriate collection
+    collection_map = {
+        "product": db.products,
+        "vendor": db.vendors,
+        "category": db.categories
+    }
+    collection = collection_map.get(item_type)
+    
+    # Check if item with same ID already exists (shouldn't happen but safety check)
+    existing = await collection.find_one({"id": item_data["id"]})
+    if existing:
+        raise HTTPException(status_code=400, detail=f"{item_type} with this ID already exists")
+    
+    # Restore the item
+    await collection.insert_one(item_data)
+    
+    # Delete from archive
+    await db.archived_items.delete_one({"id": archive_id})
+    
+    # Log the restore action
+    await db.audit_logs.insert_one({
+        "id": str(uuid.uuid4()),
+        "action": f"{item_type}_restored",
+        "entity_type": item_type,
+        "entity_id": item_data["id"],
+        "user_id": current_user.user_id,
+        "user_name": current_user.full_name,
+        "warehouse": archived.get("warehouse"),
+        "details": {"item_name": item_data.get("product_name") or item_data.get("vendor_name") or item_data.get("name")},
+        "timestamp": datetime.now(timezone.utc).isoformat()
+    })
+    
+    return {
+        "message": f"{item_type} restored successfully",
+        "item": item_data
+    }
+
+
+@api_router.delete("/archive/{archive_id}")
+async def permanently_delete_archived(
+    archive_id: str,
+    current_user: User = Depends(require_role("admin"))
+):
+    """Permanently delete an archived item (Admin only)"""
+    archived = await db.archived_items.find_one({"id": archive_id}, {"_id": 0})
+    if not archived:
+        raise HTTPException(status_code=404, detail="Archived item not found")
+    
+    # Delete permanently
+    await db.archived_items.delete_one({"id": archive_id})
+    
+    # Log the permanent deletion
+    await db.audit_logs.insert_one({
+        "id": str(uuid.uuid4()),
+        "action": f"{archived['item_type']}_permanently_deleted",
+        "entity_type": archived["item_type"],
+        "entity_id": archived["original_id"],
+        "user_id": current_user.user_id,
+        "user_name": current_user.full_name,
+        "warehouse": archived.get("warehouse"),
+        "details": {
+            "item_name": archived["item_data"].get("product_name") or archived["item_data"].get("vendor_name") or archived["item_data"].get("name"),
+            "originally_archived_at": archived.get("archived_at")
+        },
+        "timestamp": datetime.now(timezone.utc).isoformat()
+    })
+    
+    return {"message": "Item permanently deleted"}
 
 
 # ========== INVENTORY ROUTES ==========

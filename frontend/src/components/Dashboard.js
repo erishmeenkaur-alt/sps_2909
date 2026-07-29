@@ -5,7 +5,7 @@ import axios from "axios";
 import { 
   Wheat, Plus, Trash2, Edit2, Download, LayoutDashboard, Package, 
   FileText, TrendingUp, TrendingDown, AlertTriangle, CheckCircle2,
-  Users, Archive, ArrowUpCircle, ArrowDownCircle, Calendar, LogOut, Settings, UserCircle, Building2, Printer, Truck, Factory, FolderTree, Phone, User, Globe, ClipboardList, Database, Search, ArrowUp, ArrowDown, ArrowUpDown, X, BarChart3, Receipt
+  Users, Archive, ArrowUpCircle, ArrowDownCircle, Calendar, LogOut, Settings, UserCircle, Building2, Printer, Truck, Factory, FolderTree, Phone, User, Globe, ClipboardList, Database, Search, ArrowUp, ArrowDown, ArrowUpDown, X, BarChart3, Receipt, History
 } from "lucide-react";
 import UserManagement from "./UserManagement";
 import BackupSettings from "./BackupSettings";
@@ -17,6 +17,8 @@ import AuditLogs from "./AuditLogs";
 import LocalBackupRestore from "./LocalBackupRestore";
 import InventoryReports from "./InventoryReports";
 import InventoryStatements from "./InventoryStatements";
+import ArchiveManager from "./ArchiveManager";
+import { TransactionEditSheet, TransactionHistoryDialog, EditedBadge } from "./TransactionEdit";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -186,6 +188,53 @@ function Dashboard() {
     party_name: "",
     challan_number: ""
   });
+  
+  // Transaction Edit states
+  const [editingTransaction, setEditingTransaction] = useState(null);
+  const [showTransactionEditSheet, setShowTransactionEditSheet] = useState(false);
+  const [showTransactionHistory, setShowTransactionHistory] = useState(false);
+  const [selectedTransactionForHistory, setSelectedTransactionForHistory] = useState(null);
+  
+  // Archive states
+  const [selectedArchiveItems, setSelectedArchiveItems] = useState([]);
+  const [selectedProductsForArchive, setSelectedProductsForArchive] = useState([]);
+  const [selectedVendorsForArchive, setSelectedVendorsForArchive] = useState([]);
+  const [selectedCategoriesForArchive, setSelectedCategoriesForArchive] = useState([]);
+  const [archiveLoading, setArchiveLoading] = useState(false);
+  
+  // Archive handler function
+  const handleArchiveItems = async (itemIds, itemType) => {
+    if (itemIds.length === 0) {
+      toast.error("Please select items to archive");
+      return;
+    }
+    
+    if (!window.confirm(`Archive ${itemIds.length} ${itemType}(s)? They will be moved to the Archive tab.`)) {
+      return;
+    }
+    
+    setArchiveLoading(true);
+    try {
+      await axios.post(`${API}/archive/items?item_type=${itemType}`, itemIds, { withCredentials: true });
+      toast.success(`${itemIds.length} ${itemType}(s) archived successfully`);
+      
+      // Clear selections and refresh data
+      if (itemType === 'product') {
+        setSelectedProductsForArchive([]);
+        fetchProducts();
+      } else if (itemType === 'vendor') {
+        setSelectedVendorsForArchive([]);
+        fetchVendors();
+      } else if (itemType === 'category') {
+        setSelectedCategoriesForArchive([]);
+        fetchCategories();
+      }
+    } catch (error) {
+      toast.error(error.response?.data?.detail || `Failed to archive ${itemType}(s)`);
+    } finally {
+      setArchiveLoading(false);
+    }
+  };
   
   // Form data
   const [productForm, setProductForm] = useState({ product_name: "", category: "" });
@@ -902,6 +951,12 @@ function Dashboard() {
                     </TabsTrigger>
                   </>
                 )}
+                {hasPermission('manager') && (
+                  <TabsTrigger value="archive" className="data-[state=active]:bg-lime-700 data-[state=active]:text-white rounded-md" data-testid="archive-master-tab">
+                    <Archive className="w-4 h-4 mr-1" />
+                    Archive
+                  </TabsTrigger>
+                )}
               </TabsList>
 
               {/* Products Master */}
@@ -1279,6 +1334,13 @@ function Dashboard() {
                   <WarehouseManagement />
                 </TabsContent>
               )}
+              
+              {/* Archive Tab */}
+              {hasPermission('manager') && (
+                <TabsContent value="archive" className="space-y-4 mt-6">
+                  <ArchiveManager currentUserRole={currentUser?.role} />
+                </TabsContent>
+              )}
             </Tabs>
           </TabsContent>
 
@@ -1561,23 +1623,50 @@ function Dashboard() {
                             )}
                           </TableCell>
                           <TableCell className="text-right font-medium">{trans.quantity.toFixed(2)}</TableCell>
-                          <TableCell className="text-stone-500">{trans.notes || "-"}</TableCell>
-                          <TableCell className="text-center">
-                            {trans.transaction_type === 'out' && (
-                              <Button
-                                variant="ghost"
-                                size="sm"
+                          <TableCell className="text-stone-500">
+                            <div className="flex items-center gap-2">
+                              {trans.notes || "-"}
+                              <EditedBadge 
+                                transaction={trans} 
                                 onClick={() => {
-                                  setSelectedChallanTransactions([trans]);
-                                  setShowChallanModal(true);
+                                  setSelectedTransactionForHistory(trans);
+                                  setShowTransactionHistory(true);
                                 }}
-                                className="text-amber-700 hover:text-amber-800 hover:bg-amber-50"
-                                title="Print Challan"
-                              >
-                                <Truck className="w-4 h-4 mr-1" />
-                                Challan
-                              </Button>
-                            )}
+                              />
+                            </div>
+                          </TableCell>
+                          <TableCell className="text-center">
+                            <div className="flex items-center justify-center gap-1">
+                              {hasPermission('manager') && (
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => {
+                                    setEditingTransaction(trans);
+                                    setShowTransactionEditSheet(true);
+                                  }}
+                                  className="text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+                                  title="Edit Transaction"
+                                  data-testid={`edit-transaction-btn-${trans.id}`}
+                                >
+                                  <Edit2 className="w-4 h-4" />
+                                </Button>
+                              )}
+                              {trans.transaction_type === 'out' && (
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => {
+                                    setSelectedChallanTransactions([trans]);
+                                    setShowChallanModal(true);
+                                  }}
+                                  className="text-amber-700 hover:text-amber-800 hover:bg-amber-50"
+                                  title="Print Challan"
+                                >
+                                  <Truck className="w-4 h-4" />
+                                </Button>
+                              )}
+                            </div>
                           </TableCell>
                         </TableRow>
                       ))
@@ -2404,6 +2493,32 @@ function Dashboard() {
             </div>
           </div>
         )}
+
+        {/* Transaction Edit Sheet */}
+        <TransactionEditSheet
+          transaction={editingTransaction}
+          products={products}
+          vendors={vendors}
+          isOpen={showTransactionEditSheet}
+          onClose={() => {
+            setShowTransactionEditSheet(false);
+            setEditingTransaction(null);
+          }}
+          onSuccess={() => {
+            fetchTransactions();
+            fetchInventory();
+          }}
+        />
+
+        {/* Transaction History Dialog */}
+        <TransactionHistoryDialog
+          transaction={selectedTransactionForHistory}
+          isOpen={showTransactionHistory}
+          onClose={() => {
+            setShowTransactionHistory(false);
+            setSelectedTransactionForHistory(null);
+          }}
+        />
       </div>
     </div>
   );

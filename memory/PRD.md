@@ -32,12 +32,24 @@ Build a comprehensive inventory management system for SPS Groups with multi-ware
    - Current Stock Report
    - Product-wise Stock Report
    - Vendor-wise Inventory Report
-   - Low Stock Report
+   - Low Stock Report (threshold: 500kg)
    - Date-wise Inventory Report
 2. **Inventory Statements Module** - Bank statement-style balance sheet
    - Running balance calculations
    - Filter by Product, Vendor, Date range
    - Export to PDF, Excel, CSV, Text
+
+### Enhancement Phase 3 (P0 - Complete July 29, 2026)
+1. **Archive Functionality** - Full archive system for master data
+   - Archive Products, Vendors, Categories
+   - Restore archived items
+   - Permanent delete (Admin only)
+   - Archive tab under Master Data
+2. **Transaction Edit** - Edit existing transactions
+   - Edit button on each transaction
+   - Full audit trail with edit history
+   - "Edited" badge for modified transactions
+   - View edit history dialog
 
 ## Tech Stack
 - **Frontend**: React + Shadcn/UI + TailwindCSS + jsPDF + xlsx
@@ -50,22 +62,28 @@ Build a comprehensive inventory management system for SPS Groups with multi-ware
 ## Key API Endpoints
 
 ### Manufacturing
-- `POST /api/manufacturing/batch` - Create batch (deducts raw materials, adds finished goods)
-- `PUT /api/manufacturing/batch/{batch_id}` - Update batch (reverses old, applies new)
-- `DELETE /api/manufacturing/batch/{batch_id}` - Delete batch (Admin only, reverses all inventory)
-- `GET /api/manufacturing/batches` - List all batches
-- `GET /api/manufacturing/batch/{batch_id}` - Get batch details
+- `POST /api/manufacturing/batch` - Create batch
+- `PUT /api/manufacturing/batch/{batch_id}` - Update batch
+- `DELETE /api/manufacturing/batch/{batch_id}` - Delete batch
 
 ### Challan Management
-- `POST /api/challans/save` - Save a challan to database (supports multi-product with rates/amounts)
-- `GET /api/challans` - List saved challans with filters
-- `GET /api/challans/{challan_id}` - Get single challan details
-- `GET /api/challans/check-saved` - Check if transactions already have a saved challan
-- `DELETE /api/challans/{challan_id}` - Delete challan (admin only)
+- `POST /api/challans/save` - Save challan (multi-product with rates/amounts)
+- `GET /api/challans` - List saved challans
+- `DELETE /api/challans/{challan_id}` - Delete challan
+
+### Transaction Edit (NEW)
+- `PUT /api/transactions/{transaction_id}` - Edit transaction with audit trail
+- `GET /api/transactions/{transaction_id}/history` - Get edit history
+
+### Archive System (NEW)
+- `POST /api/archive/items?item_type=product|vendor|category` - Archive items
+- `GET /api/archive/items` - List archived items with filters
+- `POST /api/archive/restore/{archive_id}` - Restore archived item
+- `DELETE /api/archive/{archive_id}` - Permanent delete (Admin only)
 
 ## Data Models
 
-### Transaction
+### Transaction (Updated)
 ```json
 {
   "id": "string",
@@ -75,6 +93,8 @@ Build a comprehensive inventory management system for SPS Groups with multi-ware
   "vendor_name": "string",
   "transaction_type": "in|out",
   "quantity": "float",
+  "rate": "float",
+  "amount": "float",
   "transaction_date": "datetime",
   "notes": "string",
   "driver_name": "string",
@@ -82,116 +102,62 @@ Build a comprehensive inventory management system for SPS Groups with multi-ware
   "vehicle_number": "string",
   "warehouse": "string",
   "manufacturing_batch_id": "string|null",
-  "created_by": "string"
+  "created_by": "string",
+  "is_edited": "boolean",
+  "edit_history": "array",
+  "last_edited_by": "string|null",
+  "last_edited_at": "datetime|null"
 }
 ```
 
-### Challan (Updated)
+### ArchivedItem (NEW)
 ```json
 {
   "id": "string",
-  "challan_number": "CH-XXXXXXXX",
-  "from_warehouse": "string",
-  "from_location": "string",
-  "to_name": "string",
-  "to_address": "string",
-  "to_phone": "string",
-  "to_gst": "string",
-  "vehicle_number": "string",
-  "driver_name": "string",
-  "driver_phone": "string",
-  "items": [{
-    "product_id": "string",
-    "product_name": "string",
-    "category": "string",
-    "quantity": "float",
-    "unit": "kg",
-    "rate": "float",
-    "amount": "float",
-    "sku": "string",
-    "transaction_id": "string"
-  }],
-  "total_quantity": "float",
-  "total_amount": "float",
-  "transaction_ids": ["string"],
-  "page_size": "A4|A3|POS",
-  "status": "saved|printed",
-  "notes": "string",
-  "created_by": "string",
+  "original_id": "string",
+  "item_type": "product|vendor|category",
+  "item_data": "object",
+  "archived_by": "string",
+  "archived_by_name": "string",
+  "archived_at": "datetime",
   "warehouse": "string",
-  "challan_date": "datetime",
-  "created_at": "datetime"
+  "reason": "string|null"
 }
 ```
 
 ## What's Been Implemented
 
-### July 29, 2026 (Session 7 - Major Enhancement)
-- ✅ **Multi-Product Delivery Challan**
-  - Checkbox selection for OUT transactions
-  - Select All checkbox in table header
-  - Print Challan (N) button showing selected count
-  - Rate/Amount columns in challan
-  - Same vendor validation (prevents mixing customers)
-  
-- ✅ **Universal Search & Sorting**
-  - Search bars in Products, Vendors, Transactions, Inventory tabs
-  - Sortable column headers with visual indicators (arrows)
-  - Real-time filtering as user types
-  - Performance optimized with useMemo
-
-- ✅ **Inventory Reports Module**
-  - Current Stock Report with opening/in/out/balance
-  - Product-wise Stock Report
-  - Vendor-wise Inventory Report
-  - Low Stock Alert Report (threshold: 500kg)
-  - Date-wise Inventory Movement
-  - Export dropdown (PDF, Excel, CSV)
-
-- ✅ **Inventory Statements Module**
-  - Bank statement-style layout
-  - Filter by Product, Vendor, Date range
-  - Summary cards (Opening, Total In, Total Out, Closing Balance)
-  - Running balance calculation
-  - Export to PDF, Excel, CSV, Text
-
-### February 12, 2026 (Session 6 - Manufacturing Fix)
-- ✅ Fixed Manufacturing Edit creating duplicates
-- ✅ Added DELETE endpoint for manufacturing batches
-- ✅ Inventory sync on Create/Edit/Delete
-
-### February 11, 2026 (Session 5 - Challan Workflow)
-- ✅ Print-only by default (no auto-save)
-- ✅ Explicit "Save Challan" button
-- ✅ "View Saved Challans" modal
+### July 29, 2026 - Major Enhancement Session
+- ✅ **Multi-Product Delivery Challan** with checkbox selection
+- ✅ **Universal Search & Sorting** across all modules
+- ✅ **Inventory Reports Module** (5 report types)
+- ✅ **Inventory Statements Module** (bank statement style)
+- ✅ **Archive Functionality** with restore/delete
+- ✅ **Transaction Edit** with full audit trail
 
 ## Pending/Future Tasks (P1/P2)
 
-### P1 - Archive Functionality
-- Archive system for Products, Vendors, Categories
-- Restore and Permanent Delete options
-- New "Archive Data" tab under Master Data
-
-### P1 - Transaction Edit Functionality
-- Edit existing transactions with audit trail
-- Automatic inventory recalculation
-- Edited badge indicator
-
 ### P2 - Dashboard Refactoring
-- Break down Dashboard.js (2400+ lines) into smaller components
-- Create separate files for each tab (Inventory, Products, Transactions, etc.)
+- Break down Dashboard.js (2500+ lines) into smaller components
+- Create separate files for each tab
 
 ### P2 - Automated Testing
 - Create pytest files in /app/backend/tests
 - Regression testing for inventory calculations
 
+### P2 - Performance Optimization
+- Server-side pagination for large datasets
+- Lazy loading for reports
+
 ## Test Credentials
 - **Admin**: pawandeep / Rasleen@123
-- **Warehouse**: Main Warehouse (has data), Galwali Gate (empty)
+- **Warehouses**: Main Warehouse, Galwali Gate, Chowk Frid, Dal Mandi
 
 ## Files of Reference
-- `/app/frontend/src/components/Dashboard.js` - Main component with search/sort
+- `/app/frontend/src/components/Dashboard.js` - Main component
 - `/app/frontend/src/components/InventoryReports.jsx` - Reports module
 - `/app/frontend/src/components/InventoryStatements.jsx` - Statements module
+- `/app/frontend/src/components/ArchiveManager.jsx` - Archive management
+- `/app/frontend/src/components/TransactionEdit.jsx` - Transaction editing
 - `/app/frontend/src/components/PrintChallan.js` - Multi-product challan
-- `/app/backend/server.py` - All APIs including enhanced challan
+- `/app/backend/server.py` - All APIs
