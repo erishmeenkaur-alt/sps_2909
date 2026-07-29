@@ -515,12 +515,12 @@ export const InventoryReports = () => {
                     placeholder="Search vendors..." 
                     className="w-64"
                   />
-                  <Select value={vendorFilter} onValueChange={setVendorFilter}>
+                  <Select value={vendorFilter || 'all'} onValueChange={(val) => setVendorFilter(val === 'all' ? '' : val)}>
                     <SelectTrigger className="w-48" data-testid="vendor-filter-select">
                       <SelectValue placeholder="All Vendors" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="">All Vendors</SelectItem>
+                      <SelectItem value="all">All Vendors</SelectItem>
                       {vendors.map(v => (
                         <SelectItem key={v.id} value={v.id}>{v.vendor_name}</SelectItem>
                       ))}

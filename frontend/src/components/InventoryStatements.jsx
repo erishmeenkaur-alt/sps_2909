@@ -330,12 +330,12 @@ export const InventoryStatements = () => {
           <div className="grid grid-cols-5 gap-4">
             <div>
               <Label className="text-xs text-stone-500">Product</Label>
-              <Select value={productFilter} onValueChange={setProductFilter}>
+              <Select value={productFilter || 'all'} onValueChange={(val) => setProductFilter(val === 'all' ? '' : val)}>
                 <SelectTrigger data-testid="statement-product-filter">
                   <SelectValue placeholder="All Products" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">All Products</SelectItem>
+                  <SelectItem value="all">All Products</SelectItem>
                   {products.map(p => (
                     <SelectItem key={p.id} value={p.id}>{p.product_name}</SelectItem>
                   ))}
@@ -344,12 +344,12 @@ export const InventoryStatements = () => {
             </div>
             <div>
               <Label className="text-xs text-stone-500">Vendor</Label>
-              <Select value={vendorFilter} onValueChange={setVendorFilter}>
+              <Select value={vendorFilter || 'all'} onValueChange={(val) => setVendorFilter(val === 'all' ? '' : val)}>
                 <SelectTrigger data-testid="statement-vendor-filter">
                   <SelectValue placeholder="All Vendors" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">All Vendors</SelectItem>
+                  <SelectItem value="all">All Vendors</SelectItem>
                   {vendors.map(v => (
                     <SelectItem key={v.id} value={v.id}>{v.vendor_name}</SelectItem>
                   ))}
