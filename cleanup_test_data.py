@@ -1,6 +1,6 @@
 import requests
 
-BASE_URL = "https://stockify-55.preview.emergentagent.com/api"
+BASE_URL = "https://challan-ready.preview.emergentagent.com/api"
 
 def cleanup_all_data():
     print("🧹 Cleaning up test data...")

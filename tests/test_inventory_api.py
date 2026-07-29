@@ -8,7 +8,7 @@ import os
 import uuid
 from datetime import datetime
 
-BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://stockify-55.preview.emergentagent.com')
+BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', 'https://challan-ready.preview.emergentagent.com')
 
 # Test credentials
 ADMIN_EMAIL = "pawandeep"
