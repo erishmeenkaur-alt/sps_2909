@@ -194,6 +194,7 @@ function Dashboard() {
   const [showTransactionEditSheet, setShowTransactionEditSheet] = useState(false);
   const [showTransactionHistory, setShowTransactionHistory] = useState(false);
   const [selectedTransactionForHistory, setSelectedTransactionForHistory] = useState(null);
+  const [recentlyUpdatedTransactionId, setRecentlyUpdatedTransactionId] = useState(null);
   
   // Archive states
   const [selectedArchiveItems, setSelectedArchiveItems] = useState([]);
@@ -1662,13 +1663,13 @@ function Dashboard() {
                           }
                         />
                       </TableHead>
-                      <SortableHeader column="transaction_date" label="Date & Time" sortConfig={transactionSort} onSort={setTransactionSort} />
-                      <SortableHeader column="product_name" label="Product" sortConfig={transactionSort} onSort={setTransactionSort} />
-                      <SortableHeader column="vendor_name" label="Vendor" sortConfig={transactionSort} onSort={setTransactionSort} />
-                      <TableHead>Type</TableHead>
-                      <SortableHeader column="quantity" label="Quantity (kg)" sortConfig={transactionSort} onSort={setTransactionSort} className="text-right" />
-                      <TableHead>Notes</TableHead>
-                      <TableHead className="text-center">Action</TableHead>
+                      <SortableHeader column="transaction_date" label="Date & Time" sortConfig={transactionSort} onSort={setTransactionSort} className="w-40" />
+                      <SortableHeader column="product_name" label="Product" sortConfig={transactionSort} onSort={setTransactionSort} className="w-36" />
+                      <SortableHeader column="vendor_name" label="Vendor" sortConfig={transactionSort} onSort={setTransactionSort} className="w-44" />
+                      <TableHead className="w-20">Type</TableHead>
+                      <SortableHeader column="quantity" label="Qty (kg)" sortConfig={transactionSort} onSort={setTransactionSort} className="text-right w-24" />
+                      <TableHead className="min-w-[200px]">Notes</TableHead>
+                      <TableHead className="text-center w-20">Action</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -1680,7 +1681,17 @@ function Dashboard() {
                       </TableRow>
                     ) : (
                       filteredTransactions.slice(0, 100).map((trans) => (
-                        <TableRow key={trans.id} className={selectedTransactionIds.includes(trans.id) ? 'bg-amber-50' : ''}>
+                        <TableRow 
+                          key={trans.id} 
+                          className={`transition-colors duration-500 ${
+                            recentlyUpdatedTransactionId === trans.id 
+                              ? 'bg-lime-100 border-l-4 border-l-lime-500' 
+                              : selectedTransactionIds.includes(trans.id) 
+                                ? 'bg-amber-50' 
+                                : ''
+                          }`}
+                          data-testid={`transaction-row-${trans.id}`}
+                        >
                           <TableCell>
                             {trans.transaction_type === 'out' && (
                               <input
@@ -1698,11 +1709,26 @@ function Dashboard() {
                               />
                             )}
                           </TableCell>
-                          <TableCell className="font-medium">
-                            {new Date(trans.transaction_date).toLocaleString()}
+                          <TableCell className="font-medium whitespace-nowrap text-sm">
+                            {new Date(trans.transaction_date).toLocaleDateString('en-IN', {
+                              day: '2-digit',
+                              month: 'short',
+                              year: 'numeric'
+                            })}
+                            <span className="text-stone-400 ml-1">
+                              {new Date(trans.transaction_date).toLocaleTimeString('en-IN', {
+                                hour: '2-digit',
+                                minute: '2-digit',
+                                hour12: true
+                              })}
+                            </span>
                           </TableCell>
-                          <TableCell>{trans.product_name}</TableCell>
-                          <TableCell>{trans.vendor_name}</TableCell>
+                          <TableCell className="font-medium truncate max-w-[140px]" title={trans.product_name}>
+                            {trans.product_name}
+                          </TableCell>
+                          <TableCell className="truncate max-w-[180px]" title={trans.vendor_name}>
+                            {trans.vendor_name}
+                          </TableCell>
                           <TableCell>
                             {trans.transaction_type === 'in' ? (
                               <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-lime-100 text-lime-800 border border-lime-200">
@@ -1714,10 +1740,14 @@ function Dashboard() {
                               </span>
                             )}
                           </TableCell>
-                          <TableCell className="text-right font-medium">{trans.quantity.toFixed(2)}</TableCell>
-                          <TableCell className="text-stone-500">
-                            <div className="flex items-center gap-2">
-                              {trans.notes || "-"}
+                          <TableCell className="text-right font-mono font-medium tabular-nums">
+                            {trans.quantity.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                          </TableCell>
+                          <TableCell className="text-stone-600 text-sm">
+                            <div className="flex items-center gap-2 max-w-[250px]">
+                              <span className="truncate" title={trans.notes || '-'}>
+                                {trans.notes || "-"}
+                              </span>
                               <EditedBadge 
                                 transaction={trans} 
                                 onClick={() => {
@@ -1728,16 +1758,16 @@ function Dashboard() {
                             </div>
                           </TableCell>
                           <TableCell className="text-center">
-                            <div className="flex items-center justify-center gap-1">
+                            <div className="flex items-center justify-center gap-0.5">
                               {hasPermission('manager') && (
                                 <Button
                                   variant="ghost"
-                                  size="sm"
+                                  size="icon"
                                   onClick={() => {
                                     setEditingTransaction(trans);
                                     setShowTransactionEditSheet(true);
                                   }}
-                                  className="text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+                                  className="h-8 w-8 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
                                   title="Edit Transaction"
                                   data-testid={`edit-transaction-btn-${trans.id}`}
                                 >
@@ -1747,12 +1777,12 @@ function Dashboard() {
                               {trans.transaction_type === 'out' && (
                                 <Button
                                   variant="ghost"
-                                  size="sm"
+                                  size="icon"
                                   onClick={() => {
                                     setSelectedChallanTransactions([trans]);
                                     setShowChallanModal(true);
                                   }}
-                                  className="text-amber-700 hover:text-amber-800 hover:bg-amber-50"
+                                  className="h-8 w-8 text-amber-700 hover:text-amber-800 hover:bg-amber-50"
                                   title="Print Challan"
                                 >
                                   <Truck className="w-4 h-4" />
@@ -2596,8 +2626,18 @@ function Dashboard() {
             setShowTransactionEditSheet(false);
             setEditingTransaction(null);
           }}
-          onSuccess={() => {
-            fetchTransactions();
+          onSuccess={(updatedTransaction) => {
+            // Update the specific transaction in state (in-place update)
+            setTransactions(prev => 
+              prev.map(t => t.id === updatedTransaction.id ? updatedTransaction : t)
+            );
+            // Set the recently updated transaction for highlighting
+            setRecentlyUpdatedTransactionId(updatedTransaction.id);
+            // Clear the highlight after 4 seconds
+            setTimeout(() => {
+              setRecentlyUpdatedTransactionId(null);
+            }, 4000);
+            // Refresh inventory since transaction edit may affect stock
             fetchInventory();
           }}
         />

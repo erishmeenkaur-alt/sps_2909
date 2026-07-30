@@ -118,14 +118,16 @@ export const TransactionEditSheet = ({
         return;
       }
 
-      await axios.put(
+      // PUT returns the updated transaction
+      const response = await axios.put(
         `${API}/api/transactions/${transaction.id}`,
         updateData,
         { withCredentials: true }
       );
 
       toast.success("Transaction updated successfully");
-      if (onSuccess) onSuccess();
+      // Pass the updated transaction back to parent for in-place update
+      if (onSuccess) onSuccess(response.data);
       onClose();
     } catch (error) {
       toast.error(error.response?.data?.detail || "Failed to update transaction");
