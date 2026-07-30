@@ -149,6 +149,14 @@ Build a comprehensive inventory management system for SPS Groups with multi-ware
 - ✅ **Context Preservation**: Filters, search, sort order, and scroll position preserved after editing
 - ✅ **Optimistic Update**: Single transaction updated in state via `setTransactions(prev.map(...))` instead of full refetch
 
+### July 30, 2026 - UI Consistency & Pagination
+- ✅ **Action Column Consistency**: Transactions Action column now matches Products Master (right-aligned, consistent icon spacing with `mr-2`)
+- ✅ **Pagination Component**: Created new `TablePagination.jsx` with page size selector (50/100/200) and full navigation (First, Prev, Page Numbers, Next, Last)
+- ✅ **Tables Updated**: Added pagination to Transactions (72 items → 2 pages), Products, Vendors, and Inventory tables
+- ✅ **Default Page Size**: 50 rows per page across all tables
+- ✅ **State Preservation**: Page resets to 1 when search/sort changes; user state preserved after editing
+- ✅ **Responsive**: Pagination controls hide First/Last on mobile, show page numbers dynamically
+
 ## Pending/Future Tasks (P1/P2)
 
 ### P2 - Dashboard Refactoring
