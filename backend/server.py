@@ -2081,7 +2081,7 @@ async def archive_items(
         "category": db.categories
     }
     collection = collection_map.get(item_type)
-    if not collection:
+    if collection is None:
         raise HTTPException(status_code=400, detail="Invalid item type")
     
     archived_count = 0
@@ -2209,6 +2209,8 @@ async def restore_archived_item(
     
     # Restore the item
     await collection.insert_one(item_data)
+    # Remove MongoDB internal _id added by insert to avoid serialization issues
+    item_data.pop("_id", None)
     
     # Delete from archive
     await db.archived_items.delete_one({"id": archive_id})
