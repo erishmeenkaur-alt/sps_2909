@@ -15,7 +15,7 @@ import { toast } from 'sonner';
 import axios from 'axios';
 import * as XLSX from 'xlsx';
 import jsPDF from 'jspdf';
-import 'jspdf-autotable';
+import autoTable from 'jspdf-autotable';
 
 const API = process.env.REACT_APP_BACKEND_URL;
 
@@ -92,6 +92,11 @@ export const InventoryReports = () => {
   const [vendors, setVendors] = useState([]);
   const [loading, setLoading] = useState(true);
   
+  // All Warehouses view
+  const [viewAllWarehouses, setViewAllWarehouses] = useState(false);
+  const [allWarehousesData, setAllWarehousesData] = useState(null);
+  const [loadingAllWarehouses, setLoadingAllWarehouses] = useState(false);
+  
   // Filters
   const [productFilter, setProductFilter] = useState('');
   const [vendorFilter, setVendorFilter] = useState('');
@@ -106,6 +111,12 @@ export const InventoryReports = () => {
   useEffect(() => {
     fetchData();
   }, []);
+
+  useEffect(() => {
+    if (viewAllWarehouses) {
+      fetchAllWarehousesData();
+    }
+  }, [viewAllWarehouses]);
 
   const fetchData = async () => {
     setLoading(true);
@@ -124,6 +135,25 @@ export const InventoryReports = () => {
       toast.error("Failed to fetch report data");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const fetchAllWarehousesData = async () => {
+    setLoadingAllWarehouses(true);
+    try {
+      const [inventoryRes, summaryRes] = await Promise.all([
+        axios.get(`${API}/api/reports/all-warehouses/inventory`, { withCredentials: true }),
+        axios.get(`${API}/api/reports/all-warehouses/summary`, { withCredentials: true })
+      ]);
+      setAllWarehousesData({
+        inventory: inventoryRes.data || [],
+        summary: summaryRes.data || { warehouses: [], totals: {} }
+      });
+    } catch (error) {
+      toast.error("Failed to fetch all-warehouses data. You may not have permission.");
+      setViewAllWarehouses(false);
+    } finally {
+      setLoadingAllWarehouses(false);
     }
   };
 
@@ -246,7 +276,7 @@ export const InventoryReports = () => {
     
     const tableData = data.map(row => columns.map(col => row[col.key] ?? ''));
     
-    doc.autoTable({
+    autoTable(doc, {
       head: [columns.map(col => col.label)],
       body: tableData,
       startY: 28,
@@ -329,9 +359,98 @@ export const InventoryReports = () => {
       <div className="flex justify-between items-center">
         <div>
           <h2 className="text-2xl font-bold text-stone-800">Inventory Reports</h2>
-          <p className="text-sm text-stone-500">Comprehensive inventory analysis and reporting</p>
+          <p className="text-sm text-stone-500">
+            {viewAllWarehouses ? 'Viewing data across ALL warehouses' : 'Current warehouse inventory analysis'}
+          </p>
+        </div>
+        <div className="flex items-center gap-3">
+          <label className="flex items-center gap-2 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={viewAllWarehouses}
+              onChange={(e) => setViewAllWarehouses(e.target.checked)}
+              className="rounded border-stone-300 text-lime-600 focus:ring-lime-500"
+              data-testid="all-warehouses-toggle"
+            />
+            <span className="text-sm font-medium text-stone-700">View All Warehouses</span>
+          </label>
         </div>
       </div>
+
+      {/* All Warehouses Summary Panel */}
+      {viewAllWarehouses && allWarehousesData && (
+        <Card className="border-2 border-lime-200 bg-lime-50">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-lg flex items-center gap-2">
+              <Package className="w-5 h-5 text-lime-700" />
+              All Warehouses Summary
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {loadingAllWarehouses ? (
+              <div className="flex items-center justify-center py-4">
+                <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-lime-700"></div>
+              </div>
+            ) : (
+              <div className="grid grid-cols-5 gap-4">
+                <div className="text-center p-3 bg-white rounded-lg border">
+                  <p className="text-2xl font-bold text-stone-800">{allWarehousesData.summary.totals?.total_warehouses || 0}</p>
+                  <p className="text-xs text-stone-500">Warehouses</p>
+                </div>
+                <div className="text-center p-3 bg-white rounded-lg border">
+                  <p className="text-2xl font-bold text-blue-600">{(allWarehousesData.summary.totals?.total_opening_stock || 0).toFixed(0)}</p>
+                  <p className="text-xs text-stone-500">Opening Stock (kg)</p>
+                </div>
+                <div className="text-center p-3 bg-white rounded-lg border">
+                  <p className="text-2xl font-bold text-lime-600">+{(allWarehousesData.summary.totals?.total_stock_in || 0).toFixed(0)}</p>
+                  <p className="text-xs text-stone-500">Total Stock In (kg)</p>
+                </div>
+                <div className="text-center p-3 bg-white rounded-lg border">
+                  <p className="text-2xl font-bold text-rose-600">-{(allWarehousesData.summary.totals?.total_stock_out || 0).toFixed(0)}</p>
+                  <p className="text-xs text-stone-500">Total Stock Out (kg)</p>
+                </div>
+                <div className="text-center p-3 bg-white rounded-lg border">
+                  <p className="text-2xl font-bold text-amber-600">{(allWarehousesData.summary.totals?.total_current_stock || 0).toFixed(0)}</p>
+                  <p className="text-xs text-stone-500">Total Current Stock (kg)</p>
+                </div>
+              </div>
+            )}
+            
+            {/* Per-Warehouse Breakdown */}
+            {!loadingAllWarehouses && allWarehousesData.summary.warehouses?.length > 0 && (
+              <div className="mt-4">
+                <p className="text-sm font-medium text-stone-600 mb-2">Per-Warehouse Breakdown:</p>
+                <div className="overflow-x-auto">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Warehouse</TableHead>
+                        <TableHead className="text-right">Opening</TableHead>
+                        <TableHead className="text-right">Stock In</TableHead>
+                        <TableHead className="text-right">Stock Out</TableHead>
+                        <TableHead className="text-right">Current</TableHead>
+                        <TableHead className="text-right">Transactions</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {allWarehousesData.summary.warehouses.map((ws, idx) => (
+                        <TableRow key={idx}>
+                          <TableCell className="font-medium">{ws.warehouse}</TableCell>
+                          <TableCell className="text-right text-blue-600">{(ws.opening_stock || 0).toFixed(2)}</TableCell>
+                          <TableCell className="text-right text-lime-600">+{(ws.total_in || 0).toFixed(2)}</TableCell>
+                          <TableCell className="text-right text-rose-600">-{(ws.total_out || 0).toFixed(2)}</TableCell>
+                          <TableCell className="text-right font-bold">{(ws.current_stock || 0).toFixed(2)}</TableCell>
+                          <TableCell className="text-right">{ws.transaction_count || 0}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
 
       <Tabs value={activeReport} onValueChange={setActiveReport} className="w-full">
         <TabsList className="grid grid-cols-5 w-full max-w-3xl">

@@ -970,6 +970,18 @@ function Dashboard() {
                       placeholder="Search products..."
                       className="w-64"
                     />
+                    {hasPermission('manager') && selectedProductsForArchive.length > 0 && (
+                      <Button
+                        onClick={() => handleArchiveItems(selectedProductsForArchive, 'product')}
+                        variant="outline"
+                        className="border-amber-500 text-amber-700 hover:bg-amber-50"
+                        disabled={archiveLoading}
+                        data-testid="archive-selected-products-btn"
+                      >
+                        <Archive className="w-4 h-4 mr-2" />
+                        Archive ({selectedProductsForArchive.length})
+                      </Button>
+                    )}
                     {hasPermission('manager') && (
                       <Sheet open={isProductSheetOpen} onOpenChange={setIsProductSheetOpen}>
                         <SheetTrigger asChild>
@@ -1028,6 +1040,23 @@ function Dashboard() {
                     <Table>
                       <TableHeader>
                         <TableRow>
+                          {hasPermission('manager') && (
+                            <TableHead className="w-10">
+                              <input
+                                type="checkbox"
+                                className="rounded border-stone-300"
+                                checked={filteredProducts.length > 0 && selectedProductsForArchive.length === filteredProducts.length}
+                                onChange={(e) => {
+                                  if (e.target.checked) {
+                                    setSelectedProductsForArchive(filteredProducts.map(p => p.id));
+                                  } else {
+                                    setSelectedProductsForArchive([]);
+                                  }
+                                }}
+                                data-testid="select-all-products"
+                              />
+                            </TableHead>
+                          )}
                           <SortableHeader column="product_name" label="Product Name" sortConfig={productSort} onSort={setProductSort} />
                           <SortableHeader column="category" label="Category" sortConfig={productSort} onSort={setProductSort} />
                           <TableHead className="text-right">Actions</TableHead>
@@ -1036,13 +1065,30 @@ function Dashboard() {
                       <TableBody>
                         {filteredProducts.length === 0 ? (
                           <TableRow>
-                            <TableCell colSpan={3} className="text-center py-8 text-stone-500">
+                            <TableCell colSpan={hasPermission('manager') ? 4 : 3} className="text-center py-8 text-stone-500">
                               {productSearch ? `No products found matching "${productSearch}"` : "No products found. Add your first product to get started."}
                             </TableCell>
                           </TableRow>
                         ) : (
                           filteredProducts.map((product) => (
-                            <TableRow key={product.id}>
+                            <TableRow key={product.id} className={selectedProductsForArchive.includes(product.id) ? 'bg-amber-50' : ''}>
+                              {hasPermission('manager') && (
+                                <TableCell>
+                                  <input
+                                    type="checkbox"
+                                    className="rounded border-stone-300"
+                                    checked={selectedProductsForArchive.includes(product.id)}
+                                    onChange={(e) => {
+                                      if (e.target.checked) {
+                                        setSelectedProductsForArchive([...selectedProductsForArchive, product.id]);
+                                      } else {
+                                        setSelectedProductsForArchive(selectedProductsForArchive.filter(id => id !== product.id));
+                                      }
+                                    }}
+                                    data-testid={`product-checkbox-${product.id}`}
+                                  />
+                                </TableCell>
+                              )}
                               <TableCell className="font-medium">{product.product_name}</TableCell>
                               <TableCell>
                                 <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800 border border-amber-200">
@@ -1096,6 +1142,18 @@ function Dashboard() {
                       placeholder="Search vendors..."
                       className="w-64"
                     />
+                    {hasPermission('manager') && selectedVendorsForArchive.length > 0 && (
+                      <Button
+                        onClick={() => handleArchiveItems(selectedVendorsForArchive, 'vendor')}
+                        variant="outline"
+                        className="border-amber-500 text-amber-700 hover:bg-amber-50"
+                        disabled={archiveLoading}
+                        data-testid="archive-selected-vendors-btn"
+                      >
+                        <Archive className="w-4 h-4 mr-2" />
+                        Archive ({selectedVendorsForArchive.length})
+                      </Button>
+                    )}
                     {hasPermission('manager') && (
                       <Sheet open={isVendorSheetOpen} onOpenChange={setIsVendorSheetOpen}>
                         <SheetTrigger asChild>
@@ -1150,6 +1208,23 @@ function Dashboard() {
                     <Table>
                       <TableHeader>
                         <TableRow>
+                          {hasPermission('manager') && (
+                            <TableHead className="w-10">
+                              <input
+                                type="checkbox"
+                                className="rounded border-stone-300"
+                                checked={filteredVendors.length > 0 && selectedVendorsForArchive.length === filteredVendors.length}
+                                onChange={(e) => {
+                                  if (e.target.checked) {
+                                    setSelectedVendorsForArchive(filteredVendors.map(v => v.id));
+                                  } else {
+                                    setSelectedVendorsForArchive([]);
+                                  }
+                                }}
+                                data-testid="select-all-vendors"
+                              />
+                            </TableHead>
+                          )}
                           <SortableHeader column="vendor_name" label="Vendor Name" sortConfig={vendorSort} onSort={setVendorSort} />
                           <SortableHeader column="contact" label="Contact" sortConfig={vendorSort} onSort={setVendorSort} />
                           <TableHead className="text-right">Actions</TableHead>
@@ -1158,13 +1233,30 @@ function Dashboard() {
                       <TableBody>
                         {filteredVendors.length === 0 ? (
                           <TableRow>
-                            <TableCell colSpan={3} className="text-center py-8 text-stone-500">
+                            <TableCell colSpan={hasPermission('manager') ? 4 : 3} className="text-center py-8 text-stone-500">
                               {vendorSearch ? `No vendors found matching "${vendorSearch}"` : "No vendors found. Add your first vendor to get started."}
                             </TableCell>
                           </TableRow>
                         ) : (
                           filteredVendors.map((vendor) => (
-                            <TableRow key={vendor.id}>
+                            <TableRow key={vendor.id} className={selectedVendorsForArchive.includes(vendor.id) ? 'bg-amber-50' : ''}>
+                              {hasPermission('manager') && (
+                                <TableCell>
+                                  <input
+                                    type="checkbox"
+                                    className="rounded border-stone-300"
+                                    checked={selectedVendorsForArchive.includes(vendor.id)}
+                                    onChange={(e) => {
+                                      if (e.target.checked) {
+                                        setSelectedVendorsForArchive([...selectedVendorsForArchive, vendor.id]);
+                                      } else {
+                                        setSelectedVendorsForArchive(selectedVendorsForArchive.filter(id => id !== vendor.id));
+                                      }
+                                    }}
+                                    data-testid={`vendor-checkbox-${vendor.id}`}
+                                  />
+                                </TableCell>
+                              )}
                               <TableCell className="font-medium">{vendor.vendor_name}</TableCell>
                               <TableCell>{vendor.contact || "N/A"}</TableCell>
                               <TableCell className="text-right">

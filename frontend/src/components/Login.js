@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Wheat, Building2, Globe } from "lucide-react";
+import { Wheat, Building2, Globe, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -22,6 +22,15 @@ export const Login = () => {
   const [warehouses, setWarehouses] = useState([]);
   const [loading, setLoading] = useState(false);
   const [fetchingWarehouses, setFetchingWarehouses] = useState(false);
+  const [lastUsedWarehouse, setLastUsedWarehouse] = useState(null);
+
+  // Load last used warehouse from localStorage on mount
+  useEffect(() => {
+    const savedWarehouse = localStorage.getItem('lastUsedWarehouse');
+    if (savedWarehouse) {
+      setLastUsedWarehouse(savedWarehouse);
+    }
+  }, []);
 
   // Fetch warehouses when email is entered
   const fetchUserWarehouses = async (userEmail) => {
@@ -31,7 +40,13 @@ export const Login = () => {
     try {
       const response = await axios.get(`${API}/auth/user-warehouses/${encodeURIComponent(userEmail)}`);
       setWarehouses(response.data);
-      if (response.data.length > 0) {
+      
+      // Check if last used warehouse is in the list
+      const savedWarehouse = localStorage.getItem('lastUsedWarehouse');
+      if (savedWarehouse && response.data.includes(savedWarehouse)) {
+        setWarehouse(savedWarehouse);
+      } else if (response.data.length > 0) {
+        // Default to first warehouse if saved one is not available
         setWarehouse(response.data[0]);
       }
     } catch (error) {
@@ -59,6 +74,9 @@ export const Login = () => {
         {},
         { withCredentials: true }
       );
+      
+      // Save last used warehouse to localStorage
+      localStorage.setItem('lastUsedWarehouse', warehouse);
       
       toast.success("Login successful!");
       navigate("/dashboard", { state: { user: response.data.user, warehouse: response.data.warehouse } });
@@ -149,11 +167,22 @@ export const Login = () => {
                 </SelectTrigger>
                 <SelectContent>
                   {warehouses.map((wh) => (
-                    <SelectItem key={wh} value={wh}>{wh}</SelectItem>
+                    <SelectItem key={wh} value={wh}>
+                      <span className="flex items-center gap-2">
+                        {wh}
+                        {lastUsedWarehouse === wh && (
+                          <Star className="w-3 h-3 text-amber-500 fill-amber-500" title="Last used" />
+                        )}
+                      </span>
+                    </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
-              <p className="text-xs text-stone-500">{t('login.warehouse')}</p>
+              {lastUsedWarehouse && warehouses.includes(lastUsedWarehouse) && (
+                <p className="text-xs text-amber-600 flex items-center gap-1">
+                  <Star className="w-3 h-3" /> Last used: {lastUsedWarehouse}
+                </p>
+              )}
             </div>
             <Button
               type="submit"

@@ -673,6 +673,17 @@ async def login(email: str, password: str, warehouse: str, response: Response):
     doc['created_at'] = doc['created_at'].isoformat()
     await db.user_sessions.insert_one(doc)
     
+    # Save user's last used warehouse preference
+    await db.user_preferences.update_one(
+        {"user_id": user['user_id']},
+        {"$set": {
+            "user_id": user['user_id'],
+            "last_warehouse": warehouse,
+            "updated_at": datetime.now(timezone.utc).isoformat()
+        }},
+        upsert=True
+    )
+    
     # Set cookie
     response.set_cookie(
         key="session_token",
@@ -964,6 +975,153 @@ async def get_warehouses_list(current_user: User = Depends(get_current_user)):
         }
         for wh in warehouses
     ]
+
+
+# ========== USER PREFERENCES ==========
+
+@api_router.get("/user/preferences")
+async def get_user_preferences(current_user: User = Depends(get_current_user)):
+    """Get user preferences including last used warehouse"""
+    prefs = await db.user_preferences.find_one({"user_id": current_user.user_id}, {"_id": 0})
+    return prefs or {"user_id": current_user.user_id, "last_warehouse": None}
+
+
+@api_router.put("/user/preferences")
+async def update_user_preferences(
+    last_warehouse: Optional[str] = None,
+    current_user: User = Depends(get_current_user)
+):
+    """Update user preferences"""
+    update_data = {"user_id": current_user.user_id, "updated_at": datetime.now(timezone.utc).isoformat()}
+    if last_warehouse:
+        update_data["last_warehouse"] = last_warehouse
+    
+    await db.user_preferences.update_one(
+        {"user_id": current_user.user_id},
+        {"$set": update_data},
+        upsert=True
+    )
+    return {"message": "Preferences updated", "last_warehouse": last_warehouse}
+
+
+# ========== ALL-WAREHOUSE DATA ENDPOINTS ==========
+
+@api_router.get("/reports/all-warehouses/inventory")
+async def get_all_warehouses_inventory(current_user: User = Depends(get_current_user)):
+    """Get inventory data across all warehouses"""
+    # Only allow admin and managers
+    if current_user.role not in ['admin', 'manager']:
+        raise HTTPException(status_code=403, detail="Access denied")
+    
+    # Get all transactions grouped by product across all warehouses
+    pipeline = [
+        {"$group": {
+            "_id": {"product_id": "$product_id", "warehouse": "$warehouse"},
+            "product_name": {"$first": "$product_name"},
+            "total_in": {"$sum": {"$cond": [{"$eq": ["$transaction_type", "in"]}, "$quantity", 0]}},
+            "total_out": {"$sum": {"$cond": [{"$eq": ["$transaction_type", "out"]}, "$quantity", 0]}}
+        }},
+        {"$project": {
+            "_id": 0,
+            "product_id": "$_id.product_id",
+            "warehouse": "$_id.warehouse",
+            "product_name": 1,
+            "total_in": 1,
+            "total_out": 1,
+            "current_stock": {"$subtract": ["$total_in", "$total_out"]}
+        }},
+        {"$sort": {"warehouse": 1, "product_name": 1}}
+    ]
+    
+    result = await db.transactions.aggregate(pipeline).to_list(10000)
+    
+    # Add opening stock
+    for item in result:
+        opening = await db.opening_stock.find_one(
+            {"product_id": item["product_id"], "warehouse": item["warehouse"]},
+            {"_id": 0}
+        )
+        item["opening_stock"] = opening.get("quantity", 0) if opening else 0
+        item["current_stock"] = item["opening_stock"] + item["total_in"] - item["total_out"]
+    
+    return result
+
+
+@api_router.get("/reports/all-warehouses/transactions")
+async def get_all_warehouses_transactions(
+    start_date: Optional[str] = None,
+    end_date: Optional[str] = None,
+    limit: int = Query(500, ge=1, le=5000),
+    current_user: User = Depends(get_current_user)
+):
+    """Get transactions across all warehouses"""
+    if current_user.role not in ['admin', 'manager']:
+        raise HTTPException(status_code=403, detail="Access denied")
+    
+    query = {}
+    if start_date:
+        query["transaction_date"] = {"$gte": start_date}
+    if end_date:
+        if "transaction_date" not in query:
+            query["transaction_date"] = {}
+        query["transaction_date"]["$lte"] = end_date + "T23:59:59"
+    
+    transactions = await db.transactions.find(query, {"_id": 0}).sort("transaction_date", -1).limit(limit).to_list(limit)
+    return transactions
+
+
+@api_router.get("/reports/all-warehouses/summary")
+async def get_all_warehouses_summary(current_user: User = Depends(get_current_user)):
+    """Get summary statistics across all warehouses"""
+    if current_user.role not in ['admin', 'manager']:
+        raise HTTPException(status_code=403, detail="Access denied")
+    
+    # Get warehouse-wise summary
+    pipeline = [
+        {"$group": {
+            "_id": "$warehouse",
+            "total_in": {"$sum": {"$cond": [{"$eq": ["$transaction_type", "in"]}, "$quantity", 0]}},
+            "total_out": {"$sum": {"$cond": [{"$eq": ["$transaction_type", "out"]}, "$quantity", 0]}},
+            "transaction_count": {"$sum": 1}
+        }},
+        {"$project": {
+            "_id": 0,
+            "warehouse": "$_id",
+            "total_in": 1,
+            "total_out": 1,
+            "transaction_count": 1,
+            "net_stock": {"$subtract": ["$total_in", "$total_out"]}
+        }},
+        {"$sort": {"warehouse": 1}}
+    ]
+    
+    warehouse_summary = await db.transactions.aggregate(pipeline).to_list(100)
+    
+    # Get opening stock per warehouse
+    for ws in warehouse_summary:
+        opening_pipeline = [
+            {"$match": {"warehouse": ws["warehouse"]}},
+            {"$group": {"_id": None, "total": {"$sum": "$quantity"}}}
+        ]
+        opening_result = await db.opening_stock.aggregate(opening_pipeline).to_list(1)
+        ws["opening_stock"] = opening_result[0]["total"] if opening_result else 0
+        ws["current_stock"] = ws["opening_stock"] + ws["total_in"] - ws["total_out"]
+    
+    # Calculate totals
+    totals = {
+        "total_warehouses": len(warehouse_summary),
+        "total_transactions": sum(ws["transaction_count"] for ws in warehouse_summary),
+        "total_stock_in": sum(ws["total_in"] for ws in warehouse_summary),
+        "total_stock_out": sum(ws["total_out"] for ws in warehouse_summary),
+        "total_opening_stock": sum(ws["opening_stock"] for ws in warehouse_summary),
+        "total_current_stock": sum(ws["current_stock"] for ws in warehouse_summary)
+    }
+    
+    return {
+        "warehouses": warehouse_summary,
+        "totals": totals
+    }
+
 
 @api_router.delete("/admin/warehouses/{warehouse_id}")
 async def delete_warehouse(
@@ -1842,7 +2000,7 @@ async def update_transaction(
     # Add edit tracking
     edit_entry = {
         "edited_by": current_user.user_id,
-        "edited_by_name": current_user.full_name,
+        "edited_by_name": current_user.name,
         "edit_date": datetime.now(timezone.utc).isoformat(),
         "original_values": {k: str(v) if isinstance(v, datetime) else v for k, v in original_values.items() if k in new_values},
         "new_values": {k: str(v) if isinstance(v, datetime) else v for k, v in new_values.items()}
@@ -1870,7 +2028,7 @@ async def update_transaction(
         "entity_type": "transaction",
         "entity_id": transaction_id,
         "user_id": current_user.user_id,
-        "user_name": current_user.full_name,
+        "user_name": current_user.name,
         "warehouse": current_warehouse,
         "details": {
             "original_values": edit_entry["original_values"],
@@ -1953,7 +2111,7 @@ async def archive_items(
             "item_type": item_type,
             "item_data": item,
             "archived_by": current_user.user_id,
-            "archived_by_name": current_user.full_name,
+            "archived_by_name": current_user.name,
             "archived_at": datetime.now(timezone.utc).isoformat(),
             "warehouse": current_warehouse,
             "reason": reason
@@ -1974,7 +2132,7 @@ async def archive_items(
             "entity_type": item_type,
             "entity_id": item_id,
             "user_id": current_user.user_id,
-            "user_name": current_user.full_name,
+            "user_name": current_user.name,
             "warehouse": current_warehouse,
             "details": {"item_name": item.get("product_name") or item.get("vendor_name") or item.get("name")},
             "timestamp": datetime.now(timezone.utc).isoformat()
@@ -2062,7 +2220,7 @@ async def restore_archived_item(
         "entity_type": item_type,
         "entity_id": item_data["id"],
         "user_id": current_user.user_id,
-        "user_name": current_user.full_name,
+        "user_name": current_user.name,
         "warehouse": archived.get("warehouse"),
         "details": {"item_name": item_data.get("product_name") or item_data.get("vendor_name") or item_data.get("name")},
         "timestamp": datetime.now(timezone.utc).isoformat()
@@ -2094,7 +2252,7 @@ async def permanently_delete_archived(
         "entity_type": archived["item_type"],
         "entity_id": archived["original_id"],
         "user_id": current_user.user_id,
-        "user_name": current_user.full_name,
+        "user_name": current_user.name,
         "warehouse": archived.get("warehouse"),
         "details": {
             "item_name": archived["item_data"].get("product_name") or archived["item_data"].get("vendor_name") or archived["item_data"].get("name"),

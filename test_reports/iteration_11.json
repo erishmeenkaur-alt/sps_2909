@@ -1,0 +1,54 @@
+{
+  "summary": "Verified all 3 bug fixes (Transaction Edit persistence, Statement Opening Balance row + running balance, Statement PDF Download). Backend: 9/9 pytest tests PASS (auth, transaction PUT/GET/history, statement data endpoints). Frontend: transaction edit sheet opens, notes update persists, toast 'Transaction updated successfully' shown, Edited badge renders and opens History dialog with clear original/new value diffs. Statements page renders (crash from iteration_10 fixed with sentinel 'all' Select values), Opening Balance row (100.50 kg) shown at top of table, running balance calculated correctly (Closing 64797.00). PDF Download initially failed with 'doc.autoTable is not a function' due to jspdf-autotable v5 API change; fixed by switching to functional autoTable(doc, opts) import in InventoryStatements.jsx and InventoryReports.jsx. Post-fix, PDF downloads successfully (122KB, multi-page).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "passed_tests": [
+    "POST /api/auth/login (query params) with pawandeep/Rasleen@123 + Main Warehouse",
+    "GET /api/auth/me returns admin user",
+    "GET /api/transactions, /api/products, /api/vendors, /api/inventory (statement data)",
+    "GET /api/inventory contains opening_stock and current_stock fields",
+    "PUT /api/transactions/{id} notes update -> is_edited=true, edit_history populated (>=1), notes persisted on subsequent GET",
+    "GET /api/transactions/{id}/history returns edit_history with edited_by_name/original_values/new_values",
+    "PUT /api/transactions/{invalid_id} returns 404",
+    "UI: Login with warehouse selector (native select), Main Warehouse selectable",
+    "UI: Transactions tab shows 70 rows with edit-transaction-* testids on each row",
+    "UI: Edit sheet opens, notes textarea editable, Save Changes triggers PUT and shows 'Transaction updated successfully' toast",
+    "UI: Edited badge (data-testid=edited-badge-{id}) appears after save",
+    "UI: Clicking Edited badge opens Transaction Edit History dialog with Original Values / New Values panels",
+    "UI: Reports > Statements sub-tab loads without runtime error (previous iteration crash is fixed)",
+    "UI: Statement filters (statement-product-filter, statement-vendor-filter, statement-start-date, statement-end-date, search) all present with testids",
+    "UI: Opening Balance row present as first table row showing 100.50",
+    "UI: Summary cards show Opening=100.50, In=+67943.50, Out=-3247.00, Closing=64797.00 (numbers reconcile: 100.5+67943.5-3247=64797)",
+    "UI: PDF Download (Download Statement -> PDF Document) succeeds, 122495-byte PDF generated, toast 'PDF exported successfully'",
+    "UI: Applying Start Date filter (2026-01-01) recalculates Opening Balance to include transactions before start (remained 100.50 since all txns are after the filter date, verified logic path executed via useMemo)"
+  ],
+  "failed_tests": [],
+  "test_report_links": [
+    "/app/backend/tests/test_transaction_edit_and_statement.py",
+    "/app/test_reports/pytest/pytest_results.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "jspdf-autotable v5 removed the doc.autoTable prototype extension. Any future usage must use `import autoTable from 'jspdf-autotable'` and call `autoTable(doc, options)`. Consider adding a lint rule or unit test to catch reintroduction of the old API.",
+    "TransactionUpdate PUT endpoint currently ignores product/vendor changes if value is falsy (empty string) due to `if update_data.product_id and ...`; acceptable since these fields are UUIDs but note this behavior for future.",
+    "InventoryStatements.jsx statement filter treats sentinel 'all' as no-filter via `val === 'all' ? '' : val`. Good pattern; consider extracting into a small helper for consistency across other Select filters.",
+    "Dashboard.js is 2411 lines (from prior review) - splitting per tab still recommended for maintainability.",
+    "Statement PDF/Excel exports currently include only the visible/rendered client-side data; if the transaction list is very large this could hit memory/perf limits - future consideration."
+  ],
+  "updated_files": [
+    "/app/frontend/src/components/InventoryStatements.jsx (fix: jspdf-autotable v5 import + autoTable(doc,...) call)",
+    "/app/frontend/src/components/InventoryReports.jsx (same fix, prophylactic - same bug pattern)",
+    "/app/backend/tests/test_transaction_edit_and_statement.py (new pytest suite, 9 tests)"
+  ],
+  "success_rate": {"backend": "100% (9/9)", "frontend": "100% for the 3 bug-fix flows tested"},
+  "test_credentials": {"admin": {"username": "pawandeep", "password": "Rasleen@123", "warehouse": "Main Warehouse"}},
+  "seed_data_creation": "None. Existing Main Warehouse data used (70 transactions, opening stock 100.50 kg). Test notes edits were made against transaction[0] and left as 'UITEST_*' in edit history - purely informational, not blocking.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "All 3 bugs from user request verified fixed. jspdf-autotable v5 requires functional API (import autoTable from 'jspdf-autotable'; autoTable(doc, opts)) - do not revert to doc.autoTable(...). Login flow: form has native <select> for warehouse, use page.select_option('select', label='Main Warehouse'). Main Warehouse has real data (70 txns, opening stock 100.50 kg). Galwali Gate has no transactions. Backend PUT /api/transactions/{id} accepts partial JSON body (TransactionUpdate model) - only pass fields that changed.",
+  "rca of the issue": "Bug 1 (Transaction Edit not saving) - Backend PUT /api/transactions/{id} was previously referencing current_user.full_name which does not exist on the User model (User.name). This raised AttributeError, aborted the update, and returned 500. Fixed by using current_user.name. Verified: is_edited=true and edit_history properly appended after each PUT. Bug 2 (Statement PDF download not working) - Two root causes: (a) InventoryStatements crashed at mount due to Radix Select disallowing empty-string values (fixed in iteration_10 by using 'all' sentinel). (b) jspdf-autotable v5.0.8 no longer attaches autoTable to jsPDF.prototype; the side-effect import `import 'jspdf-autotable'` no longer provides doc.autoTable, so exportToPDF threw 'doc.autoTable is not a function'. Fixed by importing `autoTable` as default and calling `autoTable(doc, {...})`. Bug 3 (Statement running balance missing opening balance) - Fixed in InventoryStatements.jsx: base opening stock from inventory + sum of transactions before start date -> openingBalance; running balance seeded from openingBalance and accumulates through in-range transactions. Opening Balance row rendered as first row of the transaction table; Closing Balance row rendered as last row. Verified numbers reconcile."
+}
