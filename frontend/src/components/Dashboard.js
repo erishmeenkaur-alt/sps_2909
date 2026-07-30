@@ -1757,13 +1757,14 @@ function Dashboard() {
                       <TableHead className="w-16">Type</TableHead>
                       <SortableHeader column="quantity" label="Qty (kg)" sortConfig={transactionSort} onSort={setTransactionSort} className="text-right w-24" />
                       <TableHead className="min-w-[180px]">Notes</TableHead>
-                      <TableHead className="text-right w-24">Actions</TableHead>
+                      <TableHead className="text-center w-14">Edit</TableHead>
+                      <TableHead className="text-center w-14">Challan</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {paginatedTransactions.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={8} className="text-center py-8 text-stone-500">
+                        <TableCell colSpan={9} className="text-center py-8 text-stone-500">
                           {transactionSearch ? `No transactions found matching "${transactionSearch}"` : "No transactions recorded yet."}
                         </TableCell>
                       </TableRow>
@@ -1845,38 +1846,45 @@ function Dashboard() {
                               />
                             </div>
                           </TableCell>
-                          <TableCell>
-                            <div className="flex items-center justify-end gap-1">
-                              {hasPermission('manager') && (
-                                <Button
-                                  onClick={() => {
-                                    setEditingTransaction(trans);
-                                    setShowTransactionEditSheet(true);
-                                  }}
-                                  variant="ghost"
-                                  size="icon"
-                                  className="h-8 w-8"
-                                  title="Edit Transaction"
-                                  data-testid={`edit-transaction-btn-${trans.id}`}
-                                >
-                                  <Edit2 className="w-4 h-4" />
-                                </Button>
-                              )}
-                              {trans.transaction_type === 'out' && (
-                                <Button
-                                  onClick={() => {
-                                    setSelectedChallanTransactions([trans]);
-                                    setShowChallanModal(true);
-                                  }}
-                                  variant="ghost"
-                                  size="icon"
-                                  className="h-8 w-8 text-amber-700 hover:text-amber-800 hover:bg-amber-50"
-                                  title="Print Challan"
-                                >
-                                  <Truck className="w-4 h-4" />
-                                </Button>
-                              )}
-                            </div>
+                          {/* Edit Column - Always visible for managers */}
+                          <TableCell className="text-center">
+                            {hasPermission('manager') ? (
+                              <Button
+                                onClick={() => {
+                                  setEditingTransaction(trans);
+                                  setShowTransactionEditSheet(true);
+                                }}
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8 mx-auto"
+                                title="Edit Transaction"
+                                data-testid={`edit-transaction-btn-${trans.id}`}
+                              >
+                                <Edit2 className="w-4 h-4" />
+                              </Button>
+                            ) : (
+                              <span className="text-stone-300">—</span>
+                            )}
+                          </TableCell>
+                          {/* Challan Column - Only for Stock Out transactions */}
+                          <TableCell className="text-center">
+                            {trans.transaction_type === 'out' ? (
+                              <Button
+                                onClick={() => {
+                                  setSelectedChallanTransactions([trans]);
+                                  setShowChallanModal(true);
+                                }}
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8 mx-auto text-amber-700 hover:text-amber-800 hover:bg-amber-50"
+                                title="Print Challan"
+                                data-testid={`challan-btn-${trans.id}`}
+                              >
+                                <Truck className="w-4 h-4" />
+                              </Button>
+                            ) : (
+                              <span className="text-stone-300">—</span>
+                            )}
                           </TableCell>
                         </TableRow>
                       ))

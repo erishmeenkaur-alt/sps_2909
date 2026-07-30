@@ -1,0 +1,31 @@
+{
+  "summary": "Frontend UI test for the redesigned Transactions table Actions section (split into 'Edit' and 'Challan' columns). All 7 requested test cases pass on Main Warehouse (50 transactions loaded, 25 In / 25 Out).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_results": {
+    "separate_columns": "PASS - Headers observed: ['', 'Date & Time', 'Product', 'Vendor', 'Type', 'Qty (kg)', 'Notes', 'Edit', 'Challan'] (9 columns total)",
+    "edit_column_alignment": "PASS - 50 edit buttons all at x=1441 (single unique X = perfect vertical alignment)",
+    "challan_column_alignment": "PASS - 25 challan (truck) buttons all at x=1502 (single unique X = perfect vertical alignment)",
+    "placeholder_stock_in": "PASS - All 25 Stock In rows show '—' placeholder in Challan column (text-stone-300)",
+    "edit_functionality": "PASS - Clicking Edit icon opens 'Edit Transaction' dialog",
+    "challan_functionality": "PASS - Clicking Challan icon on Stock Out row opens 'Print Delivery Challan (1 item)' modal (verified via screenshot)",
+    "row_height_consistency": "PASS - All 50 rows uniformly 49px height (single unique value regardless of icon vs placeholder)"
+  },
+  "test_report_links": [],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "Dashboard.js is ~2774 lines - consider splitting into smaller focused modules (Transactions table, modals, etc.) per <700 line guideline",
+    "Empty-state TableCell colSpan={9} correctly matches new 9-column layout - no regression"
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A", "frontend": "100%"},
+  "test_credentials": "pawandeep / Rasleen@123 / Main Warehouse (from /app/memory/test_credentials.md)",
+  "seed_data_creation": "None - used existing Main Warehouse data (70 transactions, 50 shown on first page)",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Login on Main Warehouse contains 25 In + 25 Out transactions on first page. Warehouse dropdown on login is a native <select> - use page.select_option('select', label='Main Warehouse'). Session cookies persist across page loads - clear_cookies() before re-login if switching warehouse."
+}
