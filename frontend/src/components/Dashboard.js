@@ -56,6 +56,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { toast } from "sonner";
 import * as XLSX from "xlsx";
 import { useLanguage } from "../LanguageContext";
+import TablePagination from "./ui/TablePagination";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
@@ -203,6 +204,16 @@ function Dashboard() {
   const [selectedCategoriesForArchive, setSelectedCategoriesForArchive] = useState([]);
   const [archiveLoading, setArchiveLoading] = useState(false);
   
+  // Pagination states (default 50 rows per page)
+  const [transactionPage, setTransactionPage] = useState(1);
+  const [transactionPageSize, setTransactionPageSize] = useState(50);
+  const [productPage, setProductPage] = useState(1);
+  const [productPageSize, setProductPageSize] = useState(50);
+  const [vendorPage, setVendorPage] = useState(1);
+  const [vendorPageSize, setVendorPageSize] = useState(50);
+  const [inventoryPage, setInventoryPage] = useState(1);
+  const [inventoryPageSize, setInventoryPageSize] = useState(50);
+  
   // Archive handler function
   const handleArchiveItems = async (itemIds, itemType) => {
     if (itemIds.length === 0) {
@@ -318,6 +329,53 @@ function Dashboard() {
     let data = filterData(categories, categorySearch, ['name', 'description']);
     return sortData(data, categorySort);
   }, [categories, categorySearch, categorySort]);
+
+  // Paginated data calculations
+  const paginatedTransactions = useMemo(() => {
+    const startIndex = (transactionPage - 1) * transactionPageSize;
+    return filteredTransactions.slice(startIndex, startIndex + transactionPageSize);
+  }, [filteredTransactions, transactionPage, transactionPageSize]);
+
+  const totalTransactionPages = useMemo(() => 
+    Math.ceil(filteredTransactions.length / transactionPageSize), 
+    [filteredTransactions.length, transactionPageSize]
+  );
+
+  const paginatedProducts = useMemo(() => {
+    const startIndex = (productPage - 1) * productPageSize;
+    return filteredProducts.slice(startIndex, startIndex + productPageSize);
+  }, [filteredProducts, productPage, productPageSize]);
+
+  const totalProductPages = useMemo(() => 
+    Math.ceil(filteredProducts.length / productPageSize), 
+    [filteredProducts.length, productPageSize]
+  );
+
+  const paginatedVendors = useMemo(() => {
+    const startIndex = (vendorPage - 1) * vendorPageSize;
+    return filteredVendors.slice(startIndex, startIndex + vendorPageSize);
+  }, [filteredVendors, vendorPage, vendorPageSize]);
+
+  const totalVendorPages = useMemo(() => 
+    Math.ceil(filteredVendors.length / vendorPageSize), 
+    [filteredVendors.length, vendorPageSize]
+  );
+
+  const paginatedInventory = useMemo(() => {
+    const startIndex = (inventoryPage - 1) * inventoryPageSize;
+    return filteredInventory.slice(startIndex, startIndex + inventoryPageSize);
+  }, [filteredInventory, inventoryPage, inventoryPageSize]);
+
+  const totalInventoryPages = useMemo(() => 
+    Math.ceil(filteredInventory.length / inventoryPageSize), 
+    [filteredInventory.length, inventoryPageSize]
+  );
+
+  // Reset to page 1 when filters change
+  useEffect(() => { setTransactionPage(1); }, [transactionSearch, transactionSort]);
+  useEffect(() => { setProductPage(1); }, [productSearch, productSort]);
+  useEffect(() => { setVendorPage(1); }, [vendorSearch, vendorSort]);
+  useEffect(() => { setInventoryPage(1); }, [inventorySearch, inventorySort]);
 
   // Fetch current user
   useEffect(() => {
@@ -1064,14 +1122,14 @@ function Dashboard() {
                         </TableRow>
                       </TableHeader>
                       <TableBody>
-                        {filteredProducts.length === 0 ? (
+                        {paginatedProducts.length === 0 ? (
                           <TableRow>
                             <TableCell colSpan={hasPermission('manager') ? 4 : 3} className="text-center py-8 text-stone-500">
                               {productSearch ? `No products found matching "${productSearch}"` : "No products found. Add your first product to get started."}
                             </TableCell>
                           </TableRow>
                         ) : (
-                          filteredProducts.map((product) => (
+                          paginatedProducts.map((product) => (
                             <TableRow key={product.id} className={selectedProductsForArchive.includes(product.id) ? 'bg-amber-50' : ''}>
                               {hasPermission('manager') && (
                                 <TableCell>
@@ -1126,10 +1184,21 @@ function Dashboard() {
                       </TableBody>
                     </Table>
                   </CardContent>
+                  {filteredProducts.length > 0 && (
+                    <TablePagination
+                      currentPage={productPage}
+                      totalPages={totalProductPages}
+                      totalItems={filteredProducts.length}
+                      pageSize={productPageSize}
+                      onPageChange={setProductPage}
+                      onPageSizeChange={(size) => {
+                        setProductPageSize(size);
+                        setProductPage(1);
+                      }}
+                      data-testid="product-pagination"
+                    />
+                  )}
                 </Card>
-                {filteredProducts.length > 0 && (
-                  <p className="text-sm text-stone-500">Showing {filteredProducts.length} of {products.length} products</p>
-                )}
               </TabsContent>
 
               {/* Vendors Master */}
@@ -1232,14 +1301,14 @@ function Dashboard() {
                         </TableRow>
                       </TableHeader>
                       <TableBody>
-                        {filteredVendors.length === 0 ? (
+                        {paginatedVendors.length === 0 ? (
                           <TableRow>
                             <TableCell colSpan={hasPermission('manager') ? 4 : 3} className="text-center py-8 text-stone-500">
                               {vendorSearch ? `No vendors found matching "${vendorSearch}"` : "No vendors found. Add your first vendor to get started."}
                             </TableCell>
                           </TableRow>
                         ) : (
-                          filteredVendors.map((vendor) => (
+                          paginatedVendors.map((vendor) => (
                             <TableRow key={vendor.id} className={selectedVendorsForArchive.includes(vendor.id) ? 'bg-amber-50' : ''}>
                               {hasPermission('manager') && (
                                 <TableCell>
@@ -1290,10 +1359,21 @@ function Dashboard() {
                       </TableBody>
                     </Table>
                   </CardContent>
+                  {filteredVendors.length > 0 && (
+                    <TablePagination
+                      currentPage={vendorPage}
+                      totalPages={totalVendorPages}
+                      totalItems={filteredVendors.length}
+                      pageSize={vendorPageSize}
+                      onPageChange={setVendorPage}
+                      onPageSizeChange={(size) => {
+                        setVendorPageSize(size);
+                        setVendorPage(1);
+                      }}
+                      data-testid="vendor-pagination"
+                    />
+                  )}
                 </Card>
-                {filteredVendors.length > 0 && (
-                  <p className="text-sm text-stone-500">Showing {filteredVendors.length} of {vendors.length} vendors</p>
-                )}
               </TabsContent>
 
               {/* Categories Master (Admin Only) */}
@@ -1664,23 +1744,23 @@ function Dashboard() {
                         />
                       </TableHead>
                       <SortableHeader column="transaction_date" label="Date & Time" sortConfig={transactionSort} onSort={setTransactionSort} className="w-40" />
-                      <SortableHeader column="product_name" label="Product" sortConfig={transactionSort} onSort={setTransactionSort} className="w-36" />
-                      <SortableHeader column="vendor_name" label="Vendor" sortConfig={transactionSort} onSort={setTransactionSort} className="w-44" />
-                      <TableHead className="w-20">Type</TableHead>
+                      <SortableHeader column="product_name" label="Product" sortConfig={transactionSort} onSort={setTransactionSort} className="w-32" />
+                      <SortableHeader column="vendor_name" label="Vendor" sortConfig={transactionSort} onSort={setTransactionSort} className="w-40" />
+                      <TableHead className="w-16">Type</TableHead>
                       <SortableHeader column="quantity" label="Qty (kg)" sortConfig={transactionSort} onSort={setTransactionSort} className="text-right w-24" />
-                      <TableHead className="min-w-[200px]">Notes</TableHead>
-                      <TableHead className="text-center w-20">Action</TableHead>
+                      <TableHead className="min-w-[180px]">Notes</TableHead>
+                      <TableHead className="text-right w-24">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {filteredTransactions.length === 0 ? (
+                    {paginatedTransactions.length === 0 ? (
                       <TableRow>
                         <TableCell colSpan={8} className="text-center py-8 text-stone-500">
                           {transactionSearch ? `No transactions found matching "${transactionSearch}"` : "No transactions recorded yet."}
                         </TableCell>
                       </TableRow>
                     ) : (
-                      filteredTransactions.slice(0, 100).map((trans) => (
+                      paginatedTransactions.map((trans) => (
                         <TableRow 
                           key={trans.id} 
                           className={`transition-colors duration-500 ${
@@ -1744,7 +1824,7 @@ function Dashboard() {
                             {trans.quantity.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                           </TableCell>
                           <TableCell className="text-stone-600 text-sm">
-                            <div className="flex items-center gap-2 max-w-[250px]">
+                            <div className="flex items-center gap-2 max-w-[200px]">
                               <span className="truncate" title={trans.notes || '-'}>
                                 {trans.notes || "-"}
                               </span>
@@ -1757,38 +1837,36 @@ function Dashboard() {
                               />
                             </div>
                           </TableCell>
-                          <TableCell className="text-center">
-                            <div className="flex items-center justify-center gap-0.5">
-                              {hasPermission('manager') && (
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  onClick={() => {
-                                    setEditingTransaction(trans);
-                                    setShowTransactionEditSheet(true);
-                                  }}
-                                  className="h-8 w-8 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
-                                  title="Edit Transaction"
-                                  data-testid={`edit-transaction-btn-${trans.id}`}
-                                >
-                                  <Edit2 className="w-4 h-4" />
-                                </Button>
-                              )}
-                              {trans.transaction_type === 'out' && (
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  onClick={() => {
-                                    setSelectedChallanTransactions([trans]);
-                                    setShowChallanModal(true);
-                                  }}
-                                  className="h-8 w-8 text-amber-700 hover:text-amber-800 hover:bg-amber-50"
-                                  title="Print Challan"
-                                >
-                                  <Truck className="w-4 h-4" />
-                                </Button>
-                              )}
-                            </div>
+                          <TableCell className="text-right">
+                            {hasPermission('manager') && (
+                              <Button
+                                onClick={() => {
+                                  setEditingTransaction(trans);
+                                  setShowTransactionEditSheet(true);
+                                }}
+                                variant="ghost"
+                                size="sm"
+                                className="mr-2"
+                                title="Edit Transaction"
+                                data-testid={`edit-transaction-btn-${trans.id}`}
+                              >
+                                <Edit2 className="w-4 h-4" />
+                              </Button>
+                            )}
+                            {trans.transaction_type === 'out' && (
+                              <Button
+                                onClick={() => {
+                                  setSelectedChallanTransactions([trans]);
+                                  setShowChallanModal(true);
+                                }}
+                                variant="ghost"
+                                size="sm"
+                                className="text-amber-700 hover:text-amber-800"
+                                title="Print Challan"
+                              >
+                                <Truck className="w-4 h-4" />
+                              </Button>
+                            )}
                           </TableCell>
                         </TableRow>
                       ))
@@ -1796,13 +1874,21 @@ function Dashboard() {
                   </TableBody>
                 </Table>
               </CardContent>
+              {filteredTransactions.length > 0 && (
+                <TablePagination
+                  currentPage={transactionPage}
+                  totalPages={totalTransactionPages}
+                  totalItems={filteredTransactions.length}
+                  pageSize={transactionPageSize}
+                  onPageChange={setTransactionPage}
+                  onPageSizeChange={(size) => {
+                    setTransactionPageSize(size);
+                    setTransactionPage(1);
+                  }}
+                  data-testid="transaction-pagination"
+                />
+              )}
             </Card>
-            {filteredTransactions.length > 0 && (
-              <p className="text-sm text-stone-500">
-                Showing {Math.min(100, filteredTransactions.length)} of {filteredTransactions.length} transactions
-                {transactionSearch && ` matching "${transactionSearch}"`}
-              </p>
-            )}
           </TabsContent>
 
           {/* Inventory Tab */}
@@ -1867,14 +1953,14 @@ function Dashboard() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {filteredInventory.length === 0 ? (
+                    {paginatedInventory.length === 0 ? (
                       <TableRow>
                         <TableCell colSpan={8} className="text-center py-8 text-stone-500">
                           {inventorySearch ? `No inventory found matching "${inventorySearch}"` : "No inventory data available."}
                         </TableCell>
                       </TableRow>
                     ) : (
-                      filteredInventory.map((item) => {
+                      paginatedInventory.map((item) => {
                         let status = "Healthy";
                         let statusColor = "bg-lime-100 text-lime-800 border-lime-200";
                         
@@ -1911,10 +1997,21 @@ function Dashboard() {
                   </TableBody>
                 </Table>
               </CardContent>
+              {filteredInventory.length > 0 && (
+                <TablePagination
+                  currentPage={inventoryPage}
+                  totalPages={totalInventoryPages}
+                  totalItems={filteredInventory.length}
+                  pageSize={inventoryPageSize}
+                  onPageChange={setInventoryPage}
+                  onPageSizeChange={(size) => {
+                    setInventoryPageSize(size);
+                    setInventoryPage(1);
+                  }}
+                  data-testid="inventory-pagination"
+                />
+              )}
             </Card>
-            {filteredInventory.length > 0 && (
-              <p className="text-sm text-stone-500">Showing {filteredInventory.length} of {inventory.length} items</p>
-            )}
           </TabsContent>
 
           {/* Reports Tab - Enhanced with Sub-tabs */}
