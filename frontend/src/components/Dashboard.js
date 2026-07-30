@@ -1154,29 +1154,33 @@ function Dashboard() {
                                   {product.category}
                                 </span>
                               </TableCell>
-                              <TableCell className="text-right">
-                                <Button
-                                  onClick={() => {
-                                    setEditingProduct(product);
-                                    setProductForm({ product_name: product.product_name, category: product.category });
-                                    setIsProductSheetOpen(true);
-                                  }}
-                                  variant="ghost"
-                                  size="sm"
-                                  className="mr-2"
-                                >
-                                  <Edit2 className="w-4 h-4" />
-                                </Button>
-                                {currentUser?.role === 'admin' && (
+                              <TableCell>
+                                <div className="flex items-center justify-end gap-1">
                                   <Button
-                                    onClick={() => handleDeleteProduct(product.id)}
+                                    onClick={() => {
+                                      setEditingProduct(product);
+                                      setProductForm({ product_name: product.product_name, category: product.category });
+                                      setIsProductSheetOpen(true);
+                                    }}
                                     variant="ghost"
-                                    size="sm"
-                                    className="text-rose-600 hover:text-rose-700"
+                                    size="icon"
+                                    className="h-8 w-8"
+                                    title="Edit Product"
                                   >
-                                    <Trash2 className="w-4 h-4" />
+                                    <Edit2 className="w-4 h-4" />
                                   </Button>
-                                )}
+                                  {currentUser?.role === 'admin' && (
+                                    <Button
+                                      onClick={() => handleDeleteProduct(product.id)}
+                                      variant="ghost"
+                                      size="icon"
+                                      className="h-8 w-8 text-rose-600 hover:text-rose-700 hover:bg-rose-50"
+                                      title="Delete Product"
+                                    >
+                                      <Trash2 className="w-4 h-4" />
+                                    </Button>
+                                  )}
+                                </div>
                               </TableCell>
                             </TableRow>
                           ))
@@ -1329,29 +1333,33 @@ function Dashboard() {
                               )}
                               <TableCell className="font-medium">{vendor.vendor_name}</TableCell>
                               <TableCell>{vendor.contact || "N/A"}</TableCell>
-                              <TableCell className="text-right">
-                                <Button
-                                  onClick={() => {
-                                    setEditingVendor(vendor);
-                                    setVendorForm({ vendor_name: vendor.vendor_name, contact: vendor.contact || "" });
-                                    setIsVendorSheetOpen(true);
-                                  }}
-                                  variant="ghost"
-                                  size="sm"
-                                  className="mr-2"
-                                >
-                                  <Edit2 className="w-4 h-4" />
-                                </Button>
-                                {currentUser?.role === 'admin' && (
+                              <TableCell>
+                                <div className="flex items-center justify-end gap-1">
                                   <Button
-                                    onClick={() => handleDeleteVendor(vendor.id)}
+                                    onClick={() => {
+                                      setEditingVendor(vendor);
+                                      setVendorForm({ vendor_name: vendor.vendor_name, contact: vendor.contact || "" });
+                                      setIsVendorSheetOpen(true);
+                                    }}
                                     variant="ghost"
-                                    size="sm"
-                                    className="text-rose-600 hover:text-rose-700"
+                                    size="icon"
+                                    className="h-8 w-8"
+                                    title="Edit Vendor"
                                   >
-                                    <Trash2 className="w-4 h-4" />
+                                    <Edit2 className="w-4 h-4" />
                                   </Button>
-                                )}
+                                  {currentUser?.role === 'admin' && (
+                                    <Button
+                                      onClick={() => handleDeleteVendor(vendor.id)}
+                                      variant="ghost"
+                                      size="icon"
+                                      className="h-8 w-8 text-rose-600 hover:text-rose-700 hover:bg-rose-50"
+                                      title="Delete Vendor"
+                                    >
+                                      <Trash2 className="w-4 h-4" />
+                                    </Button>
+                                  )}
+                                </div>
                               </TableCell>
                             </TableRow>
                           ))
@@ -1837,36 +1845,38 @@ function Dashboard() {
                               />
                             </div>
                           </TableCell>
-                          <TableCell className="text-right">
-                            {hasPermission('manager') && (
-                              <Button
-                                onClick={() => {
-                                  setEditingTransaction(trans);
-                                  setShowTransactionEditSheet(true);
-                                }}
-                                variant="ghost"
-                                size="sm"
-                                className="mr-2"
-                                title="Edit Transaction"
-                                data-testid={`edit-transaction-btn-${trans.id}`}
-                              >
-                                <Edit2 className="w-4 h-4" />
-                              </Button>
-                            )}
-                            {trans.transaction_type === 'out' && (
-                              <Button
-                                onClick={() => {
-                                  setSelectedChallanTransactions([trans]);
-                                  setShowChallanModal(true);
-                                }}
-                                variant="ghost"
-                                size="sm"
-                                className="text-amber-700 hover:text-amber-800"
-                                title="Print Challan"
-                              >
-                                <Truck className="w-4 h-4" />
-                              </Button>
-                            )}
+                          <TableCell>
+                            <div className="flex items-center justify-end gap-1">
+                              {hasPermission('manager') && (
+                                <Button
+                                  onClick={() => {
+                                    setEditingTransaction(trans);
+                                    setShowTransactionEditSheet(true);
+                                  }}
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-8 w-8"
+                                  title="Edit Transaction"
+                                  data-testid={`edit-transaction-btn-${trans.id}`}
+                                >
+                                  <Edit2 className="w-4 h-4" />
+                                </Button>
+                              )}
+                              {trans.transaction_type === 'out' && (
+                                <Button
+                                  onClick={() => {
+                                    setSelectedChallanTransactions([trans]);
+                                    setShowChallanModal(true);
+                                  }}
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-8 w-8 text-amber-700 hover:text-amber-800 hover:bg-amber-50"
+                                  title="Print Challan"
+                                >
+                                  <Truck className="w-4 h-4" />
+                                </Button>
+                              )}
+                            </div>
                           </TableCell>
                         </TableRow>
                       ))
