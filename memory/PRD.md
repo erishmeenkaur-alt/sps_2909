@@ -135,6 +135,13 @@ Build a comprehensive inventory management system for SPS Groups with multi-ware
 - ✅ **Archive Functionality** with restore/delete
 - ✅ **Transaction Edit** with full audit trail
 
+### July 30, 2026 - Bug Fixes
+- ✅ **Bug Fix 1**: Transaction Edit was failing with AttributeError (User model has `name`, not `full_name`)
+- ✅ **Bug Fix 2**: Statement PDF Download was broken due to jspdf-autotable v5 API change (doc.autoTable → autoTable(doc, opts))
+- ✅ **Bug Fix 3**: Statement Running Balance now properly starts with Opening Balance calculated for selected date range
+- ✅ **Additional Fix**: Fixed all `full_name` references in archive/restore/audit log endpoints
+- ✅ **Testing**: Added pytest test suite at `/app/backend/tests/test_transaction_edit_and_statement.py`
+
 ## Pending/Future Tasks (P1/P2)
 
 ### P2 - Dashboard Refactoring
