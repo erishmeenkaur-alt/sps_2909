@@ -142,6 +142,13 @@ Build a comprehensive inventory management system for SPS Groups with multi-ware
 - ✅ **Additional Fix**: Fixed all `full_name` references in archive/restore/audit log endpoints
 - ✅ **Testing**: Added pytest test suite at `/app/backend/tests/test_transaction_edit_and_statement.py`
 
+### July 30, 2026 - UI/UX Corrections for Transaction Edit
+- ✅ **In-Place Update**: Transaction edit now updates existing record without repositioning
+- ✅ **Row Highlighting**: Edited row gets lime-green highlight for 4 seconds after save
+- ✅ **Table Formatting**: Improved column widths, date formatting (29 Jul 2026 01:10 pm), right-aligned quantity with decimals
+- ✅ **Context Preservation**: Filters, search, sort order, and scroll position preserved after editing
+- ✅ **Optimistic Update**: Single transaction updated in state via `setTransactions(prev.map(...))` instead of full refetch
+
 ## Pending/Future Tasks (P1/P2)
 
 ### P2 - Dashboard Refactoring
