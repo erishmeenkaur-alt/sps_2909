@@ -1756,7 +1756,8 @@ function Dashboard() {
                       <SortableHeader column="vendor_name" label="Vendor" sortConfig={transactionSort} onSort={setTransactionSort} className="w-40" />
                       <TableHead className="w-16">Type</TableHead>
                       <SortableHeader column="quantity" label="Qty (kg)" sortConfig={transactionSort} onSort={setTransactionSort} className="text-right w-24" />
-                      <TableHead className="min-w-[180px]">Notes</TableHead>
+                      <TableHead className="min-w-[160px]">Notes</TableHead>
+                      <TableHead className="text-center w-16">Status</TableHead>
                       <TableHead className="text-center w-14">Edit</TableHead>
                       <TableHead className="text-center w-14">Challan</TableHead>
                     </TableRow>
@@ -1764,7 +1765,7 @@ function Dashboard() {
                   <TableBody>
                     {paginatedTransactions.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={9} className="text-center py-8 text-stone-500">
+                        <TableCell colSpan={10} className="text-center py-8 text-stone-500">
                           {transactionSearch ? `No transactions found matching "${transactionSearch}"` : "No transactions recorded yet."}
                         </TableCell>
                       </TableRow>
@@ -1832,11 +1833,15 @@ function Dashboard() {
                           <TableCell className="text-right font-mono font-medium tabular-nums">
                             {trans.quantity.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                           </TableCell>
+                          {/* Notes Column - User-entered notes only */}
                           <TableCell className="text-stone-600 text-sm">
-                            <div className="flex items-center gap-2 max-w-[200px]">
-                              <span className="truncate" title={trans.notes || '-'}>
-                                {trans.notes || "-"}
-                              </span>
+                            <span className="truncate block max-w-[180px]" title={trans.notes || '-'}>
+                              {trans.notes || "-"}
+                            </span>
+                          </TableCell>
+                          {/* Status Column - System-generated status (Edited badge) */}
+                          <TableCell className="text-center">
+                            {trans.is_edited ? (
                               <EditedBadge 
                                 transaction={trans} 
                                 onClick={() => {
@@ -1844,7 +1849,9 @@ function Dashboard() {
                                   setShowTransactionHistory(true);
                                 }}
                               />
-                            </div>
+                            ) : (
+                              <span className="text-stone-300">—</span>
+                            )}
                           </TableCell>
                           {/* Edit Column - Always visible for managers */}
                           <TableCell className="text-center">
