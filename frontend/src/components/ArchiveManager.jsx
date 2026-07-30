@@ -265,7 +265,7 @@ export const ArchiveManager = ({ currentUserRole = 'viewer' }) => {
                     <SortableHeader column="archived_at" label="Archived Date" sortConfig={sortConfig} onSort={setSortConfig} />
                     <TableHead>Archived By</TableHead>
                     <TableHead>Reason</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
+                    <TableHead className="text-left">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -316,7 +316,7 @@ export const ArchiveManager = ({ currentUserRole = 'viewer' }) => {
                         <TableCell className="text-stone-500 max-w-xs truncate">
                           {item.reason || '—'}
                         </TableCell>
-                        <TableCell className="text-right">
+                        <TableCell className="text-left">
                           <div className="flex items-center justify-end gap-2">
                             {isManager && (
                               <Button

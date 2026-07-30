@@ -672,9 +672,9 @@ export const InventoryStatements = () => {
                   <TableHead className="font-semibold">Product</TableHead>
                   <TableHead className="font-semibold">Vendor</TableHead>
                   <TableHead className="font-semibold">Description</TableHead>
-                  <TableHead className="text-right font-semibold text-lime-700">Stock In</TableHead>
-                  <TableHead className="text-right font-semibold text-rose-700">Stock Out</TableHead>
-                  <TableHead className="text-right font-semibold">Running Balance</TableHead>
+                  <TableHead className="text-left font-semibold text-lime-700">Stock In</TableHead>
+                  <TableHead className="text-left font-semibold text-rose-700">Stock Out</TableHead>
+                  <TableHead className="text-left font-semibold">Running Balance</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -686,9 +686,9 @@ export const InventoryStatements = () => {
                       Opening Balance {startDate && <span className="text-xs text-stone-500">(Balance as of {startDate})</span>}
                     </span>
                   </TableCell>
-                  <TableCell className="text-right">—</TableCell>
-                  <TableCell className="text-right">—</TableCell>
-                  <TableCell className="text-right font-bold text-blue-700">
+                  <TableCell className="text-left">—</TableCell>
+                  <TableCell className="text-left">—</TableCell>
+                  <TableCell className="text-left font-bold text-blue-700">
                     {summary.openingBalance.toFixed(2)}
                   </TableCell>
                 </TableRow>
@@ -720,13 +720,13 @@ export const InventoryStatements = () => {
                       <TableCell className="text-stone-600 text-sm max-w-xs truncate">
                         {trans.description}
                       </TableCell>
-                      <TableCell className="text-right font-medium text-lime-700">
+                      <TableCell className="text-left font-medium text-lime-700">
                         {trans.stock_in > 0 ? `+${trans.stock_in.toFixed(2)}` : ''}
                       </TableCell>
-                      <TableCell className="text-right font-medium text-rose-700">
+                      <TableCell className="text-left font-medium text-rose-700">
                         {trans.stock_out > 0 ? `-${trans.stock_out.toFixed(2)}` : ''}
                       </TableCell>
-                      <TableCell className="text-right font-bold">
+                      <TableCell className="text-left font-bold">
                         {trans.running_balance.toFixed(2)}
                       </TableCell>
                     </TableRow>
@@ -741,13 +741,13 @@ export const InventoryStatements = () => {
                       Closing Balance
                     </span>
                   </TableCell>
-                  <TableCell className="text-right font-bold text-lime-700">
+                  <TableCell className="text-left font-bold text-lime-700">
                     +{summary.totalIn.toFixed(2)}
                   </TableCell>
-                  <TableCell className="text-right font-bold text-rose-700">
+                  <TableCell className="text-left font-bold text-rose-700">
                     -{summary.totalOut.toFixed(2)}
                   </TableCell>
-                  <TableCell className="text-right font-bold text-amber-700 text-lg">
+                  <TableCell className="text-left font-bold text-amber-700 text-lg">
                     {summary.closingBalance.toFixed(2)}
                   </TableCell>
                 </TableRow>

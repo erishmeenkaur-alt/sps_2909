@@ -176,7 +176,7 @@ export const LocalBackupRestore = () => {
                 <TableHead>Records</TableHead>
                 <TableHead>Notes</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
+                <TableHead className="text-left">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -241,7 +241,7 @@ export const LocalBackupRestore = () => {
                         </span>
                       )}
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="text-left">
                       <div className="flex justify-end gap-2">
                         {showRestoreConfirm === backup.id ? (
                           <div className="flex items-center gap-2 bg-amber-50 p-2 rounded-lg border border-amber-200">

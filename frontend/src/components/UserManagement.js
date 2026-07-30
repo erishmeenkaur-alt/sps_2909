@@ -298,7 +298,7 @@ export const UserManagement = ({ currentUser }) => {
                 <TableHead>Role</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>Created</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
+                <TableHead className="text-left">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -338,7 +338,7 @@ export const UserManagement = ({ currentUser }) => {
                     <TableCell className="text-sm text-stone-500">
                       {new Date(user.created_at).toLocaleDateString()}
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="text-left">
                       <div className="flex items-center justify-end gap-1">
                         <Button
                           onClick={() => handleEdit(user)}

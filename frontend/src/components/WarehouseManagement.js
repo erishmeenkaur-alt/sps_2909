@@ -175,7 +175,7 @@ export const WarehouseManagement = () => {
                 <TableHead>Warehouse Name</TableHead>
                 <TableHead>Location</TableHead>
                 <TableHead>Created</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
+                <TableHead className="text-left">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -212,7 +212,7 @@ export const WarehouseManagement = () => {
                     <TableCell className="text-sm text-stone-500">
                       {new Date(warehouse.created_at).toLocaleDateString()}
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="text-left">
                       <Button
                         onClick={() => handleToggleStatus(warehouse)}
                         variant="ghost"

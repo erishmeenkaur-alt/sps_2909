@@ -425,22 +425,22 @@ export const InventoryReports = () => {
                     <TableHeader>
                       <TableRow>
                         <TableHead>Warehouse</TableHead>
-                        <TableHead className="text-right">Opening</TableHead>
-                        <TableHead className="text-right">Stock In</TableHead>
-                        <TableHead className="text-right">Stock Out</TableHead>
-                        <TableHead className="text-right">Current</TableHead>
-                        <TableHead className="text-right">Transactions</TableHead>
+                        <TableHead className="text-left">Opening</TableHead>
+                        <TableHead className="text-left">Stock In</TableHead>
+                        <TableHead className="text-left">Stock Out</TableHead>
+                        <TableHead className="text-left">Current</TableHead>
+                        <TableHead className="text-left">Transactions</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {allWarehousesData.summary.warehouses.map((ws, idx) => (
                         <TableRow key={idx}>
                           <TableCell className="font-medium">{ws.warehouse}</TableCell>
-                          <TableCell className="text-right text-blue-600">{(ws.opening_stock || 0).toFixed(2)}</TableCell>
-                          <TableCell className="text-right text-lime-600">+{(ws.total_in || 0).toFixed(2)}</TableCell>
-                          <TableCell className="text-right text-rose-600">-{(ws.total_out || 0).toFixed(2)}</TableCell>
-                          <TableCell className="text-right font-bold">{(ws.current_stock || 0).toFixed(2)}</TableCell>
-                          <TableCell className="text-right">{ws.transaction_count || 0}</TableCell>
+                          <TableCell className="text-left text-blue-600">{(ws.opening_stock || 0).toFixed(2)}</TableCell>
+                          <TableCell className="text-left text-lime-600">+{(ws.total_in || 0).toFixed(2)}</TableCell>
+                          <TableCell className="text-left text-rose-600">-{(ws.total_out || 0).toFixed(2)}</TableCell>
+                          <TableCell className="text-left font-bold">{(ws.current_stock || 0).toFixed(2)}</TableCell>
+                          <TableCell className="text-left">{ws.transaction_count || 0}</TableCell>
                         </TableRow>
                       ))}
                     </TableBody>
@@ -521,10 +521,10 @@ export const InventoryReports = () => {
                   <TableRow>
                     <SortableHeader column="product_name" label="Product Name" sortConfig={sortConfig} onSort={setSortConfig} />
                     <SortableHeader column="category" label="Category" sortConfig={sortConfig} onSort={setSortConfig} />
-                    <SortableHeader column="opening_stock" label="Opening Stock" sortConfig={sortConfig} onSort={setSortConfig} className="text-right" />
-                    <SortableHeader column="total_in" label="Total Stock In" sortConfig={sortConfig} onSort={setSortConfig} className="text-right" />
-                    <SortableHeader column="total_out" label="Total Stock Out" sortConfig={sortConfig} onSort={setSortConfig} className="text-right" />
-                    <SortableHeader column="current_balance" label="Current Balance" sortConfig={sortConfig} onSort={setSortConfig} className="text-right" />
+                    <SortableHeader column="opening_stock" label="Opening Stock" sortConfig={sortConfig} onSort={setSortConfig} className="text-left" />
+                    <SortableHeader column="total_in" label="Total Stock In" sortConfig={sortConfig} onSort={setSortConfig} className="text-left" />
+                    <SortableHeader column="total_out" label="Total Stock Out" sortConfig={sortConfig} onSort={setSortConfig} className="text-left" />
+                    <SortableHeader column="current_balance" label="Current Balance" sortConfig={sortConfig} onSort={setSortConfig} className="text-left" />
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -543,10 +543,10 @@ export const InventoryReports = () => {
                             {item.category}
                           </span>
                         </TableCell>
-                        <TableCell className="text-right text-blue-600">{item.opening_stock.toFixed(2)}</TableCell>
-                        <TableCell className="text-right text-lime-600">{item.total_in.toFixed(2)}</TableCell>
-                        <TableCell className="text-right text-rose-600">{item.total_out.toFixed(2)}</TableCell>
-                        <TableCell className="text-right font-bold">{item.current_balance.toFixed(2)}</TableCell>
+                        <TableCell className="text-left text-blue-600">{item.opening_stock.toFixed(2)}</TableCell>
+                        <TableCell className="text-left text-lime-600">{item.total_in.toFixed(2)}</TableCell>
+                        <TableCell className="text-left text-rose-600">{item.total_out.toFixed(2)}</TableCell>
+                        <TableCell className="text-left font-bold">{item.current_balance.toFixed(2)}</TableCell>
                       </TableRow>
                     ))
                   )}
@@ -592,11 +592,11 @@ export const InventoryReports = () => {
                     <TableRow>
                       <TableHead>Product Name</TableHead>
                       <TableHead>Category</TableHead>
-                      <TableHead className="text-right">Opening Qty</TableHead>
-                      <TableHead className="text-right">Purchases</TableHead>
-                      <TableHead className="text-right">Sales</TableHead>
-                      <TableHead className="text-right">Adjustments</TableHead>
-                      <TableHead className="text-right">Closing Qty</TableHead>
+                      <TableHead className="text-left">Opening Qty</TableHead>
+                      <TableHead className="text-left">Purchases</TableHead>
+                      <TableHead className="text-left">Sales</TableHead>
+                      <TableHead className="text-left">Adjustments</TableHead>
+                      <TableHead className="text-left">Closing Qty</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -604,11 +604,11 @@ export const InventoryReports = () => {
                       <TableRow key={idx}>
                         <TableCell className="font-medium">{item.product_name}</TableCell>
                         <TableCell>{item.category}</TableCell>
-                        <TableCell className="text-right">{item.opening_quantity.toFixed(2)}</TableCell>
-                        <TableCell className="text-right text-lime-600">+{item.purchases.toFixed(2)}</TableCell>
-                        <TableCell className="text-right text-rose-600">-{item.sales.toFixed(2)}</TableCell>
-                        <TableCell className="text-right">{item.adjustments.toFixed(2)}</TableCell>
-                        <TableCell className="text-right font-bold">{item.closing_quantity.toFixed(2)}</TableCell>
+                        <TableCell className="text-left">{item.opening_quantity.toFixed(2)}</TableCell>
+                        <TableCell className="text-left text-lime-600">+{item.purchases.toFixed(2)}</TableCell>
+                        <TableCell className="text-left text-rose-600">-{item.sales.toFixed(2)}</TableCell>
+                        <TableCell className="text-left">{item.adjustments.toFixed(2)}</TableCell>
+                        <TableCell className="text-left font-bold">{item.closing_quantity.toFixed(2)}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -669,9 +669,9 @@ export const InventoryReports = () => {
                 <TableHeader>
                   <TableRow>
                     <SortableHeader column="vendor_name" label="Vendor Name" sortConfig={sortConfig} onSort={setSortConfig} />
-                    <SortableHeader column="total_quantity" label="Total Quantity (kg)" sortConfig={sortConfig} onSort={setSortConfig} className="text-right" />
+                    <SortableHeader column="total_quantity" label="Total Quantity (kg)" sortConfig={sortConfig} onSort={setSortConfig} className="text-left" />
                     <TableHead>Products</TableHead>
-                    <SortableHeader column="transaction_count" label="Transactions" sortConfig={sortConfig} onSort={setSortConfig} className="text-right" />
+                    <SortableHeader column="transaction_count" label="Transactions" sortConfig={sortConfig} onSort={setSortConfig} className="text-left" />
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -685,9 +685,9 @@ export const InventoryReports = () => {
                     vendorWiseData.map((item, idx) => (
                       <TableRow key={idx}>
                         <TableCell className="font-medium">{item.vendor_name}</TableCell>
-                        <TableCell className="text-right font-semibold">{item.total_quantity.toFixed(2)}</TableCell>
+                        <TableCell className="text-left font-semibold">{item.total_quantity.toFixed(2)}</TableCell>
                         <TableCell className="text-sm text-stone-600 max-w-xs truncate">{item.products}</TableCell>
-                        <TableCell className="text-right">{item.transaction_count}</TableCell>
+                        <TableCell className="text-left">{item.transaction_count}</TableCell>
                       </TableRow>
                     ))
                   )}
@@ -740,7 +740,7 @@ export const InventoryReports = () => {
                   <TableRow>
                     <SortableHeader column="product_name" label="Product Name" sortConfig={sortConfig} onSort={setSortConfig} />
                     <SortableHeader column="category" label="Category" sortConfig={sortConfig} onSort={setSortConfig} />
-                    <SortableHeader column="current_stock" label="Current Stock (kg)" sortConfig={sortConfig} onSort={setSortConfig} className="text-right" />
+                    <SortableHeader column="current_stock" label="Current Stock (kg)" sortConfig={sortConfig} onSort={setSortConfig} className="text-left" />
                     <TableHead>Status</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -757,7 +757,7 @@ export const InventoryReports = () => {
                       <TableRow key={item.id || idx} className="bg-amber-50/50">
                         <TableCell className="font-medium">{item.product_name}</TableCell>
                         <TableCell>{item.category}</TableCell>
-                        <TableCell className="text-right font-bold text-amber-600">{item.current_stock.toFixed(2)}</TableCell>
+                        <TableCell className="text-left font-bold text-amber-600">{item.current_stock.toFixed(2)}</TableCell>
                         <TableCell>
                           {item.current_stock === 0 ? (
                             <span className="px-2 py-1 rounded-full text-xs bg-rose-100 text-rose-800 border border-rose-200">
@@ -854,7 +854,7 @@ export const InventoryReports = () => {
                     <TableHead>Product</TableHead>
                     <TableHead>Vendor</TableHead>
                     <TableHead>Type</TableHead>
-                    <TableHead className="text-right">Quantity (kg)</TableHead>
+                    <TableHead className="text-left">Quantity (kg)</TableHead>
                     <TableHead>Notes</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -878,7 +878,7 @@ export const InventoryReports = () => {
                             <span className="px-2 py-1 rounded-full text-xs bg-rose-100 text-rose-800">OUT</span>
                           )}
                         </TableCell>
-                        <TableCell className="text-right font-medium">{trans.quantity.toFixed(2)}</TableCell>
+                        <TableCell className="text-left font-medium">{trans.quantity.toFixed(2)}</TableCell>
                         <TableCell className="text-stone-500">{trans.notes || '-'}</TableCell>
                       </TableRow>
                     ))

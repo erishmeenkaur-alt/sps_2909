@@ -215,8 +215,8 @@ export const SavedChallans = ({ onClose, currentUser }) => {
                   <TableHead>Date</TableHead>
                   <TableHead>Party Name</TableHead>
                   <TableHead>Vehicle</TableHead>
-                  <TableHead className="text-right">Total Qty (kg)</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead className="text-left">Total Qty (kg)</TableHead>
+                  <TableHead className="text-left">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -264,10 +264,10 @@ export const SavedChallans = ({ onClose, currentUser }) => {
                           <span className="text-stone-400">-</span>
                         )}
                       </TableCell>
-                      <TableCell className="text-right font-semibold text-lime-700">
+                      <TableCell className="text-left font-semibold text-lime-700">
                         {challan.total_quantity?.toFixed(2) || '0.00'}
                       </TableCell>
-                      <TableCell className="text-right">
+                      <TableCell className="text-left">
                         <div className="flex gap-1 justify-end">
                           <Button
                             variant="ghost"
@@ -400,7 +400,7 @@ export const SavedChallans = ({ onClose, currentUser }) => {
                       <TableHead>#</TableHead>
                       <TableHead>Product</TableHead>
                       <TableHead>Category</TableHead>
-                      <TableHead className="text-right">Quantity (kg)</TableHead>
+                      <TableHead className="text-left">Quantity (kg)</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -409,12 +409,12 @@ export const SavedChallans = ({ onClose, currentUser }) => {
                         <TableCell>{idx + 1}</TableCell>
                         <TableCell className="font-medium">{item.product_name}</TableCell>
                         <TableCell>{item.category || '-'}</TableCell>
-                        <TableCell className="text-right">{item.quantity?.toFixed(2)}</TableCell>
+                        <TableCell className="text-left">{item.quantity?.toFixed(2)}</TableCell>
                       </TableRow>
                     ))}
                     <TableRow className="bg-lime-50 font-semibold">
-                      <TableCell colSpan={3} className="text-right">Total:</TableCell>
-                      <TableCell className="text-right text-lime-700">
+                      <TableCell colSpan={3} className="text-left">Total:</TableCell>
+                      <TableCell className="text-left text-lime-700">
                         {selectedChallan.total_quantity?.toFixed(2)} kg
                       </TableCell>
                     </TableRow>

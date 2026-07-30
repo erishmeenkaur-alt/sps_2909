@@ -978,7 +978,7 @@ function Dashboard() {
                           <p className="font-medium text-stone-900">{item.product_name}</p>
                           <p className="text-xs text-stone-500">{item.category} • Threshold: {item.threshold || 500} kg</p>
                         </div>
-                        <div className="text-right">
+                        <div className="text-left">
                           <p className="text-xl font-bold text-amber-700">{item.current_stock.toFixed(2)} kg</p>
                           <p className="text-xs text-amber-600">Current Stock</p>
                         </div>
@@ -1118,7 +1118,7 @@ function Dashboard() {
                           )}
                           <SortableHeader column="product_name" label="Product Name" sortConfig={productSort} onSort={setProductSort} />
                           <SortableHeader column="category" label="Category" sortConfig={productSort} onSort={setProductSort} />
-                          <TableHead className="text-right">Actions</TableHead>
+                          <TableHead className="text-left">Actions</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
@@ -1301,7 +1301,7 @@ function Dashboard() {
                           )}
                           <SortableHeader column="vendor_name" label="Vendor Name" sortConfig={vendorSort} onSort={setVendorSort} />
                           <SortableHeader column="contact" label="Contact" sortConfig={vendorSort} onSort={setVendorSort} />
-                          <TableHead className="text-right">Actions</TableHead>
+                          <TableHead className="text-left">Actions</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
@@ -1446,7 +1446,7 @@ function Dashboard() {
                             <TableHead>Category Name</TableHead>
                             <TableHead>Description</TableHead>
                             <TableHead>Status</TableHead>
-                            <TableHead className="text-right">{t('masterData.actions')}</TableHead>
+                            <TableHead className="text-left">{t('masterData.actions')}</TableHead>
                           </TableRow>
                         </TableHeader>
                         <TableBody>
@@ -1475,7 +1475,7 @@ function Dashboard() {
                                     {category.is_active !== false ? 'Active' : 'Inactive'}
                                   </span>
                                 </TableCell>
-                                <TableCell className="text-right">
+                                <TableCell className="text-left">
                                   <Button
                                     onClick={() => {
                                       setEditingCategory(category);
@@ -1755,7 +1755,7 @@ function Dashboard() {
                       <SortableHeader column="product_name" label="Product" sortConfig={transactionSort} onSort={setTransactionSort} className="w-32" />
                       <SortableHeader column="vendor_name" label="Vendor" sortConfig={transactionSort} onSort={setTransactionSort} className="w-40" />
                       <TableHead className="w-16">Type</TableHead>
-                      <SortableHeader column="quantity" label="Qty (kg)" sortConfig={transactionSort} onSort={setTransactionSort} className="text-right w-24" />
+                      <SortableHeader column="quantity" label="Qty (kg)" sortConfig={transactionSort} onSort={setTransactionSort} className="text-left w-24" />
                       <TableHead className="min-w-[160px]">Notes</TableHead>
                       <TableHead className="text-center w-16">Status</TableHead>
                       <TableHead className="text-center w-14">Edit</TableHead>
@@ -1830,7 +1830,7 @@ function Dashboard() {
                               </span>
                             )}
                           </TableCell>
-                          <TableCell className="text-right font-mono font-medium tabular-nums">
+                          <TableCell className="text-left font-mono font-medium tabular-nums">
                             {trans.quantity.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                           </TableCell>
                           {/* Notes Column - User-entered notes only */}
@@ -1970,10 +1970,10 @@ function Dashboard() {
                       <SortableHeader column="product_name" label="Product Name" sortConfig={inventorySort} onSort={setInventorySort} />
                       <SortableHeader column="category" label="Category" sortConfig={inventorySort} onSort={setInventorySort} />
                       <SortableHeader column="vendor" label="Latest Vendor" sortConfig={inventorySort} onSort={setInventorySort} />
-                      <SortableHeader column="opening_stock" label="Opening (kg)" sortConfig={inventorySort} onSort={setInventorySort} className="text-right" />
-                      <SortableHeader column="in_stock" label="In Stock (kg)" sortConfig={inventorySort} onSort={setInventorySort} className="text-right" />
-                      <SortableHeader column="out_stock" label="Out Stock (kg)" sortConfig={inventorySort} onSort={setInventorySort} className="text-right" />
-                      <SortableHeader column="current_stock" label="Current Stock (kg)" sortConfig={inventorySort} onSort={setInventorySort} className="text-right" />
+                      <SortableHeader column="opening_stock" label="Opening (kg)" sortConfig={inventorySort} onSort={setInventorySort} className="text-left" />
+                      <SortableHeader column="in_stock" label="In Stock (kg)" sortConfig={inventorySort} onSort={setInventorySort} className="text-left" />
+                      <SortableHeader column="out_stock" label="Out Stock (kg)" sortConfig={inventorySort} onSort={setInventorySort} className="text-left" />
+                      <SortableHeader column="current_stock" label="Current Stock (kg)" sortConfig={inventorySort} onSort={setInventorySort} className="text-left" />
                       <TableHead>Status</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -2006,10 +2006,10 @@ function Dashboard() {
                               </span>
                             </TableCell>
                             <TableCell>{item.vendor}</TableCell>
-                            <TableCell className="text-right text-blue-600">{(item.opening_stock || 0).toFixed(2)}</TableCell>
-                            <TableCell className="text-right text-lime-600">{item.in_stock.toFixed(2)}</TableCell>
-                            <TableCell className="text-right text-rose-600">{item.out_stock.toFixed(2)}</TableCell>
-                            <TableCell className="text-right font-semibold">{item.current_stock.toFixed(2)}</TableCell>
+                            <TableCell className="text-left text-blue-600">{(item.opening_stock || 0).toFixed(2)}</TableCell>
+                            <TableCell className="text-left text-lime-600">{item.in_stock.toFixed(2)}</TableCell>
+                            <TableCell className="text-left text-rose-600">{item.out_stock.toFixed(2)}</TableCell>
+                            <TableCell className="text-left font-semibold">{item.current_stock.toFixed(2)}</TableCell>
                             <TableCell>
                               <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${statusColor}`}>
                                 {status}
@@ -2201,7 +2201,7 @@ function Dashboard() {
                             <TableHead>Vendor</TableHead>
                             <TableHead>Category</TableHead>
                             <TableHead>Type</TableHead>
-                            <TableHead className="text-right">Quantity (kg)</TableHead>
+                            <TableHead className="text-left">Quantity (kg)</TableHead>
                             <TableHead>Notes</TableHead>
                           </TableRow>
                         </TableHeader>
@@ -2238,7 +2238,7 @@ function Dashboard() {
                                       </span>
                                     )}
                                   </TableCell>
-                                  <TableCell className="text-right font-medium">{trans.quantity.toFixed(2)}</TableCell>
+                                  <TableCell className="text-left font-medium">{trans.quantity.toFixed(2)}</TableCell>
                                   <TableCell className="text-stone-500">{trans.notes || "-"}</TableCell>
                                 </TableRow>
                               );
@@ -2442,9 +2442,9 @@ function Dashboard() {
                       <TableHead>{t('transactions.date')}</TableHead>
                       <TableHead>{t('manufacturing.inputMaterials')}</TableHead>
                       <TableHead>{t('manufacturing.outputProduct')}</TableHead>
-                      <TableHead className="text-right">{t('manufacturing.outputQuantity')}</TableHead>
-                      <TableHead className="text-right">{t('manufacturing.processLoss')}</TableHead>
-                      <TableHead className="text-right">Actions</TableHead>
+                      <TableHead className="text-left">{t('manufacturing.outputQuantity')}</TableHead>
+                      <TableHead className="text-left">{t('manufacturing.processLoss')}</TableHead>
+                      <TableHead className="text-left">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -2485,10 +2485,10 @@ function Dashboard() {
                               {batch.output_product_name}
                             </span>
                           </TableCell>
-                          <TableCell className="text-right font-medium text-lime-700">
+                          <TableCell className="text-left font-medium text-lime-700">
                             +{batch.output_quantity.toFixed(2)} {t('common.kg')}
                           </TableCell>
-                          <TableCell className="text-right">
+                          <TableCell className="text-left">
                             {batch.process_loss > 0 ? (
                               <span className="text-amber-600" title={batch.process_loss_notes || ''}>
                                 -{batch.process_loss.toFixed(2)} {t('common.kg')}
@@ -2497,7 +2497,7 @@ function Dashboard() {
                               <span className="text-stone-400">-</span>
                             )}
                           </TableCell>
-                          <TableCell className="text-right">
+                          <TableCell className="text-left">
                             <div className="flex gap-1 justify-end">
                               {hasPermission('manager') && (
                                 <Button
