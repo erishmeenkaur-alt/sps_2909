@@ -1,0 +1,55 @@
+[
+  {
+    "_id": "698c4e821d4462a202cf93fb",
+    "user_id": "user_a51f379a04e1",
+    "email": "pawandeep",
+    "name": "Admin User",
+    "picture": null,
+    "role": "admin",
+    "password_hash": "$2b$12$XGY2HvQQLA/D/oHPrfgCzOAGYOPzmI62NTDHzmDeOaf6nwAp5QcpS",
+    "created_at": "2026-01-16T06:55:37.199908+00:00"
+  },
+  {
+    "_id": "698c4e821d4462a202cf93fc",
+    "user_id": "user_d5e821c8f46e",
+    "email": "spsinghandsons@gmail.com",
+    "name": "SPS",
+    "picture": null,
+    "role": "manager",
+    "password_hash": "$2b$12$e4WgN0QAsZQ8ATAVpREgReQnNT8FUccc4UPegmxToNxxhhcj.NOaW",
+    "created_at": "2026-01-16T07:38:18.065423+00:00",
+    "is_active": true
+  },
+  {
+    "_id": "698c4e821d4462a202cf93fd",
+    "user_id": "user_5afb16a98a46",
+    "email": "er.ishmeenkaur@gmail.com",
+    "name": "Ishmeen Kaur",
+    "picture": "https://lh3.googleusercontent.com/a/ACg8ocJkPvmBazISK4ez0nGMH2E8yCdTZw3CvtCPQUxRErqo9GAyX41X=s96-c",
+    "role": "viewer",
+    "password_hash": "$2b$12$BHZfpcdznxrd./y/uMCDP.vanG48ZUVY120SvZ5eXbGNug5KEqK62",
+    "created_at": "2026-01-16T07:51:05.085422+00:00"
+  },
+  {
+    "_id": "698c4e821d4462a202cf93fe",
+    "user_id": "user_7ed8808fc398",
+    "email": "karandeep@gmail.com",
+    "name": "karandeep",
+    "picture": null,
+    "role": "manager",
+    "password_hash": "$2b$12$TPaapTEENgLfSBmqBBxXJOS/Aa9jgZadirmYIuk8vZlUpvYl6aqTC",
+    "created_at": "2026-01-19T09:59:22.853319+00:00",
+    "is_active": true
+  },
+  {
+    "_id": "698d69eeab118c52e7d2cffd",
+    "user_id": "user_9d524d82729c",
+    "email": "sps@gmail.com",
+    "name": "ffi",
+    "picture": null,
+    "role": "manager",
+    "password_hash": "$2b$12$mSv5eqdabzoubVkq/SBTFuudwIA2fyxG7xiUXM4iURkJnn7oEb2Qm",
+    "is_active": true,
+    "created_at": "2026-02-12T05:49:34.294070+00:00"
+  }
+]

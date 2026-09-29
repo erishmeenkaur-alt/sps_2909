@@ -1,0 +1,36 @@
+[
+  {
+    "_id": "698c4e821d4462a202cf942b",
+    "id": "warehouse_main",
+    "warehouse_name": "Main Warehouse",
+    "location": "Amritsar, Punjab",
+    "created_at": "2026-01-17T08:19:28.508587",
+    "created_by": "system",
+    "is_active": true
+  },
+  {
+    "_id": "698c4e821d4462a202cf942c",
+    "id": "a75ff045-e059-4f1f-b34f-89a4edb6f6a9",
+    "warehouse_name": "Dal Mandi",
+    "location": "1158 Kanak Mandi",
+    "created_at": "2026-01-17T13:24:24.023581+00:00",
+    "created_by": "user_a51f379a04e1",
+    "is_active": true
+  },
+  {
+    "_id": "698c4e821d4462a202cf942d",
+    "id": "d9b49ee4-6ade-4382-adb7-f32bce79b5d0",
+    "warehouse_name": "Galwali Gate",
+    "location": "21 amritsar",
+    "created_at": "2026-01-17T13:24:52.236429+00:00",
+    "created_by": "user_a51f379a04e1"
+  },
+  {
+    "_id": "698c4e821d4462a202cf942e",
+    "id": "42a6d81d-6442-4b64-9162-d9016d63288c",
+    "warehouse_name": "Chowk Frid",
+    "location": "Amritsar",
+    "created_at": "2026-01-19T08:13:41.887858+00:00",
+    "created_by": "user_a51f379a04e1"
+  }
+]

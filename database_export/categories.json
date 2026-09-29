@@ -1,0 +1,83 @@
+[
+  {
+    "_id": "698c4e821d4462a202cf942f",
+    "id": "f17913c9-7c69-48ce-8edd-eb597967a043",
+    "name": "Millets",
+    "description": "Millet grains like Ragi, Bajra, Jowar",
+    "is_active": true,
+    "created_at": "2026-01-21T06:47:51.027262+00:00",
+    "created_by": "system"
+  },
+  {
+    "_id": "698c4e821d4462a202cf9430",
+    "id": "3ca23e4b-ed3c-4967-a68a-0e0b99d29507",
+    "name": "Flours",
+    "description": "Flour products like Wheat Flour, Rice Flour",
+    "is_active": true,
+    "created_at": "2026-01-21T06:47:51.058468+00:00",
+    "created_by": "system"
+  },
+  {
+    "_id": "698c4e821d4462a202cf9431",
+    "id": "8da8ef55-5a84-4f2f-852e-df01b99cd1f4",
+    "name": "Grains",
+    "description": "Grain products like Wheat, Rice",
+    "is_active": true,
+    "created_at": "2026-01-21T06:47:51.059420+00:00",
+    "created_by": "system"
+  },
+  {
+    "_id": "698c4e821d4462a202cf9432",
+    "id": "8b6df47c-2808-45f0-afa1-c5569ef27377",
+    "name": "Pulses",
+    "description": "Pulses like Moong Dal, Chana Dal",
+    "is_active": true,
+    "created_at": "2026-01-21T06:47:51.059910+00:00",
+    "created_by": "system"
+  },
+  {
+    "_id": "698c4e821d4462a202cf9433",
+    "id": "f416d04a-6957-4dbe-bbd0-80e26561f604",
+    "name": "Spices",
+    "description": "Spices and condiments",
+    "is_active": true,
+    "created_at": "2026-01-21T06:47:51.060504+00:00",
+    "created_by": "system"
+  },
+  {
+    "_id": "698c4e821d4462a202cf9434",
+    "id": "cfce3a18-a766-436b-bb5a-ef71f7ae403b",
+    "name": "Finished Goods",
+    "description": "Processed/manufactured products",
+    "is_active": true,
+    "created_at": "2026-01-21T06:47:51.060781+00:00",
+    "created_by": "system"
+  },
+  {
+    "_id": "698c4e821d4462a202cf9435",
+    "id": "27477c66-9c58-4cd8-a576-694e7a87784a",
+    "name": "kuttu atta",
+    "description": "",
+    "is_active": true,
+    "created_at": "2026-01-21T07:33:41.127891+00:00",
+    "created_by": "user_a51f379a04e1"
+  },
+  {
+    "_id": "698c4e821d4462a202cf9436",
+    "id": "66a410cd-329f-4044-9639-f19e48548e93",
+    "name": "Edible oil",
+    "description": "",
+    "is_active": true,
+    "created_at": "2026-02-06T11:57:57.929804+00:00",
+    "created_by": "user_a51f379a04e1"
+  },
+  {
+    "_id": "698c4e821d4462a202cf9437",
+    "id": "587498e5-5e20-4fb5-b912-f9f2705d52af",
+    "name": "Bottles 500 ml",
+    "description": "Bottles 500 ml",
+    "is_active": true,
+    "created_at": "2026-02-11T08:46:40.580298+00:00",
+    "created_by": "user_a51f379a04e1"
+  }
+]

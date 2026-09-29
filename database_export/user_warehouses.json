@@ -1,0 +1,60 @@
+[
+  {
+    "_id": "698c4e821d4462a202cf943d",
+    "warehouse_ids": [
+      "warehouse_main"
+    ]
+  },
+  {
+    "_id": "698c4e821d4462a202cf943e",
+    "user_id": "user_a3c35eeb7bd4",
+    "warehouse_ids": [
+      "warehouse_main"
+    ]
+  },
+  {
+    "_id": "698c4e821d4462a202cf943f",
+    "user_id": "user_5afb16a98a46",
+    "warehouse_ids": [
+      "a75ff045-e059-4f1f-b34f-89a4edb6f6a9"
+    ]
+  },
+  {
+    "_id": "698c4e821d4462a202cf9440",
+    "user_id": "user_a9a9f0bffcdd",
+    "warehouse_ids": [
+      "warehouse_main"
+    ]
+  },
+  {
+    "_id": "698c4e821d4462a202cf9441",
+    "user_id": "user_7ed8808fc398",
+    "warehouse_ids": [
+      "warehouse_main"
+    ]
+  },
+  {
+    "_id": "698c4e821d4462a202cf9442",
+    "user_id": "user_d5e821c8f46e",
+    "warehouse_ids": [
+      "a75ff045-e059-4f1f-b34f-89a4edb6f6a9"
+    ]
+  },
+  {
+    "_id": "698c4e821d4462a202cf9443",
+    "user_id": "user_a51f379a04e1",
+    "warehouse_ids": [
+      "warehouse_main",
+      "a75ff045-e059-4f1f-b34f-89a4edb6f6a9",
+      "d9b49ee4-6ade-4382-adb7-f32bce79b5d0",
+      "42a6d81d-6442-4b64-9162-d9016d63288c"
+    ]
+  },
+  {
+    "_id": "698d69ee087a1f54edf377c3",
+    "user_id": "user_9d524d82729c",
+    "warehouse_ids": [
+      "warehouse_main"
+    ]
+  }
+]
