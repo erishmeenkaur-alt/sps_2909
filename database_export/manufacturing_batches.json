@@ -1,111 +1,32 @@
 [
   {
-    "_id": "698c4e821d4462a202cf9438",
-    "id": "276b0f21-e1aa-4f7b-863a-0f40c4040c3d",
-    "batch_number": "MFG-DAL-00001",
-    "warehouse": "Dal Mandi",
+    "_id": "698d67aab25311fdf3f7daf0",
+    "id": "d09f8467-00e8-4e11-9977-8057d8bcb29b",
+    "batch_number": "MFG-MAI-00006",
+    "warehouse": "Main Warehouse",
     "inputs": [
       {
-        "product_id": "eecc9388-9ece-4af6-a74f-eee57c813e0e",
-        "product_name": "Coconut Oil ",
-        "quantity": 150.0
+        "product_id": "bc471c92-9de7-4433-bc83-d50ad9adb368",
+        "product_name": "RAGI",
+        "quantity": 200
       },
       {
-        "product_id": "7523e0f5-e034-4d51-a92b-edb3cb035d3f",
-        "product_name": "Bottes 500 ml",
-        "quantity": 100.0
-      }
-    ],
-    "output_product_id": "55950b0b-3d95-4ae9-b710-b89bc0b9158b",
-    "output_product_name": "coconut Oil 500 ml",
-    "output_quantity": 100.0,
-    "process_loss": 50.0,
-    "process_loss_notes": "",
-    "batch_date": "2026-02-11T08:57:38.919044+00:00",
-    "status": "completed",
-    "created_by": "user_a51f379a04e1",
-    "created_at": "2026-02-11T08:57:38.919050+00:00"
-  },
-  {
-    "_id": "698c4e821d4462a202cf9439",
-    "id": "70fea933-04aa-4b9b-bcb0-d9c45ce59fd3",
-    "batch_number": "MFG-DAL-00002",
-    "warehouse": "Dal Mandi",
-    "inputs": [
-      {
-        "product_id": "b158b30c-8a29-4e44-bbd7-0fc5e562c8ea",
-        "product_name": "RAGI Flour",
-        "quantity": 1500.0
-      },
-      {
-        "product_id": "36aada54-7b59-4da1-9f31-07af59a5f294",
-        "product_name": "Moong Dal",
-        "quantity": 2000.0
-      }
-    ],
-    "output_product_id": "2c4ccf1d-f9a0-438f-a584-14bd340366bc",
-    "output_product_name": "BAJRA",
-    "output_quantity": 3200.0,
-    "process_loss": 300.0,
-    "process_loss_notes": "",
-    "batch_date": "2026-02-11T08:58:56.055911+00:00",
-    "status": "completed",
-    "created_by": "user_a51f379a04e1",
-    "created_at": "2026-02-11T08:58:56.055916+00:00"
-  },
-  {
-    "_id": "698c4e821d4462a202cf943a",
-    "id": "1785d604-347e-46e6-aec7-1426ca7db775",
-    "batch_number": "MFG-DAL-00003",
-    "warehouse": "Dal Mandi",
-    "inputs": [
-      {
-        "product_id": "eecc9388-9ece-4af6-a74f-eee57c813e0e",
-        "product_name": "Coconut Oil ",
-        "quantity": 150.0
-      },
-      {
-        "product_id": "7523e0f5-e034-4d51-a92b-edb3cb035d3f",
-        "product_name": "Bottes 500 ml",
-        "quantity": 100.0
-      }
-    ],
-    "output_product_id": "55950b0b-3d95-4ae9-b710-b89bc0b9158b",
-    "output_product_name": "coconut Oil 500 ml",
-    "output_quantity": 200.0,
-    "process_loss": 50.0,
-    "process_loss_notes": "",
-    "batch_date": "2026-02-11T09:06:43.177065+00:00",
-    "status": "completed",
-    "created_by": "user_a51f379a04e1",
-    "created_at": "2026-02-11T09:06:43.177070+00:00"
-  },
-  {
-    "_id": "698c4e821d4462a202cf943b",
-    "id": "82c09ef9-343f-44cf-9e4d-f0d3ec503b64",
-    "batch_number": "MFG-DAL-00004",
-    "warehouse": "Dal Mandi",
-    "inputs": [
-      {
-        "product_id": "2c4ccf1d-f9a0-438f-a584-14bd340366bc",
+        "product_id": "d9ec33c7-92c2-439a-87dc-70e24d82ce7b",
         "product_name": "BAJRA",
-        "quantity": 1500.0
-      },
-      {
-        "product_id": "36aada54-7b59-4da1-9f31-07af59a5f294",
-        "product_name": "Moong Dal",
-        "quantity": 1000.0
+        "quantity": 75
       }
     ],
-    "output_product_id": "2c4ccf1d-f9a0-438f-a584-14bd340366bc",
-    "output_product_name": "BAJRA",
-    "output_quantity": 2500.0,
-    "process_loss": 3.0,
-    "process_loss_notes": "",
-    "batch_date": "2026-02-11T09:08:57.043647+00:00",
+    "output_product_id": "7912481e-e3ba-42eb-a99a-deb53e62aab7",
+    "output_product_name": "MOONG BAJRA FLOUR",
+    "output_quantity": 250.0,
+    "process_loss": 25.0,
+    "process_loss_notes": "Updated process loss",
+    "batch_date": "2026-02-12T05:39:54.028326+00:00",
     "status": "completed",
     "created_by": "user_a51f379a04e1",
-    "created_at": "2026-02-11T09:08:57.043670+00:00"
+    "created_at": "2026-02-12T05:39:54.028329+00:00",
+    "updated_at": "2026-02-12T06:32:29.120626+00:00",
+    "updated_by": "user_a51f379a04e1"
   },
   {
     "_id": "698c4e821d4462a202cf943c",
@@ -137,33 +58,31 @@
     "updated_by": "user_a51f379a04e1"
   },
   {
-    "_id": "698d67aab25311fdf3f7daf0",
-    "id": "d09f8467-00e8-4e11-9977-8057d8bcb29b",
-    "batch_number": "MFG-MAI-00006",
-    "warehouse": "Main Warehouse",
+    "_id": "698c4e821d4462a202cf943a",
+    "id": "1785d604-347e-46e6-aec7-1426ca7db775",
+    "batch_number": "MFG-DAL-00003",
+    "warehouse": "Dal Mandi",
     "inputs": [
       {
-        "product_id": "bc471c92-9de7-4433-bc83-d50ad9adb368",
-        "product_name": "RAGI",
-        "quantity": 200
+        "product_id": "eecc9388-9ece-4af6-a74f-eee57c813e0e",
+        "product_name": "Coconut Oil ",
+        "quantity": 150.0
       },
       {
-        "product_id": "d9ec33c7-92c2-439a-87dc-70e24d82ce7b",
-        "product_name": "BAJRA",
-        "quantity": 75
+        "product_id": "7523e0f5-e034-4d51-a92b-edb3cb035d3f",
+        "product_name": "Bottes 500 ml",
+        "quantity": 100.0
       }
     ],
-    "output_product_id": "7912481e-e3ba-42eb-a99a-deb53e62aab7",
-    "output_product_name": "MOONG BAJRA FLOUR",
-    "output_quantity": 250.0,
-    "process_loss": 25.0,
-    "process_loss_notes": "Updated process loss",
-    "batch_date": "2026-02-12T05:39:54.028326+00:00",
+    "output_product_id": "55950b0b-3d95-4ae9-b710-b89bc0b9158b",
+    "output_product_name": "coconut Oil 500 ml",
+    "output_quantity": 200.0,
+    "process_loss": 50.0,
+    "process_loss_notes": "",
+    "batch_date": "2026-02-11T09:06:43.177065+00:00",
     "status": "completed",
     "created_by": "user_a51f379a04e1",
-    "created_at": "2026-02-12T05:39:54.028329+00:00",
-    "updated_at": "2026-02-12T06:32:29.120626+00:00",
-    "updated_by": "user_a51f379a04e1"
+    "created_at": "2026-02-11T09:06:43.177070+00:00"
   },
   {
     "_id": "698d6b3fab118c52e7d2d008",
@@ -195,6 +114,52 @@
     "updated_by": "user_7ed8808fc398"
   },
   {
+    "_id": "698d74c2b1dd63bb14276065",
+    "id": "f3be0b3c-68cf-458f-b112-91dd96878a3b",
+    "batch_number": "MFG-MAI-00011",
+    "warehouse": "Main Warehouse",
+    "inputs": [
+      {
+        "product_id": "bc471c92-9de7-4433-bc83-d50ad9adb368",
+        "product_name": "RAGI",
+        "quantity": 2.0
+      }
+    ],
+    "output_product_id": "9d1caa3b-98b9-4391-9cd5-d3eeed0338a2",
+    "output_product_name": "Moong Dal",
+    "output_quantity": 1.5,
+    "process_loss": 0.5,
+    "process_loss_notes": null,
+    "batch_date": "2026-02-12T06:35:46.608253+00:00",
+    "status": "completed",
+    "created_by": "user_a51f379a04e1",
+    "created_at": "2026-02-12T06:35:46.608257+00:00",
+    "updated_at": "2026-02-12T06:35:47.349661+00:00",
+    "updated_by": "user_a51f379a04e1"
+  },
+  {
+    "_id": "698d74c2b1dd63bb1427605f",
+    "id": "ad9cfdb4-7eb9-4fcf-a8f7-dfd35f146f79",
+    "batch_number": "MFG-MAI-00010",
+    "warehouse": "Main Warehouse",
+    "inputs": [
+      {
+        "product_id": "bc471c92-9de7-4433-bc83-d50ad9adb368",
+        "product_name": "RAGI",
+        "quantity": 3.0
+      }
+    ],
+    "output_product_id": "9d1caa3b-98b9-4391-9cd5-d3eeed0338a2",
+    "output_product_name": "Moong Dal",
+    "output_quantity": 2.5,
+    "process_loss": 0.5,
+    "process_loss_notes": null,
+    "batch_date": "2026-02-12T06:35:46.307512+00:00",
+    "status": "completed",
+    "created_by": "user_a51f379a04e1",
+    "created_at": "2026-02-12T06:35:46.307515+00:00"
+  },
+  {
     "_id": "698d6c26ab118c52e7d2d011",
     "id": "9c24ce88-5229-41ca-ab6d-0229aef6844a",
     "batch_number": "MFG-MAI-00008",
@@ -222,74 +187,6 @@
     "created_at": "2026-02-12T05:59:02.959604+00:00",
     "updated_at": "2026-02-12T06:00:31.825854+00:00",
     "updated_by": "user_7ed8808fc398"
-  },
-  {
-    "_id": "698d74c1b1dd63bb14276059",
-    "id": "976e777e-13cb-4bea-aac1-f098bb816784",
-    "batch_number": "MFG-MAI-00009",
-    "warehouse": "Main Warehouse",
-    "inputs": [
-      {
-        "product_id": "bc471c92-9de7-4433-bc83-d50ad9adb368",
-        "product_name": "RAGI",
-        "quantity": 5.0
-      }
-    ],
-    "output_product_id": "9d1caa3b-98b9-4391-9cd5-d3eeed0338a2",
-    "output_product_name": "Moong Dal",
-    "output_quantity": 4.0,
-    "process_loss": 1.0,
-    "process_loss_notes": "TEST batch - process loss",
-    "batch_date": "2026-02-12T06:35:45.970591+00:00",
-    "status": "completed",
-    "created_by": "user_a51f379a04e1",
-    "created_at": "2026-02-12T06:35:45.970595+00:00"
-  },
-  {
-    "_id": "698d74c2b1dd63bb1427605f",
-    "id": "ad9cfdb4-7eb9-4fcf-a8f7-dfd35f146f79",
-    "batch_number": "MFG-MAI-00010",
-    "warehouse": "Main Warehouse",
-    "inputs": [
-      {
-        "product_id": "bc471c92-9de7-4433-bc83-d50ad9adb368",
-        "product_name": "RAGI",
-        "quantity": 3.0
-      }
-    ],
-    "output_product_id": "9d1caa3b-98b9-4391-9cd5-d3eeed0338a2",
-    "output_product_name": "Moong Dal",
-    "output_quantity": 2.5,
-    "process_loss": 0.5,
-    "process_loss_notes": null,
-    "batch_date": "2026-02-12T06:35:46.307512+00:00",
-    "status": "completed",
-    "created_by": "user_a51f379a04e1",
-    "created_at": "2026-02-12T06:35:46.307515+00:00"
-  },
-  {
-    "_id": "698d74c2b1dd63bb14276065",
-    "id": "f3be0b3c-68cf-458f-b112-91dd96878a3b",
-    "batch_number": "MFG-MAI-00011",
-    "warehouse": "Main Warehouse",
-    "inputs": [
-      {
-        "product_id": "bc471c92-9de7-4433-bc83-d50ad9adb368",
-        "product_name": "RAGI",
-        "quantity": 2.0
-      }
-    ],
-    "output_product_id": "9d1caa3b-98b9-4391-9cd5-d3eeed0338a2",
-    "output_product_name": "Moong Dal",
-    "output_quantity": 1.5,
-    "process_loss": 0.5,
-    "process_loss_notes": null,
-    "batch_date": "2026-02-12T06:35:46.608253+00:00",
-    "status": "completed",
-    "created_by": "user_a51f379a04e1",
-    "created_at": "2026-02-12T06:35:46.608257+00:00",
-    "updated_at": "2026-02-12T06:35:47.349661+00:00",
-    "updated_by": "user_a51f379a04e1"
   },
   {
     "_id": "698d7a4db1dd63bb14276094",
@@ -346,6 +243,109 @@
     "created_at": "2026-02-12T07:05:48.317466+00:00"
   },
   {
+    "_id": "698c4e821d4462a202cf9439",
+    "id": "70fea933-04aa-4b9b-bcb0-d9c45ce59fd3",
+    "batch_number": "MFG-DAL-00002",
+    "warehouse": "Dal Mandi",
+    "inputs": [
+      {
+        "product_id": "b158b30c-8a29-4e44-bbd7-0fc5e562c8ea",
+        "product_name": "RAGI Flour",
+        "quantity": 1500.0
+      },
+      {
+        "product_id": "36aada54-7b59-4da1-9f31-07af59a5f294",
+        "product_name": "Moong Dal",
+        "quantity": 2000.0
+      }
+    ],
+    "output_product_id": "2c4ccf1d-f9a0-438f-a584-14bd340366bc",
+    "output_product_name": "BAJRA",
+    "output_quantity": 3200.0,
+    "process_loss": 300.0,
+    "process_loss_notes": "",
+    "batch_date": "2026-02-11T08:58:56.055911+00:00",
+    "status": "completed",
+    "created_by": "user_a51f379a04e1",
+    "created_at": "2026-02-11T08:58:56.055916+00:00"
+  },
+  {
+    "_id": "698c4e821d4462a202cf9438",
+    "id": "276b0f21-e1aa-4f7b-863a-0f40c4040c3d",
+    "batch_number": "MFG-DAL-00001",
+    "warehouse": "Dal Mandi",
+    "inputs": [
+      {
+        "product_id": "eecc9388-9ece-4af6-a74f-eee57c813e0e",
+        "product_name": "Coconut Oil ",
+        "quantity": 150.0
+      },
+      {
+        "product_id": "7523e0f5-e034-4d51-a92b-edb3cb035d3f",
+        "product_name": "Bottes 500 ml",
+        "quantity": 100.0
+      }
+    ],
+    "output_product_id": "55950b0b-3d95-4ae9-b710-b89bc0b9158b",
+    "output_product_name": "coconut Oil 500 ml",
+    "output_quantity": 100.0,
+    "process_loss": 50.0,
+    "process_loss_notes": "",
+    "batch_date": "2026-02-11T08:57:38.919044+00:00",
+    "status": "completed",
+    "created_by": "user_a51f379a04e1",
+    "created_at": "2026-02-11T08:57:38.919050+00:00"
+  },
+  {
+    "_id": "698c4e821d4462a202cf943b",
+    "id": "82c09ef9-343f-44cf-9e4d-f0d3ec503b64",
+    "batch_number": "MFG-DAL-00004",
+    "warehouse": "Dal Mandi",
+    "inputs": [
+      {
+        "product_id": "2c4ccf1d-f9a0-438f-a584-14bd340366bc",
+        "product_name": "BAJRA",
+        "quantity": 1500.0
+      },
+      {
+        "product_id": "36aada54-7b59-4da1-9f31-07af59a5f294",
+        "product_name": "Moong Dal",
+        "quantity": 1000.0
+      }
+    ],
+    "output_product_id": "2c4ccf1d-f9a0-438f-a584-14bd340366bc",
+    "output_product_name": "BAJRA",
+    "output_quantity": 2500.0,
+    "process_loss": 3.0,
+    "process_loss_notes": "",
+    "batch_date": "2026-02-11T09:08:57.043647+00:00",
+    "status": "completed",
+    "created_by": "user_a51f379a04e1",
+    "created_at": "2026-02-11T09:08:57.043670+00:00"
+  },
+  {
+    "_id": "698d74c1b1dd63bb14276059",
+    "id": "976e777e-13cb-4bea-aac1-f098bb816784",
+    "batch_number": "MFG-MAI-00009",
+    "warehouse": "Main Warehouse",
+    "inputs": [
+      {
+        "product_id": "bc471c92-9de7-4433-bc83-d50ad9adb368",
+        "product_name": "RAGI",
+        "quantity": 5.0
+      }
+    ],
+    "output_product_id": "9d1caa3b-98b9-4391-9cd5-d3eeed0338a2",
+    "output_product_name": "Moong Dal",
+    "output_quantity": 4.0,
+    "process_loss": 1.0,
+    "process_loss_notes": "TEST batch - process loss",
+    "batch_date": "2026-02-12T06:35:45.970591+00:00",
+    "status": "completed",
+    "created_by": "user_a51f379a04e1",
+    "created_at": "2026-02-12T06:35:45.970595+00:00"
+  },
+  {
     "_id": "698d7d81b1dd63bb142760a3",
     "id": "7b9a0f97-72b4-44d4-9c5a-a5227e00a25f",
     "batch_number": "MFG-MAI-00014",
@@ -399,6 +399,346 @@
     "batch_date": "2026-02-12T08:32:31.118671+00:00",
     "status": "completed",
     "created_by": "user_a51f379a04e1",
-    "created_at": "2026-02-12T08:32:31.118675+00:00"
+    "created_at": "2026-02-12T08:32:31.118675+00:00",
+    "updated_at": "2026-07-29T12:35:52.184393+00:00",
+    "updated_by": "user_a51f379a04e1"
+  },
+  {
+    "_id": "6a69f3b5227378d19198d3ba",
+    "id": "bd2b9192-1c75-44ff-a0b0-65738181ce85",
+    "batch_number": "MFG-MAI-00016",
+    "warehouse": "Main Warehouse",
+    "inputs": [
+      {
+        "product_id": "bc471c92-9de7-4433-bc83-d50ad9adb368",
+        "product_name": "RAGI",
+        "quantity": 5.0
+      }
+    ],
+    "output_product_id": "9d1caa3b-98b9-4391-9cd5-d3eeed0338a2",
+    "output_product_name": "Moong Dal",
+    "output_quantity": 4.0,
+    "process_loss": 1.0,
+    "process_loss_notes": "TEST batch - process loss",
+    "batch_date": "2026-07-29T12:36:05.263760+00:00",
+    "status": "completed",
+    "created_by": "user_a51f379a04e1",
+    "created_at": "2026-07-29T12:36:05.263764+00:00"
+  },
+  {
+    "_id": "6a69f3bd227378d19198d3c0",
+    "id": "3fe90d7c-4d78-472c-b828-69f28431a9a5",
+    "batch_number": "MFG-MAI-00017",
+    "warehouse": "Main Warehouse",
+    "inputs": [
+      {
+        "product_id": "bc471c92-9de7-4433-bc83-d50ad9adb368",
+        "product_name": "RAGI",
+        "quantity": 3.0
+      }
+    ],
+    "output_product_id": "9d1caa3b-98b9-4391-9cd5-d3eeed0338a2",
+    "output_product_name": "Moong Dal",
+    "output_quantity": 2.5,
+    "process_loss": 0.5,
+    "process_loss_notes": null,
+    "batch_date": "2026-07-29T12:36:13.231558+00:00",
+    "status": "completed",
+    "created_by": "user_a51f379a04e1",
+    "created_at": "2026-07-29T12:36:13.231562+00:00"
+  },
+  {
+    "_id": "6a69f3c5227378d19198d3c6",
+    "id": "45b848de-1c33-433a-90b7-f49b37817db2",
+    "batch_number": "MFG-MAI-00018",
+    "warehouse": "Main Warehouse",
+    "inputs": [
+      {
+        "product_id": "bc471c92-9de7-4433-bc83-d50ad9adb368",
+        "product_name": "RAGI",
+        "quantity": 2.0
+      }
+    ],
+    "output_product_id": "9d1caa3b-98b9-4391-9cd5-d3eeed0338a2",
+    "output_product_name": "Moong Dal",
+    "output_quantity": 1.5,
+    "process_loss": 0.5,
+    "process_loss_notes": null,
+    "batch_date": "2026-07-29T12:36:21.180154+00:00",
+    "status": "completed",
+    "created_by": "user_a51f379a04e1",
+    "created_at": "2026-07-29T12:36:21.180158+00:00",
+    "updated_at": "2026-07-29T12:36:50.718007+00:00",
+    "updated_by": "user_a51f379a04e1"
+  },
+  {
+    "_id": "6a69f82556b4e5864433da2d",
+    "id": "b1f6531d-9af6-4280-b746-a765ce37a090",
+    "batch_number": "MFG-MAI-00019",
+    "warehouse": "Main Warehouse",
+    "inputs": [
+      {
+        "product_id": "bc471c92-9de7-4433-bc83-d50ad9adb368",
+        "product_name": "RAGI",
+        "quantity": 5.0
+      }
+    ],
+    "output_product_id": "9d1caa3b-98b9-4391-9cd5-d3eeed0338a2",
+    "output_product_name": "Moong Dal",
+    "output_quantity": 4.0,
+    "process_loss": 1.0,
+    "process_loss_notes": "Updated test batch",
+    "batch_date": "2026-07-29T12:55:01.499931+00:00",
+    "status": "completed",
+    "created_by": "user_a51f379a04e1",
+    "created_at": "2026-07-29T12:55:01.499935+00:00",
+    "updated_at": "2026-07-29T12:55:19.929663+00:00",
+    "updated_by": "user_a51f379a04e1"
+  },
+  {
+    "_id": "6a69f84c56b4e5864433da48",
+    "id": "6dd37ec6-ee84-416f-9815-d6f3b0c2bfaf",
+    "batch_number": "MFG-MAI-00020",
+    "warehouse": "Main Warehouse",
+    "inputs": [
+      {
+        "product_id": "bc471c92-9de7-4433-bc83-d50ad9adb368",
+        "product_name": "RAGI",
+        "quantity": 3.0
+      }
+    ],
+    "output_product_id": "9d1caa3b-98b9-4391-9cd5-d3eeed0338a2",
+    "output_product_name": "Moong Dal",
+    "output_quantity": 2.5,
+    "process_loss": 0.5,
+    "process_loss_notes": null,
+    "batch_date": "2026-07-29T12:55:40.457521+00:00",
+    "status": "completed",
+    "created_by": "user_a51f379a04e1",
+    "created_at": "2026-07-29T12:55:40.457525+00:00"
+  },
+  {
+    "_id": "6a69f85556b4e5864433da4f",
+    "id": "0f4eb7c1-5d4a-456b-998c-13b199ee2f18",
+    "batch_number": "MFG-MAI-00021",
+    "warehouse": "Main Warehouse",
+    "inputs": [
+      {
+        "product_id": "bc471c92-9de7-4433-bc83-d50ad9adb368",
+        "product_name": "RAGI",
+        "quantity": 3.0
+      }
+    ],
+    "output_product_id": "9d1caa3b-98b9-4391-9cd5-d3eeed0338a2",
+    "output_product_name": "Moong Dal",
+    "output_quantity": 2.5,
+    "process_loss": 0.5,
+    "process_loss_notes": null,
+    "batch_date": "2026-07-29T12:55:49.508373+00:00",
+    "status": "completed",
+    "created_by": "user_a51f379a04e1",
+    "created_at": "2026-07-29T12:55:49.508377+00:00"
+  },
+  {
+    "_id": "6a69f85e56b4e5864433da56",
+    "id": "d15dace2-9993-4511-9dee-338e9abd0cc8",
+    "batch_number": "MFG-MAI-00022",
+    "warehouse": "Main Warehouse",
+    "inputs": [
+      {
+        "product_id": "bc471c92-9de7-4433-bc83-d50ad9adb368",
+        "product_name": "RAGI",
+        "quantity": 2.0
+      }
+    ],
+    "output_product_id": "9d1caa3b-98b9-4391-9cd5-d3eeed0338a2",
+    "output_product_name": "Moong Dal",
+    "output_quantity": 1.5,
+    "process_loss": 0.5,
+    "process_loss_notes": null,
+    "batch_date": "2026-07-29T12:55:58.547840+00:00",
+    "status": "completed",
+    "created_by": "user_a51f379a04e1",
+    "created_at": "2026-07-29T12:55:58.547845+00:00"
+  },
+  {
+    "_id": "6a69f93d796321f62b341673",
+    "id": "8d392bd5-1c4f-4c8c-b653-87c0fcb9802c",
+    "batch_number": "MFG-MAI-00023",
+    "warehouse": "Main Warehouse",
+    "inputs": [
+      {
+        "product_id": "bc471c92-9de7-4433-bc83-d50ad9adb368",
+        "product_name": "RAGI",
+        "quantity": 5.0
+      }
+    ],
+    "output_product_id": "9d1caa3b-98b9-4391-9cd5-d3eeed0338a2",
+    "output_product_name": "Moong Dal",
+    "output_quantity": 4.0,
+    "process_loss": 1.0,
+    "process_loss_notes": "Updated test batch",
+    "batch_date": "2026-07-29T12:59:41.718221+00:00",
+    "status": "completed",
+    "created_by": "user_a51f379a04e1",
+    "created_at": "2026-07-29T12:59:41.718225+00:00",
+    "updated_at": "2026-07-29T13:00:00.692513+00:00",
+    "updated_by": "user_a51f379a04e1"
+  },
+  {
+    "_id": "6a69f966796321f62b34168e",
+    "id": "529ae183-acb1-4e23-8368-7b17ef2b588b",
+    "batch_number": "MFG-MAI-00024",
+    "warehouse": "Main Warehouse",
+    "inputs": [
+      {
+        "product_id": "bc471c92-9de7-4433-bc83-d50ad9adb368",
+        "product_name": "RAGI",
+        "quantity": 3.0
+      }
+    ],
+    "output_product_id": "9d1caa3b-98b9-4391-9cd5-d3eeed0338a2",
+    "output_product_name": "Moong Dal",
+    "output_quantity": 2.5,
+    "process_loss": 0.5,
+    "process_loss_notes": null,
+    "batch_date": "2026-07-29T13:00:22.035933+00:00",
+    "status": "completed",
+    "created_by": "user_a51f379a04e1",
+    "created_at": "2026-07-29T13:00:22.035938+00:00"
+  },
+  {
+    "_id": "6a69f96f796321f62b341695",
+    "id": "40b3d6c5-f98b-482b-bc90-18be9c57553b",
+    "batch_number": "MFG-MAI-00025",
+    "warehouse": "Main Warehouse",
+    "inputs": [
+      {
+        "product_id": "bc471c92-9de7-4433-bc83-d50ad9adb368",
+        "product_name": "RAGI",
+        "quantity": 3.0
+      }
+    ],
+    "output_product_id": "9d1caa3b-98b9-4391-9cd5-d3eeed0338a2",
+    "output_product_name": "Moong Dal",
+    "output_quantity": 2.5,
+    "process_loss": 0.5,
+    "process_loss_notes": null,
+    "batch_date": "2026-07-29T13:00:31.400245+00:00",
+    "status": "completed",
+    "created_by": "user_a51f379a04e1",
+    "created_at": "2026-07-29T13:00:31.400249+00:00"
+  },
+  {
+    "_id": "6a69f978796321f62b34169c",
+    "id": "240070e4-a57a-46ad-aa27-596dadce5455",
+    "batch_number": "MFG-MAI-00026",
+    "warehouse": "Main Warehouse",
+    "inputs": [
+      {
+        "product_id": "bc471c92-9de7-4433-bc83-d50ad9adb368",
+        "product_name": "RAGI",
+        "quantity": 2.0
+      }
+    ],
+    "output_product_id": "9d1caa3b-98b9-4391-9cd5-d3eeed0338a2",
+    "output_product_name": "Moong Dal",
+    "output_quantity": 1.5,
+    "process_loss": 0.5,
+    "process_loss_notes": null,
+    "batch_date": "2026-07-29T13:00:40.908154+00:00",
+    "status": "completed",
+    "created_by": "user_a51f379a04e1",
+    "created_at": "2026-07-29T13:00:40.908159+00:00"
+  },
+  {
+    "_id": "6a69fb986bfc82a0416b0c9c",
+    "id": "cb29096e-3a06-40cf-bb00-241809011d63",
+    "batch_number": "MFG-MAI-00027",
+    "warehouse": "Main Warehouse",
+    "inputs": [
+      {
+        "product_id": "bc471c92-9de7-4433-bc83-d50ad9adb368",
+        "product_name": "RAGI",
+        "quantity": 5.0
+      }
+    ],
+    "output_product_id": "9d1caa3b-98b9-4391-9cd5-d3eeed0338a2",
+    "output_product_name": "Moong Dal",
+    "output_quantity": 4.0,
+    "process_loss": 1.0,
+    "process_loss_notes": "Updated test batch",
+    "batch_date": "2026-07-29T13:09:44.225280+00:00",
+    "status": "completed",
+    "created_by": "user_a51f379a04e1",
+    "created_at": "2026-07-29T13:09:44.225285+00:00",
+    "updated_at": "2026-07-29T13:10:03.422595+00:00",
+    "updated_by": "user_a51f379a04e1"
+  },
+  {
+    "_id": "6a69fbc06bfc82a0416b0cb7",
+    "id": "a1a1f699-bb79-435a-a753-b3448ddaec11",
+    "batch_number": "MFG-MAI-00028",
+    "warehouse": "Main Warehouse",
+    "inputs": [
+      {
+        "product_id": "bc471c92-9de7-4433-bc83-d50ad9adb368",
+        "product_name": "RAGI",
+        "quantity": 3.0
+      }
+    ],
+    "output_product_id": "9d1caa3b-98b9-4391-9cd5-d3eeed0338a2",
+    "output_product_name": "Moong Dal",
+    "output_quantity": 2.5,
+    "process_loss": 0.5,
+    "process_loss_notes": null,
+    "batch_date": "2026-07-29T13:10:24.832871+00:00",
+    "status": "completed",
+    "created_by": "user_a51f379a04e1",
+    "created_at": "2026-07-29T13:10:24.832877+00:00"
+  },
+  {
+    "_id": "6a69fbca6bfc82a0416b0cbe",
+    "id": "78d4e3aa-473a-41bd-9829-65857de9f007",
+    "batch_number": "MFG-MAI-00029",
+    "warehouse": "Main Warehouse",
+    "inputs": [
+      {
+        "product_id": "bc471c92-9de7-4433-bc83-d50ad9adb368",
+        "product_name": "RAGI",
+        "quantity": 3.0
+      }
+    ],
+    "output_product_id": "9d1caa3b-98b9-4391-9cd5-d3eeed0338a2",
+    "output_product_name": "Moong Dal",
+    "output_quantity": 2.5,
+    "process_loss": 0.5,
+    "process_loss_notes": null,
+    "batch_date": "2026-07-29T13:10:34.282929+00:00",
+    "status": "completed",
+    "created_by": "user_a51f379a04e1",
+    "created_at": "2026-07-29T13:10:34.282935+00:00"
+  },
+  {
+    "_id": "6a69fbd36bfc82a0416b0cc5",
+    "id": "adfabd01-2202-4151-b31e-a6d7d919381f",
+    "batch_number": "MFG-MAI-00030",
+    "warehouse": "Main Warehouse",
+    "inputs": [
+      {
+        "product_id": "bc471c92-9de7-4433-bc83-d50ad9adb368",
+        "product_name": "RAGI",
+        "quantity": 2.0
+      }
+    ],
+    "output_product_id": "9d1caa3b-98b9-4391-9cd5-d3eeed0338a2",
+    "output_product_name": "Moong Dal",
+    "output_quantity": 1.5,
+    "process_loss": 0.5,
+    "process_loss_notes": null,
+    "batch_date": "2026-07-29T13:10:43.723810+00:00",
+    "status": "completed",
+    "created_by": "user_a51f379a04e1",
+    "created_at": "2026-07-29T13:10:43.723814+00:00"
   }
 ]

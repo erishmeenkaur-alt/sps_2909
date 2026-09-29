@@ -1,124 +1,132 @@
-# SPS Groups - Database Export
+# SPS Groups - Production Database Export
 
-This folder contains a complete export of the MongoDB database for the SPS Groups Inventory Management System.
+This folder contains a complete export of the **PRODUCTION MongoDB Atlas** database for the SPS Groups Inventory Management System.
 
-## Export Date
-Generated: September 29, 2026
+## Export Information
+- **Export Date:** July 30, 2026
+- **Source:** MongoDB Atlas (Production)
+- **Cluster:** `sps.yjafqqc.mongodb.net`
+- **Database:** `test_database`
+- **Total Collections:** 16
+- **Total Documents:** 926
 
-## Database Information
-- **Database Name:** test_database
-- **Source:** Local MongoDB (container instance)
-- **Total Collections:** 13
-- **Total Documents:** 617
+## Production MongoDB Connection String
+```
+mongodb+srv://spsuser:SecretPass123@sps.yjafqqc.mongodb.net/test_database?retryWrites=true&w=majority
+```
 
 ## Collections Summary
 
 | Collection | Documents | Description |
 |------------|-----------|-------------|
-| `audit_logs` | 262 | System audit trail for all user actions |
-| `categories` | 9 | Product categories (Millets, Flours, Pulses, etc.) |
-| `challans` | 4 | Delivery challans/invoices |
-| `local_backups` | 7 | Local backup metadata |
-| `manufacturing_batches` | 15 | Manufacturing/processing batch records |
-| `password_reset_tokens` | 1 | Password reset token storage |
-| `products` | 16 | Product master data |
-| `transactions` | 60 | Inventory transactions (Stock In/Out) |
-| `user_sessions` | 222 | Active user sessions |
-| `user_warehouses` | 8 | User-to-warehouse assignments |
+| `transactions` | 98 | Inventory transactions (Stock In/Out) |
+| `audit_logs` | 390 | System audit trail |
+| `user_sessions` | 337 | Active user sessions |
+| `manufacturing_batches` | 30 | Manufacturing/processing batches |
+| `products` | 17 | Product master data |
+| `challans` | 13 | Delivery challans |
+| `categories` | 9 | Product categories |
+| `local_backups` | 8 | Backup metadata |
+| `user_warehouses` | 8 | User-warehouse assignments |
 | `users` | 5 | User accounts |
-| `vendors` | 4 | Vendor/supplier master data |
 | `warehouses` | 4 | Warehouse locations |
+| `vendors` | 3 | Vendor/supplier data |
+| `archived_items` | 1 | Archived master data |
+| `opening_stock` | 1 | Opening stock entries |
+| `user_preferences` | 1 | User preferences |
+| `password_reset_tokens` | 1 | Password reset tokens |
 
-## Files
+## Latest Transactions (as of July 30, 2026)
+
+| Date/Time | Type | Quantity | Product | Warehouse |
+|-----------|------|----------|---------|-----------|
+| Jul 30, 05:54 | IN | 1,500 kg | makki atta | Main Warehouse |
+| Jul 30, 00:26 | OUT | 300 kg | makki atta | Main Warehouse |
+| Jul 29, 13:10 | OUT | 5 kg | RAGI | Main Warehouse |
+| Jul 29, 13:10 | IN | 4 kg | Moong Dal | Main Warehouse |
+| Jul 29, 13:10 | OUT | 3 kg | RAGI | Main Warehouse |
+
+## Files Included
 
 ### Individual Collection Files
-Each collection is exported as a separate JSON file:
-- `audit_logs.json`
-- `categories.json`
-- `challans.json`
-- `local_backups.json`
-- `manufacturing_batches.json`
-- `password_reset_tokens.json`
-- `products.json`
-- `transactions.json`
-- `user_sessions.json`
-- `user_warehouses.json`
-- `users.json`
-- `vendors.json`
-- `warehouses.json`
+- `archived_items.json` (1 doc)
+- `audit_logs.json` (390 docs)
+- `categories.json` (9 docs)
+- `challans.json` (13 docs)
+- `local_backups.json` (8 docs)
+- `manufacturing_batches.json` (30 docs)
+- `opening_stock.json` (1 doc)
+- `password_reset_tokens.json` (1 doc)
+- `products.json` (17 docs)
+- `transactions.json` (98 docs)
+- `user_preferences.json` (1 doc)
+- `user_sessions.json` (337 docs)
+- `user_warehouses.json` (8 docs)
+- `users.json` (5 docs)
+- `vendors.json` (3 docs)
+- `warehouses.json` (4 docs)
 
-### Combined Dump
-- `full_database_dump.json` - All collections in a single file
+### Combined File
+- `full_database_dump.json` - All collections in one file
 
-## Importing to MongoDB Atlas
+## Importing to a New MongoDB Atlas Cluster
 
-### Option 1: Using MongoDB Compass
-1. Open MongoDB Compass
-2. Connect to your Atlas cluster
-3. Select or create the target database
-4. For each collection:
-   - Click "Add Data" > "Import JSON or CSV"
-   - Select the corresponding `.json` file
-   - Click "Import"
-
-### Option 2: Using mongoimport CLI
+### Using mongoimport CLI
 ```bash
-# Import individual collections
-mongoimport --uri "mongodb+srv://username:password@cluster.mongodb.net/database_name" \
-  --collection users --file users.json --jsonArray
+# Set your new Atlas connection string
+NEW_ATLAS_URI="mongodb+srv://newuser:newpass@newcluster.mongodb.net/sps_inventory"
 
-mongoimport --uri "mongodb+srv://username:password@cluster.mongodb.net/database_name" \
-  --collection products --file products.json --jsonArray
-
-# Repeat for each collection...
+# Import each collection
+mongoimport --uri "$NEW_ATLAS_URI" --collection users --file users.json --jsonArray
+mongoimport --uri "$NEW_ATLAS_URI" --collection products --file products.json --jsonArray
+mongoimport --uri "$NEW_ATLAS_URI" --collection vendors --file vendors.json --jsonArray
+mongoimport --uri "$NEW_ATLAS_URI" --collection warehouses --file warehouses.json --jsonArray
+mongoimport --uri "$NEW_ATLAS_URI" --collection categories --file categories.json --jsonArray
+mongoimport --uri "$NEW_ATLAS_URI" --collection transactions --file transactions.json --jsonArray
+mongoimport --uri "$NEW_ATLAS_URI" --collection challans --file challans.json --jsonArray
+mongoimport --uri "$NEW_ATLAS_URI" --collection manufacturing_batches --file manufacturing_batches.json --jsonArray
+mongoimport --uri "$NEW_ATLAS_URI" --collection user_warehouses --file user_warehouses.json --jsonArray
+mongoimport --uri "$NEW_ATLAS_URI" --collection audit_logs --file audit_logs.json --jsonArray
+mongoimport --uri "$NEW_ATLAS_URI" --collection user_sessions --file user_sessions.json --jsonArray
+mongoimport --uri "$NEW_ATLAS_URI" --collection local_backups --file local_backups.json --jsonArray
+mongoimport --uri "$NEW_ATLAS_URI" --collection archived_items --file archived_items.json --jsonArray
+mongoimport --uri "$NEW_ATLAS_URI" --collection opening_stock --file opening_stock.json --jsonArray
+mongoimport --uri "$NEW_ATLAS_URI" --collection user_preferences --file user_preferences.json --jsonArray
 ```
 
-### Option 3: Using Python Script
+### Using Python Script
 ```python
 from pymongo import MongoClient
 import json
 
-# Connect to Atlas
-client = MongoClient("mongodb+srv://username:password@cluster.mongodb.net/")
-db = client["your_database_name"]
+NEW_ATLAS_URI = "mongodb+srv://newuser:newpass@newcluster.mongodb.net/"
+DB_NAME = "sps_inventory"
 
-# Import each collection
-collections = ["users", "products", "vendors", "warehouses", "categories", 
-               "transactions", "challans", "manufacturing_batches", 
-               "user_warehouses", "audit_logs", "local_backups", "user_sessions"]
+client = MongoClient(NEW_ATLAS_URI)
+db = client[DB_NAME]
 
-for collection_name in collections:
+files = [
+    "users", "products", "vendors", "warehouses", "categories",
+    "transactions", "challans", "manufacturing_batches", "user_warehouses",
+    "audit_logs", "user_sessions", "local_backups", "archived_items",
+    "opening_stock", "user_preferences", "password_reset_tokens"
+]
+
+for collection_name in files:
     with open(f"{collection_name}.json", "r") as f:
         data = json.load(f)
         if data:
-            # Remove _id to let MongoDB generate new ones, or keep them
             db[collection_name].insert_many(data)
-            print(f"Imported {len(data)} documents to {collection_name}")
+            print(f"Imported {len(data)} docs to {collection_name}")
+
+client.close()
 ```
 
-## Important Notes
-
-1. **Password Hashes:** User passwords are stored as bcrypt hashes. They will work as-is after import.
-
-2. **ObjectId Fields:** The `_id` fields contain MongoDB ObjectIds as strings. When importing:
-   - You can keep them as-is (string IDs work fine)
-   - Or remove `_id` fields to let MongoDB generate new ObjectIds
-
-3. **Date Fields:** All dates are in ISO 8601 format and should be parsed correctly.
-
-4. **Environment Variables:** After importing to Atlas, update your backend `.env`:
-   ```
-   MONGO_URL="mongodb+srv://YOUR_USER:YOUR_PASS@YOUR_CLUSTER.mongodb.net/YOUR_DB?retryWrites=true&w=majority"
-   DB_NAME="YOUR_DB_NAME"
-   ```
-
-## Test Credentials (After Import)
+## Test Credentials
 
 | Username | Password | Role |
 |----------|----------|------|
 | pawandeep | Rasleen@123 | admin |
-| spsinghandsons@gmail.com | (set via app) | manager |
-| karandeep@gmail.com | (set via app) | manager |
 
 ## Warehouses
 

@@ -1,0 +1,20 @@
+[
+  {
+    "_id": "6a6b359761af2aaadee21094",
+    "id": "89b00fa2-76ca-4641-bbc3-58750b2eef47",
+    "original_id": "1e8e9e9f-003f-4b99-bfef-596de055a77e",
+    "item_type": "vendor",
+    "item_data": {
+      "id": "1e8e9e9f-003f-4b99-bfef-596de055a77e",
+      "vendor_name": "JPS",
+      "contact": "7876787509",
+      "created_at": "2026-01-16T07:28:06.408414+00:00",
+      "created_by": "user_a51f379a04e1"
+    },
+    "archived_by": "user_a51f379a04e1",
+    "archived_by_name": "Admin User",
+    "archived_at": "2026-07-30T11:29:27.802764+00:00",
+    "warehouse": "Galwali Gate",
+    "reason": null
+  }
+]

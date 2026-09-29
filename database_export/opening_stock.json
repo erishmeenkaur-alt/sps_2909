@@ -1,0 +1,12 @@
+[
+  {
+    "_id": "6a69f7e656b4e5864433da15",
+    "id": "d42aa30a-e27e-4464-86c7-bc8f12c30f66",
+    "product_id": "bc471c92-9de7-4433-bc83-d50ad9adb368",
+    "warehouse": "Main Warehouse",
+    "quantity": 100.5,
+    "as_of_date": "2026-07-29T12:53:58.455472+00:00",
+    "created_by": "user_a51f379a04e1",
+    "updated_at": "2026-07-29T13:09:02.309595+00:00"
+  }
+]
