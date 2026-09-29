@@ -1629,6 +1629,7 @@ async def set_opening_stock(
         doc['as_of_date'] = doc['as_of_date'].isoformat()
         doc['updated_at'] = doc['updated_at'].isoformat()
         await db.opening_stock.insert_one(doc)
+        doc.pop('_id', None)
         return {"message": "Opening stock created", "data": doc}
 
 @api_router.put("/opening-stock/{product_id}/{warehouse}")
@@ -2897,6 +2898,25 @@ async def get_challans(
         "total_pages": (total + limit - 1) // limit
     }
 
+@api_router.get("/challans/check-saved")
+async def check_challan_saved(
+    transaction_ids: str = Query(..., description="Comma-separated transaction IDs"),
+    current_user: User = Depends(get_current_user)
+):
+    """Check if a challan already exists for given transaction IDs"""
+    trans_ids = [tid.strip() for tid in transaction_ids.split(",") if tid.strip()]
+    if not trans_ids:
+        return {"saved": False}
+    
+    existing = await db.challans.find_one({
+        "transaction_ids": {"$all": trans_ids},
+        "status": "saved"
+    }, {"_id": 0, "id": 1, "challan_number": 1})
+    
+    if existing:
+        return {"saved": True, "challan_id": existing["id"], "challan_number": existing["challan_number"]}
+    return {"saved": False}
+
 @api_router.get("/challans/{challan_id}")
 async def get_challan_by_id(
     challan_id: str,
@@ -2929,25 +2949,6 @@ async def delete_challan(
     )
     
     return {"message": "Challan deleted successfully"}
-
-@api_router.get("/challans/check-saved")
-async def check_challan_saved(
-    transaction_ids: str = Query(..., description="Comma-separated transaction IDs"),
-    current_user: User = Depends(get_current_user)
-):
-    """Check if a challan already exists for given transaction IDs"""
-    trans_ids = [tid.strip() for tid in transaction_ids.split(",") if tid.strip()]
-    if not trans_ids:
-        return {"saved": False}
-    
-    existing = await db.challans.find_one({
-        "transaction_ids": {"$all": trans_ids},
-        "status": "saved"
-    }, {"_id": 0, "id": 1, "challan_number": 1})
-    
-    if existing:
-        return {"saved": True, "challan_id": existing["id"], "challan_number": existing["challan_number"]}
-    return {"saved": False}
 
 
 # ========== AUDIT LOG ROUTES (Admin Only) ==========
