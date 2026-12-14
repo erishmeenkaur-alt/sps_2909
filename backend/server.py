@@ -1,5 +1,5 @@
 from fastapi import FastAPI, APIRouter, HTTPException, Query, Cookie, Response, Depends
-from fastapi.responses import RedirectResponse, FileResponse
+from fastapi.responses import RedirectResponse, FileResponse, StreamingResponse
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -24,6 +24,11 @@ from apscheduler.schedulers.asyncio import AsyncIOScheduler
 import asyncio
 import requests
 import resend
+import io
+import zipfile
+from bson import json_util
+from bson.json_util import CANONICAL_JSON_OPTIONS
+import pytz
 
 ROOT_DIR = Path(__file__).parent
 BACKUPS_DIR = ROOT_DIR / 'backups'
@@ -3212,6 +3217,88 @@ async def download_local_backup(
         filename=backup.get("filename"),
         media_type="application/json"
     )
+
+# ========== FULL DATABASE BACKUP (ADMIN ONLY) ==========
+
+@api_router.get("/admin/full-backup")
+async def download_full_database_backup(
+    current_user: User = Depends(require_role("admin"))
+):
+    """
+    Download a complete backup of ALL collections in the database.
+    Returns a ZIP file containing one JSON file per collection plus a manifest.
+    Uses MongoDB Extended JSON (Canonical) to preserve all BSON types.
+    """
+    try:
+        # Get IST timezone for filename
+        ist = pytz.timezone('Asia/Kolkata')
+        now_utc = datetime.now(timezone.utc)
+        now_ist = now_utc.astimezone(ist)
+        
+        # Generate filename with IST timestamp
+        filename = f"sps_full_backup_{now_ist.strftime('%Y%m%d_%H%M%S')}.zip"
+        
+        # Get all collection names dynamically
+        collection_names = await db.list_collection_names()
+        
+        # Create ZIP in memory
+        zip_buffer = io.BytesIO()
+        
+        manifest = {
+            "database_name": os.environ.get('DB_NAME', 'unknown'),
+            "export_time_utc": now_utc.isoformat(),
+            "export_time_ist": now_ist.isoformat(),
+            "exported_by": current_user.name,
+            "exported_by_email": current_user.email,
+            "collections": {},
+            "total_documents": 0
+        }
+        
+        with zipfile.ZipFile(zip_buffer, 'w', zipfile.ZIP_DEFLATED) as zip_file:
+            for coll_name in sorted(collection_names):
+                # Get all documents including _id
+                docs = await db[coll_name].find({}).to_list(None)
+                
+                # Serialize using CANONICAL_JSON_OPTIONS to preserve BSON types
+                json_data = json_util.dumps(docs, json_options=CANONICAL_JSON_OPTIONS, indent=2)
+                
+                # Add to ZIP
+                zip_file.writestr(f"{coll_name}.json", json_data)
+                
+                # Update manifest
+                manifest["collections"][coll_name] = len(docs)
+                manifest["total_documents"] += len(docs)
+            
+            # Add manifest
+            manifest_json = json.dumps(manifest, indent=2)
+            zip_file.writestr("manifest.json", manifest_json)
+        
+        # Reset buffer position
+        zip_buffer.seek(0)
+        
+        # Log audit entry
+        await log_audit(
+            user=current_user,
+            action="full_backup_downloaded",
+            resource_type="database",
+            resource_id=filename,
+            resource_name=f"Full database backup ({manifest['total_documents']} documents)"
+        )
+        
+        logging.info(f"Full database backup downloaded by {current_user.email}: {filename}")
+        
+        # Stream the ZIP file
+        return StreamingResponse(
+            zip_buffer,
+            media_type="application/zip",
+            headers={
+                "Content-Disposition": f'attachment; filename="{filename}"'
+            }
+        )
+        
+    except Exception as e:
+        logging.error(f"Full backup failed: {e}")
+        raise HTTPException(status_code=500, detail=f"Backup failed: {str(e)}")
 
 # ========== SCHEDULED BACKUP JOB ==========
 

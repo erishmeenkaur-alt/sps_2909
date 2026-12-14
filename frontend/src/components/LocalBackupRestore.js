@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import axios from "axios";
 import { 
   Database, Download, Upload, Trash2, RefreshCw, HardDrive, Calendar,
-  FileJson, AlertTriangle, CheckCircle2, Clock
+  FileJson, AlertTriangle, CheckCircle2, Clock, FileArchive, Loader2
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,10 +23,22 @@ export const LocalBackupRestore = () => {
   const [restoring, setRestoring] = useState(null);
   const [backupNotes, setBackupNotes] = useState("");
   const [showRestoreConfirm, setShowRestoreConfirm] = useState(null);
+  const [downloadingFullBackup, setDownloadingFullBackup] = useState(false);
+  const [userRole, setUserRole] = useState(null);
 
   useEffect(() => {
     fetchBackups();
+    fetchUserRole();
   }, []);
+
+  const fetchUserRole = async () => {
+    try {
+      const response = await axios.get(`${API}/auth/me`, { withCredentials: true });
+      setUserRole(response.data.role);
+    } catch (error) {
+      console.error("Failed to fetch user role");
+    }
+  };
 
   const fetchBackups = async () => {
     setLoading(true);
@@ -84,6 +96,43 @@ export const LocalBackupRestore = () => {
       fetchBackups();
     } catch (error) {
       toast.error("Failed to delete backup");
+    }
+  };
+
+  const downloadFullBackup = async () => {
+    setDownloadingFullBackup(true);
+    try {
+      const response = await axios.get(`${API}/admin/full-backup`, {
+        withCredentials: true,
+        responseType: 'blob'
+      });
+      
+      // Extract filename from Content-Disposition header or use default
+      const contentDisposition = response.headers['content-disposition'];
+      let filename = 'sps_full_backup.zip';
+      if (contentDisposition) {
+        const filenameMatch = contentDisposition.match(/filename="(.+)"/);
+        if (filenameMatch) {
+          filename = filenameMatch[1];
+        }
+      }
+      
+      // Create download link
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', filename);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+      
+      toast.success("Full database backup downloaded successfully!");
+    } catch (error) {
+      console.error("Full backup error:", error);
+      toast.error(error.response?.data?.detail || "Failed to download full backup");
+    } finally {
+      setDownloadingFullBackup(false);
     }
   };
 
@@ -151,6 +200,42 @@ export const LocalBackupRestore = () => {
           </div>
         </CardContent>
       </Card>
+
+      {/* Full Database Backup Card - Admin Only */}
+      {userRole === 'admin' && (
+        <Card className="border-indigo-200 bg-gradient-to-r from-indigo-50 to-white">
+          <CardHeader>
+            <CardTitle className="text-xl font-outfit font-semibold text-stone-900 flex items-center gap-2">
+              <FileArchive className="w-5 h-5 text-indigo-700" />
+              Full Database Backup
+            </CardTitle>
+            <CardDescription>
+              Download a complete backup of ALL collections in the database as a ZIP file.
+              Includes all data with preserved BSON types (ObjectIds, dates, etc.).
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button
+              onClick={downloadFullBackup}
+              disabled={downloadingFullBackup}
+              className="bg-indigo-700 text-white hover:bg-indigo-800"
+              data-testid="download-full-backup-btn"
+            >
+              {downloadingFullBackup ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  Downloading...
+                </>
+              ) : (
+                <>
+                  <FileArchive className="w-4 h-4 mr-2" />
+                  Download Full Backup (all data)
+                </>
+              )}
+            </Button>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Backups List */}
       <Card>
