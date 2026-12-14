@@ -1,5 +1,5 @@
 from fastapi import FastAPI, APIRouter, HTTPException, Query, Cookie, Response, Depends
-from fastapi.responses import RedirectResponse
+from fastapi.responses import RedirectResponse, FileResponse
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -3189,7 +3189,6 @@ async def download_local_backup(
     current_user: User = Depends(require_role("admin"))
 ):
     """Download a backup file"""
-    from fastapi.responses import FileResponse
     
     backup = await db.local_backups.find_one({"id": backup_id}, {"_id": 0})
     if not backup:
@@ -3633,6 +3632,21 @@ async def migrate_transaction_warehouses(
     except Exception as e:
         logging.error(f"Migration failed: {e}")
         raise HTTPException(status_code=500, detail=f"Migration failed: {str(e)}")
+
+# ========== DATABASE EXPORT DOWNLOAD ==========
+
+@api_router.get("/download/database-export")
+async def download_database_export():
+    """Download the database export zip file"""
+    zip_path = ROOT_DIR / "database_export.zip"
+    if not zip_path.exists():
+        raise HTTPException(status_code=404, detail="Database export not found")
+    
+    return FileResponse(
+        path=str(zip_path),
+        filename="database_export.zip",
+        media_type="application/zip"
+    )
 
 
 # Include the router in the main app
