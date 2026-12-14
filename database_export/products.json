@@ -1,114 +1,5 @@
 [
   {
-    "_id": "698c4e821d4462a202cf9403",
-    "id": "36aada54-7b59-4da1-9f31-07af59a5f294",
-    "product_name": "Moong Dal",
-    "category": "Pulses",
-    "warehouse": "Dal Mandi",
-    "created_at": "2026-01-19T07:58:50.064404+00:00",
-    "created_by": "user_a51f379a04e1"
-  },
-  {
-    "_id": "698c4e821d4462a202cf9408",
-    "id": "65b4c2cb-b484-4543-ab84-7023d34e7527",
-    "product_name": "jowar",
-    "category": "Millets",
-    "warehouse": "Chowk Frid",
-    "created_at": "2026-01-19T10:00:40.702041+00:00",
-    "created_by": "user_7ed8808fc398"
-  },
-  {
-    "_id": "698c4e821d4462a202cf9409",
-    "id": "7912481e-e3ba-42eb-a99a-deb53e62aab7",
-    "product_name": "MOONG BAJRA FLOUR",
-    "category": "Flours",
-    "warehouse": "Main Warehouse",
-    "created_at": "2026-01-22T09:28:50.071965+00:00",
-    "created_by": "user_a51f379a04e1"
-  },
-  {
-    "_id": "698c4e821d4462a202cf9404",
-    "id": "2c4ccf1d-f9a0-438f-a584-14bd340366bc",
-    "product_name": "BAJRA",
-    "category": "Flours",
-    "warehouse": "Dal Mandi",
-    "created_at": "2026-01-19T07:59:16.204731+00:00",
-    "created_by": "user_a51f379a04e1"
-  },
-  {
-    "_id": "698c4e821d4462a202cf9405",
-    "id": "299df1b5-a52a-46cf-b902-998b4253aa6e",
-    "product_name": "Kodra Flour",
-    "category": "Flours",
-    "warehouse": "Main Warehouse",
-    "created_at": "2026-01-19T08:12:49.434464+00:00",
-    "created_by": "user_a51f379a04e1"
-  },
-  {
-    "_id": "698c4e821d4462a202cf9402",
-    "id": "b158b30c-8a29-4e44-bbd7-0fc5e562c8ea",
-    "product_name": "RAGI Flour",
-    "category": "Flours",
-    "warehouse": "Dal Mandi",
-    "created_at": "2026-01-17T13:35:23.906398+00:00",
-    "created_by": "user_a51f379a04e1"
-  },
-  {
-    "_id": "698c4e821d4462a202cf940c",
-    "id": "7523e0f5-e034-4d51-a92b-edb3cb035d3f",
-    "product_name": "Bottes 500 ml",
-    "category": "Bottles 500 ml",
-    "warehouse": "Dal Mandi",
-    "created_at": "2026-02-11T08:47:20.121840+00:00",
-    "created_by": "user_a51f379a04e1"
-  },
-  {
-    "_id": "698c4e821d4462a202cf9406",
-    "id": "fcf3f7c2-3d1d-4f1a-8b89-852ac3484dca",
-    "product_name": "RAGI",
-    "category": "Millets",
-    "warehouse": "Chowk Frid",
-    "created_at": "2026-01-19T10:00:00.149556+00:00",
-    "created_by": "user_7ed8808fc398"
-  },
-  {
-    "_id": "698c4e821d4462a202cf9407",
-    "id": "ed707f17-8313-4142-ba0a-ee2ea7b60066",
-    "product_name": "Moong Dal",
-    "category": "Pulses",
-    "warehouse": "Chowk Frid",
-    "created_at": "2026-01-19T10:00:11.410239+00:00",
-    "created_by": "user_7ed8808fc398"
-  },
-  {
-    "_id": "698c4e821d4462a202cf940b",
-    "id": "eecc9388-9ece-4af6-a74f-eee57c813e0e",
-    "product_name": "Coconut Oil ",
-    "category": "Edible oil",
-    "warehouse": "Dal Mandi",
-    "created_at": "2026-02-11T07:27:37.774949+00:00",
-    "created_by": "user_a51f379a04e1"
-  },
-  {
-    "_id": "698c4e821d4462a202cf940d",
-    "id": "55950b0b-3d95-4ae9-b710-b89bc0b9158b",
-    "product_name": "coconut Oil 500 ml",
-    "category": "Edible oil",
-    "warehouse": "Dal Mandi",
-    "created_at": "2026-02-11T08:55:46.797660+00:00",
-    "created_by": "user_a51f379a04e1"
-  },
-  {
-    "_id": "6a6b344f99a30ce6c5c116d3",
-    "id": "602cd7ea-f023-4da9-a29c-aaabdf0649e2",
-    "product_name": "makki atta",
-    "category": "Flours",
-    "warehouse": "Main Warehouse",
-    "created_at": "2026-07-30T11:23:59.831262+00:00",
-    "created_by": "user_a51f379a04e1"
-  },
-  {
-    "_id": "6a6b5bacac2c904f7cf27fb4",
     "id": "362d93b7-8623-4a08-bd60-2390b84ff244",
     "product_name": "Coconut Oil 500 ml",
     "category": "Edible oil",
@@ -117,7 +8,30 @@
     "created_by": "user_a51f379a04e1"
   },
   {
-    "_id": "6a6b5bb4ac2c904f7cf27fb6",
+    "id": "bc471c92-9de7-4433-bc83-d50ad9adb368",
+    "product_name": "RAGI",
+    "category": "Millets",
+    "created_at": "2026-01-16T07:27:13.869527+00:00",
+    "created_by": "user_a51f379a04e1",
+    "warehouse": "Main Warehouse"
+  },
+  {
+    "id": "b158b30c-8a29-4e44-bbd7-0fc5e562c8ea",
+    "product_name": "RAGI Flour",
+    "category": "Flours",
+    "warehouse": "Dal Mandi",
+    "created_at": "2026-01-17T13:35:23.906398+00:00",
+    "created_by": "user_a51f379a04e1"
+  },
+  {
+    "id": "2c4ccf1d-f9a0-438f-a584-14bd340366bc",
+    "product_name": "BAJRA",
+    "category": "Flours",
+    "warehouse": "Dal Mandi",
+    "created_at": "2026-01-19T07:59:16.204731+00:00",
+    "created_by": "user_a51f379a04e1"
+  },
+  {
     "id": "b6896dad-e051-4175-8aa4-b0804f802932",
     "product_name": "moong dal",
     "category": "Pulses",
@@ -126,7 +40,6 @@
     "created_by": "user_a51f379a04e1"
   },
   {
-    "_id": "6a6b5bbaac2c904f7cf27fb8",
     "id": "d9ec33c7-92c2-439a-87dc-70e24d82ce7b",
     "product_name": "BAJRA",
     "category": "Millets",
@@ -135,7 +48,30 @@
     "warehouse": "Main Warehouse"
   },
   {
-    "_id": "6a6b5cedac2c904f7cf27fbc",
+    "id": "36aada54-7b59-4da1-9f31-07af59a5f294",
+    "product_name": "Moong Dal",
+    "category": "Pulses",
+    "warehouse": "Dal Mandi",
+    "created_at": "2026-01-19T07:58:50.064404+00:00",
+    "created_by": "user_a51f379a04e1"
+  },
+  {
+    "id": "65b4c2cb-b484-4543-ab84-7023d34e7527",
+    "product_name": "jowar",
+    "category": "Millets",
+    "warehouse": "Chowk Frid",
+    "created_at": "2026-01-19T10:00:40.702041+00:00",
+    "created_by": "user_7ed8808fc398"
+  },
+  {
+    "id": "fcf3f7c2-3d1d-4f1a-8b89-852ac3484dca",
+    "product_name": "RAGI",
+    "category": "Millets",
+    "warehouse": "Chowk Frid",
+    "created_at": "2026-01-19T10:00:00.149556+00:00",
+    "created_by": "user_7ed8808fc398"
+  },
+  {
     "id": "9d1caa3b-98b9-4391-9cd5-d3eeed0338a2",
     "product_name": "Moong Dal",
     "category": "Pulses",
@@ -144,12 +80,59 @@
     "warehouse": "Main Warehouse"
   },
   {
-    "_id": "6a6b5d28ac2c904f7cf27fbe",
-    "id": "bc471c92-9de7-4433-bc83-d50ad9adb368",
-    "product_name": "RAGI",
-    "category": "Millets",
-    "created_at": "2026-01-16T07:27:13.869527+00:00",
-    "created_by": "user_a51f379a04e1",
-    "warehouse": "Main Warehouse"
+    "id": "ed707f17-8313-4142-ba0a-ee2ea7b60066",
+    "product_name": "Moong Dal",
+    "category": "Pulses",
+    "warehouse": "Chowk Frid",
+    "created_at": "2026-01-19T10:00:11.410239+00:00",
+    "created_by": "user_7ed8808fc398"
+  },
+  {
+    "id": "eecc9388-9ece-4af6-a74f-eee57c813e0e",
+    "product_name": "Coconut Oil ",
+    "category": "Edible oil",
+    "warehouse": "Dal Mandi",
+    "created_at": "2026-02-11T07:27:37.774949+00:00",
+    "created_by": "user_a51f379a04e1"
+  },
+  {
+    "id": "55950b0b-3d95-4ae9-b710-b89bc0b9158b",
+    "product_name": "coconut Oil 500 ml",
+    "category": "Edible oil",
+    "warehouse": "Dal Mandi",
+    "created_at": "2026-02-11T08:55:46.797660+00:00",
+    "created_by": "user_a51f379a04e1"
+  },
+  {
+    "id": "7912481e-e3ba-42eb-a99a-deb53e62aab7",
+    "product_name": "MOONG BAJRA FLOUR",
+    "category": "Flours",
+    "warehouse": "Main Warehouse",
+    "created_at": "2026-01-22T09:28:50.071965+00:00",
+    "created_by": "user_a51f379a04e1"
+  },
+  {
+    "id": "602cd7ea-f023-4da9-a29c-aaabdf0649e2",
+    "product_name": "makki atta",
+    "category": "Flours",
+    "warehouse": "Main Warehouse",
+    "created_at": "2026-07-30T11:23:59.831262+00:00",
+    "created_by": "user_a51f379a04e1"
+  },
+  {
+    "id": "299df1b5-a52a-46cf-b902-998b4253aa6e",
+    "product_name": "Kodra Flour",
+    "category": "Flours",
+    "warehouse": "Main Warehouse",
+    "created_at": "2026-01-19T08:12:49.434464+00:00",
+    "created_by": "user_a51f379a04e1"
+  },
+  {
+    "id": "7523e0f5-e034-4d51-a92b-edb3cb035d3f",
+    "product_name": "Bottes 500 ml",
+    "category": "Bottles 500 ml",
+    "warehouse": "Dal Mandi",
+    "created_at": "2026-02-11T08:47:20.121840+00:00",
+    "created_by": "user_a51f379a04e1"
   }
 ]

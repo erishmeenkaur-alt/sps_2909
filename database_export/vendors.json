@@ -1,14 +1,5 @@
 [
   {
-    "_id": "6a6b35a161af2aaadee21098",
-    "id": "496c17eb-12c9-463c-8785-f18d45ed3291",
-    "vendor_name": "KJL",
-    "contact": "986534526",
-    "created_at": "2026-01-16T07:28:19.124967+00:00",
-    "created_by": "user_a51f379a04e1"
-  },
-  {
-    "_id": "6a6b361b443224d7420269f4",
     "id": "8450b4f3-5a7f-442a-8804-f98e79a99cc5",
     "vendor_name": "SPS",
     "contact": "987654321",
@@ -16,7 +7,13 @@
     "created_by": "user_a51f379a04e1"
   },
   {
-    "_id": "6a6b5bc7ac2c904f7cf27fba",
+    "id": "496c17eb-12c9-463c-8785-f18d45ed3291",
+    "vendor_name": "KJL",
+    "contact": "986534526",
+    "created_at": "2026-01-16T07:28:19.124967+00:00",
+    "created_by": "user_a51f379a04e1"
+  },
+  {
     "id": "65c81be6-adef-4a53-9031-cdd6dfdb06fd",
     "vendor_name": "Srikant",
     "contact": "987654321",

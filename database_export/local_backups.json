@@ -1,39 +1,5 @@
 [
   {
-    "_id": "69709fac11b070a00141cf81",
-    "id": "cc77be84-e1cf-4ff8-a0fb-d4d5984a4bf6",
-    "filename": "backup_20260121_094308.json",
-    "file_path": "/app/backend/backups/backup_20260121_094308.json",
-    "file_size": 29572,
-    "backup_type": "manual",
-    "collections_backed_up": [
-      "users",
-      "products",
-      "vendors",
-      "transactions",
-      "warehouses",
-      "categories",
-      "manufacturing_batches",
-      "opening_stocks",
-      "user_warehouses"
-    ],
-    "record_counts": {
-      "users": 4,
-      "products": 10,
-      "vendors": 4,
-      "transactions": 34,
-      "warehouses": 4,
-      "categories": 8,
-      "manufacturing_batches": 4,
-      "opening_stocks": 0,
-      "user_warehouses": 6
-    },
-    "created_by": "user_a51f379a04e1",
-    "created_at": "2026-01-21T09:43:08.789433+00:00",
-    "notes": "Test backup from iteration 6"
-  },
-  {
-    "_id": "6971eb6ba9720be2f36f7c38",
     "id": "15b8e016-aaf3-4a6b-b82d-3cb12ae1f44d",
     "filename": "backup_20260122_091835.json",
     "file_path": "/app/backend/backups/backup_20260122_091835.json",
@@ -66,40 +32,6 @@
     "notes": null
   },
   {
-    "_id": "6985c83861f60df1c28b86da",
-    "id": "eed6e659-008f-4440-9daf-f7aeca73854e",
-    "filename": "backup_20260206_105344.json",
-    "file_path": "/app/backend/backups/backup_20260206_105344.json",
-    "file_size": 41975,
-    "backup_type": "manual",
-    "collections_backed_up": [
-      "users",
-      "products",
-      "vendors",
-      "transactions",
-      "warehouses",
-      "categories",
-      "manufacturing_batches",
-      "opening_stocks",
-      "user_warehouses"
-    ],
-    "record_counts": {
-      "users": 4,
-      "products": 11,
-      "vendors": 4,
-      "transactions": 48,
-      "warehouses": 4,
-      "categories": 8,
-      "manufacturing_batches": 8,
-      "opening_stocks": 0,
-      "user_warehouses": 6
-    },
-    "created_by": "user_a51f379a04e1",
-    "created_at": "2026-02-06T10:53:44.264336+00:00",
-    "notes": "Test backup from iteration 6"
-  },
-  {
-    "_id": "698d7a70b1dd63bb14276099",
     "id": "cdc22494-5818-4051-8266-73847e29e3d2",
     "filename": "backup_auto_20260212_070000.json",
     "file_path": "/app/backend/backups/backup_auto_20260212_070000.json",
@@ -135,11 +67,10 @@
     "notes": "Automated daily backup - 358 total records"
   },
   {
-    "_id": "698c4ac41d4462a202cf9322",
-    "id": "a855f3bc-4d51-4d0c-b805-23103d5cb8a7",
-    "filename": "backup_20260211_092420.json",
-    "file_path": "/app/backend/backups/backup_20260211_092420.json",
-    "file_size": 31015,
+    "id": "eed6e659-008f-4440-9daf-f7aeca73854e",
+    "filename": "backup_20260206_105344.json",
+    "file_path": "/app/backend/backups/backup_20260206_105344.json",
+    "file_size": 41975,
     "backup_type": "manual",
     "collections_backed_up": [
       "users",
@@ -154,21 +85,84 @@
     ],
     "record_counts": {
       "users": 4,
-      "products": 15,
+      "products": 11,
       "vendors": 4,
-      "transactions": 25,
+      "transactions": 48,
       "warehouses": 4,
-      "categories": 9,
-      "manufacturing_batches": 5,
+      "categories": 8,
+      "manufacturing_batches": 8,
       "opening_stocks": 0,
-      "user_warehouses": 7
+      "user_warehouses": 6
     },
     "created_by": "user_a51f379a04e1",
-    "created_at": "2026-02-11T09:24:20.547897+00:00",
-    "notes": null
+    "created_at": "2026-02-06T10:53:44.264336+00:00",
+    "notes": "Test backup from iteration 6"
   },
   {
-    "_id": "6970a05711b070a00141cf95",
+    "id": "cc77be84-e1cf-4ff8-a0fb-d4d5984a4bf6",
+    "filename": "backup_20260121_094308.json",
+    "file_path": "/app/backend/backups/backup_20260121_094308.json",
+    "file_size": 29572,
+    "backup_type": "manual",
+    "collections_backed_up": [
+      "users",
+      "products",
+      "vendors",
+      "transactions",
+      "warehouses",
+      "categories",
+      "manufacturing_batches",
+      "opening_stocks",
+      "user_warehouses"
+    ],
+    "record_counts": {
+      "users": 4,
+      "products": 10,
+      "vendors": 4,
+      "transactions": 34,
+      "warehouses": 4,
+      "categories": 8,
+      "manufacturing_batches": 4,
+      "opening_stocks": 0,
+      "user_warehouses": 6
+    },
+    "created_by": "user_a51f379a04e1",
+    "created_at": "2026-01-21T09:43:08.789433+00:00",
+    "notes": "Test backup from iteration 6"
+  },
+  {
+    "id": "469b96c5-0486-4268-9c60-1cb2d069dc08",
+    "filename": "backup_20260729_123544.json",
+    "file_path": "/app/backend/backups/backup_20260729_123544.json",
+    "file_size": 64621,
+    "backup_type": "manual",
+    "collections_backed_up": [
+      "users",
+      "products",
+      "vendors",
+      "transactions",
+      "warehouses",
+      "categories",
+      "manufacturing_batches",
+      "opening_stocks",
+      "user_warehouses"
+    ],
+    "record_counts": {
+      "users": 5,
+      "products": 16,
+      "vendors": 4,
+      "transactions": 60,
+      "warehouses": 4,
+      "categories": 9,
+      "manufacturing_batches": 15,
+      "opening_stocks": 0,
+      "user_warehouses": 8
+    },
+    "created_by": "user_a51f379a04e1",
+    "created_at": "2026-07-29T12:35:44.433665+00:00",
+    "notes": "Test backup from iteration 6"
+  },
+  {
     "id": "c360a629-8010-4dcd-9ff9-075e6fa679b2",
     "filename": "backup_20260121_094559.json",
     "file_path": "/app/backend/backups/backup_20260121_094559.json",
@@ -201,7 +195,38 @@
     "notes": "Test backup from iteration 6"
   },
   {
-    "_id": "6971ebf1cc9280ee4590360f",
+    "id": "a855f3bc-4d51-4d0c-b805-23103d5cb8a7",
+    "filename": "backup_20260211_092420.json",
+    "file_path": "/app/backend/backups/backup_20260211_092420.json",
+    "file_size": 31015,
+    "backup_type": "manual",
+    "collections_backed_up": [
+      "users",
+      "products",
+      "vendors",
+      "transactions",
+      "warehouses",
+      "categories",
+      "manufacturing_batches",
+      "opening_stocks",
+      "user_warehouses"
+    ],
+    "record_counts": {
+      "users": 4,
+      "products": 15,
+      "vendors": 4,
+      "transactions": 25,
+      "warehouses": 4,
+      "categories": 9,
+      "manufacturing_batches": 5,
+      "opening_stocks": 0,
+      "user_warehouses": 7
+    },
+    "created_by": "user_a51f379a04e1",
+    "created_at": "2026-02-11T09:24:20.547897+00:00",
+    "notes": null
+  },
+  {
     "id": "d7a5c851-aaa8-437f-b7d5-f8899a59ba4d",
     "filename": "backup_20260122_092049.json",
     "file_path": "/app/backend/backups/backup_20260122_092049.json",
@@ -232,38 +257,5 @@
     "created_by": "user_a51f379a04e1",
     "created_at": "2026-01-22T09:20:49.218246+00:00",
     "notes": "Pre-restore test"
-  },
-  {
-    "_id": "6a69f3a2227378d19198d3b0",
-    "id": "469b96c5-0486-4268-9c60-1cb2d069dc08",
-    "filename": "backup_20260729_123544.json",
-    "file_path": "/app/backend/backups/backup_20260729_123544.json",
-    "file_size": 64621,
-    "backup_type": "manual",
-    "collections_backed_up": [
-      "users",
-      "products",
-      "vendors",
-      "transactions",
-      "warehouses",
-      "categories",
-      "manufacturing_batches",
-      "opening_stocks",
-      "user_warehouses"
-    ],
-    "record_counts": {
-      "users": 5,
-      "products": 16,
-      "vendors": 4,
-      "transactions": 60,
-      "warehouses": 4,
-      "categories": 9,
-      "manufacturing_batches": 15,
-      "opening_stocks": 0,
-      "user_warehouses": 8
-    },
-    "created_by": "user_a51f379a04e1",
-    "created_at": "2026-07-29T12:35:44.433665+00:00",
-    "notes": "Test backup from iteration 6"
   }
 ]
